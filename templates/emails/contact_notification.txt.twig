@@ -1,0 +1,13 @@
+Nouveau message reçu depuis le portfolio de Clara Chopard
+========================================================
+
+Nom et prénom : {{ contact.fullName }}
+E-mail       : {{ contact.email }}
+{% if contact.company %}Entreprise   : {{ contact.company }}
+{% endif %}Objet        : {{ contact.subject }}
+
+Message :
+{{ contact.message }}
+
+--
+Consentement RGPD validé par l'expéditeur.

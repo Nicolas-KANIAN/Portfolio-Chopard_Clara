@@ -1,0 +1,50 @@
+{% extends 'admin/base_admin.html.twig' %}
+
+{% block title %}Mon CV (PDF) | Administration{% endblock %}
+{% block page_title %}Mon CV (PDF){% endblock %}
+
+{% block body %}
+    <section class="admin-card">
+        <div class="admin-card__head">
+            <h2>Fichier actuellement en ligne</h2>
+            {% if cvExists %}
+                <a href="{{ path('app_download_cv') }}" class="admin-btn admin-btn--sm">Télécharger le CV actuel</a>
+            {% endif %}
+        </div>
+
+        {% if cvExists %}
+            <div class="admin-row__meta">
+                <span class="admin-badge admin-badge--published">Disponible</span>
+                <span><strong>CV-Clara-Chopard.pdf</strong></span>
+                <span>·</span>
+                <span>{{ cvSizeKb }} Ko</span>
+                {% if cvUpdatedAt %}
+                    <span>·</span>
+                    <span>Mis à jour le {{ cvUpdatedAt|date('d/m/Y à H:i') }}</span>
+                {% endif %}
+            </div>
+        {% else %}
+            <p class="admin-empty">Aucun fichier CV PDF n’est actuellement présent.</p>
+        {% endif %}
+    </section>
+
+    <section class="admin-card">
+        <div class="admin-card__head">
+            <h2>Remplacer le CV</h2>
+        </div>
+
+        <form method="post" enctype="multipart/form-data">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_cv_upload') }}">
+
+            <div class="admin-field">
+                <label for="cvFile">Nouveau fichier CV (PDF uniquement, max 5 Mo)</label>
+                <input type="file" id="cvFile" name="cvFile" accept="application/pdf" required>
+                <span class="admin-help">Le fichier remplacera immédiatement le PDF téléchargeable sur la page La réservation.</span>
+            </div>
+
+            <div class="admin-form-actions">
+                <button type="submit" class="admin-btn admin-btn--primary">Envoyer et publier le CV</button>
+            </div>
+        </form>
+    </section>
+{% endblock %}

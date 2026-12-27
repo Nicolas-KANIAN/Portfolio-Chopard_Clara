@@ -1,0 +1,115 @@
+{% extends 'admin/base_admin.html.twig' %}
+
+{% block title %}{{ isNew ? 'Nouvelle entrée parcours' : 'Modifier : ' ~ entry.title }} | Administration{% endblock %}
+{% block page_title %}{{ isNew ? 'Ajouter une entrée' : 'Modifier une entrée' }}{% endblock %}
+
+{% block body %}
+    <form method="post" enctype="multipart/form-data" data-dirty-form>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token(isNew ? 'journey_new' : 'journey_edit_' ~ entry.id) }}">
+
+        <div class="admin-sticky-save" data-sticky-save>
+            <span class="admin-sticky-save__state" data-dirty-indicator>Tout est enregistré</span>
+            <div class="admin-row__actions">
+                <a href="{{ path('app_admin_journey') }}" class="admin-btn admin-btn--sm">← Parcours</a>
+                <a href="{{ path('app_journey') }}" class="admin-btn admin-btn--sm" target="_blank" rel="noopener noreferrer">Voir la page ↗</a>
+                <button type="submit" class="admin-btn admin-btn--primary admin-btn--sm">{{ isNew ? 'Ajouter' : 'Enregistrer' }}</button>
+            </div>
+        </div>
+
+        <section class="admin-card">
+            <div class="admin-card__head">
+                <h2>{{ isNew ? 'Nouvelle expérience ou formation' : entry.title }}</h2>
+            </div>
+
+            <div class="admin-form-grid">
+                <div class="admin-field">
+                    <label for="section">Rubrique</label>
+                    <select id="section" name="section">
+                        {% for key, label in sections %}
+                            <option value="{{ key }}"{% if entry.section == key %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="admin-field">
+                    <label for="period">Période *</label>
+                    <input type="text" id="period" name="period" value="{{ entry.period }}" placeholder="Ex. 2027 · À venir ou Décembre 2026" required>
+                </div>
+
+                <div class="admin-field admin-field--full">
+                    <label for="title">Intitulé du poste, stage ou diplôme *</label>
+                    <input type="text" id="title" name="title" value="{{ entry.title }}" required>
+                </div>
+
+                <div class="admin-field">
+                    <label for="organization">Entreprise, école ou lieu *</label>
+                    <input type="text" id="organization" name="organization" value="{{ entry.organization }}" required>
+                </div>
+
+                <div class="admin-field">
+                    <label for="badge">Badge optionnel</label>
+                    <input type="text" id="badge" name="badge" value="{{ entry.badge }}" placeholder="Ex. Stage à venir · 2027">
+                </div>
+
+                <div class="admin-field admin-field--full">
+                    <label for="bullets">Points clés (une puce par ligne)</label>
+                    <textarea id="bullets" name="bullets" rows="5">{{ bulletsText }}</textarea>
+                </div>
+
+                <div class="admin-field admin-field--full">
+                    <label for="skills">Compétences (séparées par des virgules, optionnel)</label>
+                    <input type="text" id="skills" name="skills" value="{{ skillsText }}" placeholder="Vente, Relation client, Travail d’équipe">
+                </div>
+
+                <div class="admin-field" data-media-field>
+                    <label for="imageFile">Photo (JPG, PNG, WebP, max 4 Mo)</label>
+                    <div class="admin-row__actions">
+                        <input type="file" id="imageFile" name="imageFile" accept="image/jpeg,image/png,image/webp" data-file-preview>
+                        <button type="button" class="admin-btn admin-btn--sm" data-open-media-picker="journey-image-input">Choisir dans la médiathèque</button>
+                    </div>
+                    <input type="hidden" id="journey-image-input" name="imagePath" value="{{ entry.image|default('') }}" data-media-target-input>
+                    {% if entry.image %}
+                        <img src="{{ media_url(entry.image) }}" alt="Aperçu photo" class="admin-preview" data-media-target-preview>
+                        <label class="admin-checkbox">
+                            <input type="checkbox" name="removeImage" value="1">
+                            <span>Retirer la photo actuelle</span>
+                        </label>
+                    {% else %}
+                        <img src="" alt="Aperçu photo" class="admin-preview" data-media-target-preview hidden>
+                    {% endif %}
+                </div>
+
+                <div class="admin-field">
+                    <label for="imageAlt">Description de la photo (texte alternatif)</label>
+                    <input type="text" id="imageAlt" name="imageAlt" value="{{ entry.imageAlt }}">
+                </div>
+
+                <div class="admin-field admin-field--full">
+                    <label class="admin-checkbox">
+                        <input type="checkbox" name="isUpcoming" value="1"{% if entry.isUpcoming %} checked{% endif %}>
+                        <span>Mettre en avant comme stage ou projet à venir (bordure dorée)</span>
+                    </label>
+                </div>
+
+                <div class="admin-field admin-field--full">
+                    <label class="admin-checkbox">
+                        <input type="checkbox" name="isPortrait" value="1"{% if entry.isPortrait %} checked{% endif %}>
+                        <span>Photo au format portrait</span>
+                    </label>
+                </div>
+
+                <div class="admin-field admin-field--full">
+                    <label class="admin-checkbox">
+                        <input type="checkbox" name="isPublished" value="1"{% if entry.isPublished %} checked{% endif %}>
+                        <span>Afficher sur la page Le parcours</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="admin-form-actions">
+                <button type="submit" class="admin-btn admin-btn--primary">{{ isNew ? 'Ajouter au parcours' : 'Enregistrer les modifications' }}</button>
+                <a href="{{ path('app_admin_journey') }}" class="admin-btn">Annuler</a>
+            </div>
+        </section>
+    </form>
+{% endblock %}

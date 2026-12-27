@@ -1,0 +1,125 @@
+/* =====================================================================
+   Portfolio Clara Chopard — Design Tokens
+   Palette éditoriale inspirée de l'art de vivre à la française
+   ===================================================================== */
+
+:root {
+    /* Couleurs principales */
+    --color-sand: #E6DAD0;
+    --color-sand-light: #EFE6DE;
+    --color-sand-dark: #D9C9BC;
+    --color-surface: #FAF7F4;
+    --color-white: #FFFFFF;
+
+    --color-wine: #7A1C1C;
+    --color-wine-dark: #5B1313;
+    --color-wine-soft: rgba(122, 28, 28, 0.08);
+
+    --color-olive: #362E25;
+    --color-olive-soft: #4D4236;
+    --color-olive-muted: #66594A;
+
+    --color-terra: #A65B54;
+    --color-terra-soft: rgba(166, 91, 84, 0.14);
+
+    --color-gold: #C9A96E;
+    --color-gold-light: rgba(201, 169, 110, 0.45);
+    --color-border: rgba(54, 46, 37, 0.14);
+
+    /* Teintes d'état & surfaces éditoriales complémentaires */
+    --color-upcoming-bg: #F7ECDF;
+    --color-upcoming-text: #8A4A1E;
+    --color-upcoming-card: #FFFCF8;
+    --color-accent-card: #FBF6F0;
+    --color-cinema-bg: #1B1714;
+    --color-cinema-text: #F2ECE6;
+    --color-success-bg: #EEF6F1;
+    --color-success-border: #2E6A45;
+    --color-success-text: #1F4B30;
+    --color-error-bg: #FDF2F2;
+    --color-error-text: #8B1E1E;
+
+    /* Typographies */
+    --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+    --font-script: 'Dancing Script', 'Brush Script MT', cursive;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    /* Échelle fluide & rythme */
+    --container-max: 1200px;
+    --container-narrow: 920px;
+    --header-height: 92px;
+
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-pill: 999px;
+
+    /* Ombres délicates */
+    --shadow-soft: 0 10px 30px rgba(54, 46, 37, 0.08);
+    --shadow-card: 0 16px 40px rgba(54, 46, 37, 0.10);
+    --shadow-hover: 0 20px 48px rgba(54, 46, 37, 0.14);
+
+    /* Transitions */
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --transition-fast: 200ms var(--ease);
+    --transition-base: 320ms var(--ease);
+}
+
+/* =====================================================================
+   Presets de palette encadrés (classes sur <body>, zéro <style> inline)
+   ===================================================================== */
+body.theme-terracotta {
+    --color-sand: #EADFD3;
+    --color-sand-light: #F3ECE3;
+    --color-sand-dark: #DECDBB;
+    --color-surface: #FCF9F5;
+    --color-wine: #9B432F;
+    --color-wine-dark: #7A3222;
+    --color-wine-soft: rgba(155, 67, 47, 0.09);
+    --color-olive: #3A3028;
+    --color-terra: #C06E53;
+    --color-gold: #C7A36B;
+}
+
+body.theme-sauge {
+    --color-sand: #E3E7DF;
+    --color-sand-light: #EFF2EC;
+    --color-sand-dark: #D3D9CE;
+    --color-surface: #F9FBF8;
+    --color-wine: #3B5B4A;
+    --color-wine-dark: #2B4537;
+    --color-wine-soft: rgba(59, 91, 74, 0.09);
+    --color-olive: #2D332D;
+    --color-terra: #7D8E79;
+    --color-gold: #B99D6B;
+}
+
+body.accent-wine {
+    --color-wine: #7A1C1C;
+    --color-wine-dark: #5B1313;
+    --color-wine-soft: rgba(122, 28, 28, 0.08);
+}
+
+body.accent-terracotta {
+    --color-wine: #9B432F;
+    --color-wine-dark: #7A3222;
+    --color-wine-soft: rgba(155, 67, 47, 0.09);
+}
+
+body.accent-sage {
+    --color-wine: #3B5B4A;
+    --color-wine-dark: #2B4537;
+    --color-wine-soft: rgba(59, 91, 74, 0.09);
+}
+
+body.accent-navy {
+    --color-wine: #233E5C;
+    --color-wine-dark: #182C42;
+    --color-wine-soft: rgba(35, 62, 92, 0.09);
+}
+
+body.accent-espresso {
+    --color-wine: #4A3528;
+    --color-wine-dark: #33241B;
+    --color-wine-soft: rgba(74, 53, 40, 0.09);
+}

@@ -1,0 +1,219 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller\Admin;
+
+use App\Entity\JourneyEntry;
+use App\Repository\ContactMessageRepository;
+use App\Repository\JourneyEntryRepository;
+use App\Service\MediaUploader;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+#[IsGranted('ROLE_ADMIN')]
+#[Route('/admin/parcours')]
+final class AdminJourneyController extends AbstractController
+{
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly JourneyEntryRepository $journeyRepository,
+        private readonly ContactMessageRepository $messageRepository,
+        private readonly MediaUploader $mediaUploader,
+    ) {
+    }
+
+    #[Route('', name: 'app_admin_journey', methods: ['GET'])]
+    public function index(): Response
+    {
+        return $this->render('admin/journey/index.html.twig', [
+            'stages' => $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_STAGES),
+            'experiences' => $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_EXPERIENCES),
+            'formations' => $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_FORMATIONS),
+            'unreadCount' => $this->messageRepository->countUnread(),
+        ]);
+    }
+
+    #[Route('/nouveau', name: 'app_admin_journey_new', methods: ['GET', 'POST'])]
+    public function new(Request $request): Response
+    {
+        $section = (string) $request->query->get('section', JourneyEntry::SECTION_EXPERIENCES);
+        if (!array_key_exists($section, JourneyEntry::SECTIONS)) {
+            $section = JourneyEntry::SECTION_EXPERIENCES;
+        }
+
+        $entry = (new JourneyEntry())
+            ->setSection($section)
+            ->setPosition($this->journeyRepository->findNextPosition($section))
+            ->setIsPublished(true);
+
+        if ($request->isMethod('POST')) {
+            return $this->handleSave($request, $entry, true);
+        }
+
+        return $this->renderForm($entry, true);
+    }
+
+    #[Route('/{id}/modifier', name: 'app_admin_journey_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function edit(Request $request, JourneyEntry $entry): Response
+    {
+        if ($request->isMethod('POST')) {
+            return $this->handleSave($request, $entry, false);
+        }
+
+        return $this->renderForm($entry, false);
+    }
+
+    #[Route('/{id}/publier', name: 'app_admin_journey_toggle', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function toggle(Request $request, JourneyEntry $entry): Response
+    {
+        if (!$this->isCsrfTokenValid('journey_toggle_' . $entry->getId(), (string) $request->request->get('_csrf_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+
+        $entry->setIsPublished(!$entry->isPublished());
+        $this->entityManager->flush();
+
+        $this->addFlash('success', $entry->isPublished() ? 'L’entrée est maintenant visible sur le site.' : 'L’entrée est maintenant masquée.');
+
+        return $this->redirectToRoute('app_admin_journey');
+    }
+
+    #[Route('/{id}/deplacer/{direction}', name: 'app_admin_journey_move', requirements: ['id' => '\d+', 'direction' => 'up|down'], methods: ['POST'])]
+    public function move(Request $request, JourneyEntry $entry, string $direction): Response
+    {
+        if (!$this->isCsrfTokenValid('journey_move_' . $entry->getId(), (string) $request->request->get('_csrf_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+
+        $items = $this->journeyRepository->findAllBySection($entry->getSection());
+        $index = null;
+        foreach ($items as $i => $candidate) {
+            if ($candidate->getId() === $entry->getId()) {
+                $index = $i;
+                break;
+            }
+        }
+
+        if ($index !== null) {
+            $swapIndex = $direction === 'up' ? $index - 1 : $index + 1;
+            if (isset($items[$swapIndex])) {
+                $tmp = $items[$index];
+                $items[$index] = $items[$swapIndex];
+                $items[$swapIndex] = $tmp;
+                foreach ($items as $pos => $item) {
+                    $item->setPosition($pos + 1);
+                }
+                $this->entityManager->flush();
+                $this->addFlash('success', 'L’ordre a été mis à jour.');
+            }
+        }
+
+        return $this->redirectToRoute('app_admin_journey');
+    }
+
+    #[Route('/{id}/supprimer', name: 'app_admin_journey_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function delete(Request $request, JourneyEntry $entry): Response
+    {
+        if (!$this->isCsrfTokenValid('journey_delete_' . $entry->getId(), (string) $request->request->get('_csrf_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+
+        $this->entityManager->remove($entry);
+        $this->entityManager->flush();
+
+        $this->addFlash('success', 'L’entrée du parcours a été supprimée.');
+
+        return $this->redirectToRoute('app_admin_journey');
+    }
+
+    private function handleSave(Request $request, JourneyEntry $entry, bool $isNew): Response
+    {
+        $tokenId = $isNew ? 'journey_new' : 'journey_edit_' . $entry->getId();
+        if (!$this->isCsrfTokenValid($tokenId, (string) $request->request->get('_csrf_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+
+        $title = trim((string) $request->request->get('title', ''));
+        $org = trim((string) $request->request->get('organization', ''));
+        $period = trim((string) $request->request->get('period', ''));
+        $section = (string) $request->request->get('section', JourneyEntry::SECTION_EXPERIENCES);
+
+        if ($title === '' || $org === '' || $period === '') {
+            $this->addFlash('error', 'L’intitulé, l’établissement et la période sont obligatoires.');
+
+            return $this->renderForm($entry, $isNew);
+        }
+
+        if (!array_key_exists($section, JourneyEntry::SECTIONS)) {
+            $section = JourneyEntry::SECTION_EXPERIENCES;
+        }
+
+        $bulletsRaw = (string) $request->request->get('bullets', '');
+        $bullets = preg_split('/\R/', $bulletsRaw) ?: [];
+
+        $skillsRaw = (string) $request->request->get('skills', '');
+        $skills = explode(',', $skillsRaw);
+
+        $entry
+            ->setSection($section)
+            ->setTitle($title)
+            ->setOrganization($org)
+            ->setPeriod($period)
+            ->setBadge((string) $request->request->get('badge', ''))
+            ->setBullets($bullets)
+            ->setSkills($skills)
+            ->setImageAlt((string) $request->request->get('imageAlt', ''))
+            ->setIsPortrait($request->request->getBoolean('isPortrait'))
+            ->setIsUpcoming($request->request->getBoolean('isUpcoming'))
+            ->setIsPublished($request->request->getBoolean('isPublished'));
+
+        if ($request->request->getBoolean('removeImage')) {
+            $entry->setImage(null);
+        } else {
+            $selectedImage = trim((string) $request->request->get('imagePath', ''));
+            if ($selectedImage !== '' && !str_contains($selectedImage, '..') && preg_match('#^(images|uploads)/[a-zA-Z0-9._/\-]+$#', ltrim($selectedImage, '/')) === 1) {
+                $entry->setImage(ltrim($selectedImage, '/'));
+            }
+        }
+
+        $imageFile = $request->files->get('imageFile');
+        if ($imageFile instanceof UploadedFile) {
+            try {
+                $path = $this->mediaUploader->uploadImage($imageFile, 'parcours', $org !== '' ? $org : $title);
+                $entry->setImage($path);
+            } catch (\Throwable $e) {
+                $this->addFlash('error', $e->getMessage());
+
+                return $this->renderForm($entry, $isNew);
+            }
+        }
+
+        if ($isNew) {
+            $entry->setPosition($this->journeyRepository->findNextPosition($section));
+            $this->entityManager->persist($entry);
+        }
+        $this->entityManager->flush();
+
+        $this->addFlash('success', $isNew ? 'L’entrée a été ajoutée au parcours.' : 'L’entrée du parcours a été mise à jour.');
+
+        return $this->redirectToRoute('app_admin_journey');
+    }
+
+    private function renderForm(JourneyEntry $entry, bool $isNew): Response
+    {
+        return $this->render('admin/journey/form.html.twig', [
+            'entry' => $entry,
+            'isNew' => $isNew,
+            'sections' => JourneyEntry::SECTIONS,
+            'bulletsText' => implode("\n", $entry->getBullets()),
+            'skillsText' => implode(', ', $entry->getSkills()),
+            'unreadCount' => $this->messageRepository->countUnread(),
+        ]);
+    }
+}

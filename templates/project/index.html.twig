@@ -1,0 +1,152 @@
+{% extends 'base.html.twig' %}
+
+{% set seo = site_appearance().seo.projects|default({}) %}
+{% block title %}{{ seo.title|default('') != '' ? seo.title : 'À la carte | ' ~ portfolio_name }}{% endblock %}
+{% block meta_description %}{{ seo.description|default('') != '' ? seo.description : 'Découvrez les six réalisations de Clara Chopard en édition, webdesign, direction artistique, montage vidéo et réseaux sociaux.' }}{% endblock %}
+
+{% block body %}
+    <section class="page-hero">
+        <div class="container">
+            <h1 class="page-hero__title">À la carte</h1>
+            <p class="page-hero__subtitle">Six réalisations présentées comme des études de cas</p>
+            <hr class="divider-gold" aria-hidden="true">
+        </div>
+    </section>
+
+    <section class="section section--tight">
+        <div class="container">
+            {# Fiche concept épinglée avec rubans washi tape #}
+            <div class="recipe-concept-wrap">
+                <div class="recipe-concept" data-anim="fade-up">
+                    <span class="washi-tape washi-tape--tr" aria-hidden="true"></span>
+                    <span class="washi-tape washi-tape--bl" aria-hidden="true"></span>
+                    <div>
+                        <h2>Les ingrédients</h2>
+                        <p>Le sujet, la cible, le parti pris graphique et le cadre de réalisation.</p>
+                    </div>
+                    <span class="recipe-concept__plus" aria-hidden="true">+</span>
+                    <div>
+                        <h2>Le dressage</h2>
+                        <p>Les maquettes, les éditions, le site web, les vidéos et les livrables finaux.</p>
+                    </div>
+                </div>
+            </div>
+
+            {# Filtres dynamiques en pilules (filtrage fluide côté client + repli serveur 100 % accessible) #}
+            <nav class="filter-bar" data-filter-bar aria-label="Filtrer les réalisations">
+                <a class="filter-btn{% if activeCategory == 'tous' %} is-active{% endif %}"
+                   href="{{ path('app_projects') }}"
+                   data-filter-key="tous"
+                   {% if activeCategory == 'tous' %}aria-current="true"{% endif %}>
+                    Toutes les réalisations
+                </a>
+                {% for cat in availableCategories %}
+                    <a class="filter-btn{% if activeCategory == cat.key %} is-active{% endif %}"
+                       href="{{ path('app_projects', {categorie: cat.key}) }}"
+                       data-filter-key="{{ cat.key }}"
+                       {% if activeCategory == cat.key %}aria-current="true"{% endif %}>
+                        {{ cat.label }}
+                    </a>
+                {% endfor %}
+            </nav>
+
+            <p class="sr-only" aria-live="polite" data-filter-status></p>
+
+            <div class="recipes-stack" data-recipes-stack>
+                {% set visibleIndex = 0 %}
+                {% for project in projects %}
+                    {% set isVisible = (activeCategory == 'tous' or project.category == activeCategory) %}
+                    {% if isVisible %}
+                        {% set visibleIndex = visibleIndex + 1 %}
+                    {% endif %}
+                    <article class="recipe-row{% if isVisible and visibleIndex is even %} recipe-row--reverse{% endif %}{% if not isVisible %} is-filtered-out{% endif %}"
+                             data-anim="recipe-row"
+                             data-project-category="{{ project.category }}"
+                             {% if not isVisible %}hidden aria-hidden="true"{% endif %}>
+                        <div class="mockup-stage{% if project.mockup == 'cinema' %} mockup-stage--cinema{% endif %}">
+                            <div class="mockup-stage__media">
+                                {% set coverDim = image_dimensions(project.cover) %}
+                                {% if project.mockup == 'book' %}
+                                    <div class="mockup-book">
+                                        <a href="{{ path('app_project_show', {slug: project.slug}) }}">
+                                            <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %} loading="lazy" decoding="async">
+                                        </a>
+                                    </div>
+                                {% elseif project.mockup == 'browser' %}
+                                    <div class="mockup-browser">
+                                        <div class="mockup-browser__bar" aria-hidden="true">
+                                            <span></span><span></span><span></span>
+                                            <em>granola.chopard-clara.fr</em>
+                                        </div>
+                                        <a href="{{ path('app_project_show', {slug: project.slug}) }}">
+                                            <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %} loading="lazy" decoding="async">
+                                        </a>
+                                    </div>
+                                {% elseif project.mockup == 'magazine' %}
+                                    <div class="mockup-magazine">
+                                        <a href="{{ path('app_project_show', {slug: project.slug}) }}">
+                                            <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %} loading="lazy" decoding="async">
+                                        </a>
+                                    </div>
+                                {% elseif project.mockup == 'cinema' %}
+                                    <div class="mockup-cinema">
+                                        <a href="{{ path('app_project_show', {slug: project.slug}) }}">
+                                            <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %} loading="lazy" decoding="async">
+                                        </a>
+                                    </div>
+                                {% else %}
+                                    <div class="mockup-editorial">
+                                        <a href="{{ path('app_project_show', {slug: project.slug}) }}">
+                                            <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %} loading="lazy" decoding="async">
+                                        </a>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="mockup-stage__actions">
+                                <a class="zoom-trigger zoom-trigger--inline glightbox"
+                                   href="{{ media_url(project.cover) }}"
+                                   data-gallery="carte-preview"
+                                   data-title="{{ project.title }}"
+                                   data-description="{{ project.summary }}"
+                                   aria-label="Agrandir l’aperçu de {{ project.title }}">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                                    <span>Agrandir l’aperçu</span>
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="recipe-row__content">
+                            <aside class="recipe-note" aria-hidden="true">
+                                <span class="recipe-note__title">{{ project.noteLabel }}</span>
+                                <span class="recipe-note__text">{{ project.noteText }}</span>
+                            </aside>
+
+                            <div class="recipe-row__meta">
+                                <span class="badge badge--{{ project.category }}">{{ project.categoryLabel }}</span>
+                                <span class="discipline-pill">{{ project.discipline }}</span>
+                                <span class="recipe-row__number">{{ project.number }} · {{ project.year }}</span>
+                            </div>
+                            <h2 class="recipe-row__title">
+                                <a href="{{ path('app_project_show', {slug: project.slug}) }}">{{ project.title }}</a>
+                            </h2>
+                            <p class="recipe-row__block"><strong>Les ingrédients :</strong> {{ project.ingredientsShort }}</p>
+                            <p class="recipe-row__block"><strong>Le dressage :</strong> {{ project.dressageShort }}</p>
+                            <div class="recipe-row__actions">
+                                <a class="btn btn--wine btn--sm" href="{{ path('app_project_show', {slug: project.slug}) }}">
+                                    {% if project.template == 'book' %}
+                                        Feuilleter l’ouvrage
+                                    {% elseif project.slug == 'pub-caudalie' %}
+                                        Voir le film publicitaire
+                                    {% else %}
+                                        Découvrir l’étude de cas
+                                    {% endif %}
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+{% endblock %}

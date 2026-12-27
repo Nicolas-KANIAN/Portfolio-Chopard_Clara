@@ -1,0 +1,165 @@
+name: CI Portfolio Clara Chopard
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualite-et-tests:
+    name: Qualité, sécurité et tests (SQLite)
+    runs-on: ubuntu-latest
+
+    env:
+      APP_SECRET: ci-test-ephemeral-secret
+      SYMFONY_DEPRECATIONS_HELPER: disabled
+
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v7
+
+      - name: Installation de PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, pdo_mysql, intl, fileinfo, mbstring, ctype, iconv, dom, xml, zip
+          coverage: none
+
+      - name: Cache Composer
+        uses: actions/cache@v6
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ runner.os }}-php8.4-${{ hashFiles('**/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-php8.4-
+
+      - name: Validation composer.json
+        run: composer validate --no-check-publish
+
+      - name: Installation des dépendances Composer
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Audit de sécurité Composer
+        run: composer audit --no-interaction
+
+      - name: Vérification de la syntaxe PHP (src et tests)
+        run: find src tests -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Contrôle d'hygiène Git (aucun secret ni source brute suivi)
+        run: |
+          if git ls-files | grep -E '^((\.env\.local$)|(\.env\..*\.local$)|(var/data.*\.db$)|(Dossier original/)|(Projets/))'; then
+            echo "Des fichiers sensibles ou sources brutes sont suivis par Git !"
+            exit 1
+          fi
+          echo "Hygiène Git OK."
+
+      - name: Migrations Doctrine (SQLite test)
+        run: php bin/console doctrine:migrations:migrate --no-interaction --env=test
+
+      - name: Seeding idempotent (×2)
+        run: |
+          php bin/console app:portfolio:seed --env=test
+          php bin/console app:portfolio:seed --env=test
+
+      - name: Validation du schéma Doctrine
+        run: php bin/console doctrine:schema:validate --env=test
+
+      - name: Lint Twig
+        run: php bin/console lint:twig templates
+
+      - name: Lint YAML (config et workflows)
+        run: |
+          php bin/console lint:yaml config
+          php bin/console lint:yaml .github/workflows
+
+      - name: Lint du conteneur de services
+        run: php bin/console lint:container
+
+      - name: Compilation AssetMapper et vérification des modules ES
+        run: |
+          rm -rf var/cache/*/asset_mapper public/assets
+          php bin/console asset-map:compile
+          php -r '
+            $files = glob("public/assets/app-*.js");
+            if (!$files) { fwrite(STDERR, "app-*.js introuvable\n"); exit(1); }
+            $js = file_get_contents($files[0]);
+            if (str_contains($js, "data:application/javascript")) { fwrite(STDERR, "data:application/javascript détecté\n"); exit(1); }
+            preg_match_all("/from\s+[\x27\"](\.\/modules\/[a-z0-9_-]+\.js)[\x27\"]/i", $js, $m);
+            if (count($m[1]) !== 7) { fwrite(STDERR, "Attendu 7 imports ./modules/*.js, trouvé " . count($m[1]) . "\n"); exit(1); }
+            foreach ($m[1] as $rel) {
+              $target = "public/assets/" . ltrim($rel, "./");
+              if (!is_file($target)) { fwrite(STDERR, "Module manquant : $target\n"); exit(1); }
+            }
+            echo "AssetMapper OK : 7 imports hashés vérifiés.\n";
+          '
+
+      - name: Suite de tests PHPUnit
+        run: |
+          php bin/console cache:pool:clear cache.rate_limiter --env=test
+          vendor/bin/phpunit
+
+  compat-mariadb:
+    name: Compatibilité MariaDB 10.11 (--no-dev)
+    runs-on: ubuntu-latest
+
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci_root_password
+          MARIADB_DATABASE: portfolio_ci
+          MARIADB_USER: portfolio_ci
+          MARIADB_PASSWORD: ci_user_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=6
+
+    env:
+      APP_ENV: prod
+      APP_SECRET: ci-mariadb-ephemeral-secret
+      DATABASE_URL: mysql://portfolio_ci:ci_user_password@127.0.0.1:3306/portfolio_ci?serverVersion=10.11.19-MariaDB&charset=utf8mb4
+      MAILER_DSN: null://null
+
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v7
+
+      - name: Installation de PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, intl, fileinfo, mbstring, ctype, iconv, dom, xml, zip
+          coverage: none
+
+      - name: Cache Composer
+        uses: actions/cache@v6
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ runner.os }}-php8.4-${{ hashFiles('**/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-php8.4-
+
+      - name: Installation des dépendances de production (--no-dev)
+        run: composer install --no-dev --prefer-dist --no-progress --no-interaction
+
+      - name: Migrations Doctrine sur MariaDB 10.11
+        run: php bin/console doctrine:migrations:migrate --no-interaction --env=prod
+
+      - name: Seeding idempotent sur MariaDB (×2)
+        run: |
+          php bin/console app:portfolio:seed --env=prod
+          php bin/console app:portfolio:seed --env=prod
+
+      - name: Validation du schéma MariaDB
+        run: php bin/console doctrine:schema:validate --env=prod

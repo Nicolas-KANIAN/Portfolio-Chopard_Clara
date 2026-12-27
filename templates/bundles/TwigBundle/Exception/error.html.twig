@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Erreur technique | {{ portfolio_name }}{% endblock %}
+
+{% block body %}
+    <section class="section">
+        <div class="container container--narrow">
+            <article class="error-card">
+                <p class="page-hero__eyebrow">Incident temporaire</p>
+                <h1 class="page-hero__title">Oups, un contretemps en cuisine</h1>
+                <p class="page-hero__subtitle">La page n’a pas pu être affichée pour le moment.</p>
+                <hr class="divider-gold" aria-hidden="true">
+                <p>Merci de réessayer dans quelques instants ou de retourner à l’accueil du portfolio.</p>
+                <div class="error-card__actions">
+                    <a class="btn btn--wine" href="{{ path('app_home') }}">Retour à l’accueil</a>
+                </div>
+            </article>
+        </div>
+    </section>
+{% endblock %}

@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>CV Clara Chopard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  @page {
+    size: 210mm 297mm;
+    margin: 0;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  html, body {
+    width: 210mm;
+    height: 297mm;
+    font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif;
+    color: #5d5157;
+    background: #ffffff;
+    overflow: hidden;
+  }
+  .page {
+    width: 210mm;
+    height: 297mm;
+    display: grid;
+    grid-template-columns: 74mm 1fr;
+    overflow: hidden;
+  }
+
+  /* ---- COLONNE GAUCHE ROSE POUDRÉ ---- */
+  .sidebar {
+    background: #ecdbE7;
+    padding: 8mm 7mm 7mm;
+    display: flex;
+    flex-direction: column;
+    gap: 4.1mm;
+  }
+  .avatar-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 0.4mm;
+  }
+  .avatar {
+    width: 47mm;
+    height: 47mm;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2.2mm solid #ffffff;
+    box-shadow: 0 2px 10px rgba(130, 80, 110, 0.12);
+    background: #f5ebf2;
+  }
+  .avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 20%;
+    display: block;
+  }
+
+  .s-section h2 {
+    position: relative;
+    font-size: 10.4pt;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    color: #c278a2;
+    text-transform: uppercase;
+    margin-bottom: 2.3mm;
+    line-height: 1.05;
+    display: inline-block;
+    padding: 0 1.2mm 0 0;
+    z-index: 1;
+  }
+  .s-section h2::after {
+    content: "";
+    position: absolute;
+    left: -1mm;
+    right: -1mm;
+    bottom: 0.2mm;
+    height: 2.6mm;
+    background: #ffffff;
+    z-index: -1;
+  }
+
+  .contact-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2mm;
+  }
+  .contact-list li {
+    display: flex;
+    align-items: center;
+    gap: 2.8mm;
+    font-size: 8pt;
+    color: #6b5c64;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  .contact-list a {
+    color: #6b5c64;
+    text-decoration: none;
+    border-bottom: 0.35mm solid #c278a2;
+  }
+  .c-icon {
+    width: 5.5mm;
+    height: 5.5mm;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #c278a2;
+  }
+  .c-icon svg {
+    width: 4.8mm;
+    height: 4.8mm;
+  }
+
+  .s-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 1.45mm;
+  }
+  .s-list li {
+    position: relative;
+    padding-left: 3.6mm;
+    font-size: 7.75pt;
+    line-height: 1.32;
+    color: #6b5c64;
+  }
+  .s-list li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 1.65mm;
+    width: 1.35mm;
+    height: 1.35mm;
+    border-radius: 50%;
+    background: #c278a2;
+  }
+  .s-list strong {
+    color: #b86895;
+    font-weight: 700;
+  }
+
+  .lang-table {
+    display: flex;
+    flex-direction: column;
+    gap: 1.6mm;
+  }
+  .lang-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 8pt;
+    padding-right: 1mm;
+  }
+  .lang-row strong {
+    color: #b86895;
+    font-weight: 700;
+  }
+  .lang-row span {
+    color: #6b5c64;
+    font-weight: 500;
+  }
+
+  /* ---- COLONNE DROITE BLANCHE ---- */
+  .main {
+    padding: 7.5mm 9mm 6mm 8mm;
+    display: flex;
+    flex-direction: column;
+    gap: 3.4mm;
+    background: #ffffff;
+  }
+
+  .header {
+    text-align: left;
+  }
+  .header h1 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 31pt;
+    font-weight: 700;
+    color: #c97fa8;
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    margin-bottom: 1.8mm;
+  }
+  .subtitle {
+    font-size: 8.6pt;
+    font-weight: 600;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: #8c7b84;
+    margin-bottom: 3.4mm;
+  }
+  .profile-box {
+    border: 0.45mm solid #c97fa8;
+    border-radius: 3.8mm;
+    padding: 2.6mm 3.8mm;
+    font-size: 7.85pt;
+    line-height: 1.4;
+    color: #55484f;
+    background: #fdf9fc;
+  }
+  .profile-box strong {
+    color: #b86895;
+    font-weight: 700;
+  }
+
+  .m-section h2 {
+    position: relative;
+    font-size: 10.6pt;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #c278a2;
+    text-transform: uppercase;
+    margin-bottom: 2.4mm;
+    display: inline-block;
+    padding-right: 2mm;
+    z-index: 1;
+  }
+  .m-section h2::after {
+    content: "";
+    position: absolute;
+    left: -0.6mm;
+    right: -1mm;
+    bottom: 0.15mm;
+    height: 2.6mm;
+    background: #f3e4ee;
+    z-index: -1;
+  }
+
+  .entry {
+    display: grid;
+    grid-template-columns: 7.2mm 1fr;
+    gap: 2mm;
+    margin-bottom: 2.15mm;
+  }
+  .entry:last-child {
+    margin-bottom: 0;
+  }
+  .entry-year {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    font-size: 6.9pt;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #b86895;
+    line-height: 1;
+    padding-bottom: 0.3mm;
+    border-left: 0.45mm solid #ebd7e4;
+    padding-left: 1.1mm;
+  }
+  .entry-body {
+    padding-left: 0.8mm;
+  }
+  .entry-title {
+    font-size: 8.2pt;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #b86895;
+    line-height: 1.24;
+    margin-bottom: 0.45mm;
+  }
+  .entry-role {
+    font-size: 7.5pt;
+    font-weight: 600;
+    color: #8c6a7d;
+    background: #f6ebf2;
+    display: inline-block;
+    padding: 0.35mm 1.9mm;
+    border-radius: 1.4mm;
+    margin-bottom: 0.85mm;
+  }
+  .entry-role--upcoming {
+    background: #f7ecdf;
+    color: #8a4a1e;
+    border: 0.3mm solid #c9a96e;
+  }
+  .entry-sub {
+    font-size: 7.6pt;
+    font-weight: 600;
+    color: #b86895;
+    margin-bottom: 0.6mm;
+  }
+  .entry-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.62mm;
+  }
+  .entry-list li {
+    position: relative;
+    padding-left: 2.9mm;
+    font-size: 7.4pt;
+    line-height: 1.3;
+    color: #4f444a;
+  }
+  .entry-list li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 1.65mm;
+    width: 1.15mm;
+    height: 1.15mm;
+    border-radius: 50%;
+    background: #c278a2;
+  }
+  .edu-two-col {
+    display: grid;
+    grid-template-columns: 1.2fr 0.85fr;
+    gap: 3mm;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <aside class="sidebar">
+    <div class="avatar-wrap">
+      <div class="avatar">
+        <img src="../assets/images/clara-portrait.jpg" alt="Portrait de Clara Chopard">
+      </div>
+    </div>
+
+    <section class="s-section">
+      <h2>Coordonnées</h2>
+      <ul class="contact-list">
+        <li>
+          <span class="c-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 18h.01"/></svg></span>
+          <span>07 71 82 91 48</span>
+        </li>
+        <li>
+          <span class="c-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span>
+          <a href="mailto:chopardclara@gmail.com">chopardclara@gmail.com</a>
+        </li>
+        <li>
+          <span class="c-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg></span>
+          <span>Besançon, 25 000</span>
+        </li>
+        <li>
+          <span class="c-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M8 11v5M8 8v.01M12 16v-5M16 16v-3a2 2 0 0 0-4 0"/></svg></span>
+          <a href="https://www.linkedin.com/in/clara-chopard/">LinkedIn, clara-chopard</a>
+        </li>
+        <li>
+          <span class="c-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 12l2-5h8l2 5M4 12h16v5H4z"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg></span>
+          <span>Permis B en cours</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="s-section">
+      <h2>Compétences</h2>
+      <ul class="s-list">
+        <li><strong>Communication digitale</strong> (réseaux sociaux, contenus éditoriaux)</li>
+        <li><strong>Création et PAO</strong> (Photoshop, Illustrator, InDesign, maquettes, croquis)</li>
+        <li><strong>Audiovisuel</strong> (montage sous Premiere Pro, narration, sound design)</li>
+        <li><strong>Gestion de projet</strong> (campagnes, planification éditoriale)</li>
+        <li><strong>Adaptabilité et relationnel</strong> (stages, service client, travail en équipe)</li>
+      </ul>
+    </section>
+
+    <section class="s-section">
+      <h2>Qualités</h2>
+      <ul class="s-list">
+        <li>Organisée</li>
+        <li>Curieuse</li>
+        <li>Autonome</li>
+        <li>Rigoureuse</li>
+        <li>Réactive</li>
+        <li>Créative</li>
+      </ul>
+    </section>
+
+    <section class="s-section">
+      <h2>Langues</h2>
+      <div class="lang-table">
+        <div class="lang-row"><strong>Anglais</strong><span>Niveau B1</span></div>
+        <div class="lang-row"><strong>Allemand</strong><span>Notions A2</span></div>
+      </div>
+    </section>
+
+    <section class="s-section">
+      <h2>Centres d’intérêt</h2>
+      <ul class="s-list">
+        <li><strong>Gastronomie et cuisine</strong> (recettes, art de la table, direction culinaire)</li>
+        <li><strong>Mode</strong> (défilés, direction artistique, édition)</li>
+        <li><strong>Voyages</strong> (Paris, Barcelone, Royaume-Uni)</li>
+        <li><strong>Sport</strong> (danse, musculation)</li>
+        <li><strong>Lecture</strong> (romans contemporains, new romance)</li>
+        <li><strong>Activités manuelles</strong> (couture, croquis, coloriage, bijoux)</li>
+      </ul>
+    </section>
+  </aside>
+
+  <main class="main">
+    <header class="header">
+      <h1>Clara Chopard</h1>
+      <p class="subtitle">Étudiante en communication parcours publicité</p>
+      <div class="profile-box">
+        <strong>Étudiante en BUT Info-Communication (parcours Publicité)</strong>, intéressée par la direction artistique, la communication culinaire et l’audiovisuel. <strong>Je recherche une alternance à compter de septembre 2027</strong> pour mettre mon sens de l’organisation, mon regard graphique et mes expériences terrain au service d’une maison gastronomique, d’une agence ou d’une marque créative.
+      </div>
+    </header>
+
+    <section class="m-section">
+      <h2>Formations</h2>
+
+      <article class="entry">
+        <div class="entry-year">2025-2028</div>
+        <div class="entry-body">
+          <div class="entry-title">BUT Info-Communication, parcours Publicité · IUT de Besançon-Vesoul</div>
+          <div class="entry-sub">Projets réalisés :</div>
+          <ul class="entry-list">
+            <li>Stratégie de communication et études marketing</li>
+            <li>Créativité et conception-rédaction publicitaire</li>
+            <li>PAO et mise en page (Photoshop, Illustrator, InDesign)</li>
+            <li>Communication audiovisuelle, montage vidéo et création de contenus digitaux</li>
+            <li>Campagne de sensibilisation pour la SPA de Saverne et projets de direction artistique</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="entry">
+        <div class="entry-year">2025</div>
+        <div class="entry-body">
+          <div class="entry-title">Baccalauréat général · Lycée Saint-Étienne, Strasbourg</div>
+          <div class="edu-two-col">
+            <div>
+              <div class="entry-sub">3 spécialités :</div>
+              <ul class="entry-list">
+                <li>Mathématiques</li>
+                <li>Sciences Économiques et Sociales</li>
+                <li>Physique</li>
+              </ul>
+            </div>
+            <div>
+              <div class="entry-sub">Option :</div>
+              <ul class="entry-list">
+                <li>Arts</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="m-section">
+      <h2>Expériences professionnelles et stages</h2>
+
+      <article class="entry">
+        <div class="entry-year">2027</div>
+        <div class="entry-body">
+          <div class="entry-title">Chocolaterie Jacques Bockel, Monswiller</div>
+          <div class="entry-role entry-role--upcoming">2027 · Stage à venir · Communication</div>
+          <ul class="entry-list">
+            <li>Découverte du fonctionnement quotidien d’une chocolaterie artisanale alsacienne</li>
+            <li>Création de contenus éditoriaux et digitaux autour des gammes de chocolats</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="entry">
+        <div class="entry-year">Déc. 2026</div>
+        <div class="entry-body">
+          <div class="entry-title">Supermarché Super U, Truchtersheim</div>
+          <div class="entry-role">Vendeuse en poissonnerie (extra) · 1 mois (Grand Est, sur site)</div>
+          <ul class="entry-list">
+            <li>Vente et conseil client sur les produits de la mer</li>
+            <li>Découpe, préparation à la demande et remise des commandes de Noël</li>
+            <li>Mise en rayon et nettoyage de l’étal selon les règles d’hygiène</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="entry">
+        <div class="entry-year">2026</div>
+        <div class="entry-body">
+          <div class="entry-title">Hôtel ClapClap, Strasbourg</div>
+          <div class="entry-role">Extra · Restauration</div>
+          <ul class="entry-list">
+            <li>Accueil et service client en salle et au bar</li>
+            <li>Préparation des cocktails et des boissons</li>
+            <li>Mise en place, débarrassage et entretien de l’espace</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="entry">
+        <div class="entry-year">2026</div>
+        <div class="entry-body">
+          <div class="entry-title">SPA de Strasbourg</div>
+          <div class="entry-role">Stage de 1 mois · Communication digitale</div>
+          <ul class="entry-list">
+            <li>Animation quotidienne du compte TikTok officiel du refuge</li>
+            <li>Tournage, montage et publication de contenus sur TikTok et YouTube</li>
+            <li>Suivi du calendrier éditorial pour présenter les animaux à adopter</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="entry">
+        <div class="entry-year">2025-2026</div>
+        <div class="entry-body">
+          <div class="entry-title">Auchan, Marlenheim</div>
+          <div class="entry-role">Hôtesse de caisse · 3 mois sur 2 ans</div>
+          <ul class="entry-list">
+            <li>Encaissement et tenue de caisse en autonomie</li>
+            <li>Accueil, renseignement client et travail en équipe aux heures d’affluence</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="entry">
+        <div class="entry-year">2020-2021</div>
+        <div class="entry-body">
+          <div class="entry-title">Baby-sitting, Strasbourg et alentours</div>
+          <div class="entry-role">Week-ends</div>
+          <ul class="entry-list">
+            <li>Garde d’enfants, ateliers créatifs et aide aux devoirs</li>
+            <li>Réactivité, autonomie et lien régulier avec les parents</li>
+          </ul>
+        </div>
+      </article>
+    </section>
+  </main>
+</div>
+</body>
+</html>

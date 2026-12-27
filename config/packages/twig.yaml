@@ -1,0 +1,15 @@
+twig:
+    file_name_pattern: '*.twig'
+    globals:
+        portfolio_name: 'Clara Chopard'
+        portfolio_city: 'Besançon (25000) / Strasbourg'
+        portfolio_linkedin_url: '%app.linkedin_url%'
+        portfolio_hosting_name: '%app.hosting_name%'
+        portfolio_hosting_address: '%app.hosting_address%'
+        portfolio_hosting_url: '%app.hosting_url%'
+        portfolio_granola_url: '%app.granola_url%'
+        portfolio_granola_live: '%app.granola_live%'
+
+when@test:
+    twig:
+        strict_variables: true

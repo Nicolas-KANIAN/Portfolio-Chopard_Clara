@@ -1,0 +1,70 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mentions légales | {{ portfolio_name }}{% endblock %}
+{% block meta_description %}Mentions légales, politique de protection des données (RGPD) et gestion des cookies du portfolio de Clara Chopard.{% endblock %}
+
+{% block body %}
+    <section class="page-hero">
+        <div class="container">
+            <h1 class="page-hero__title">Mentions légales</h1>
+            <p class="page-hero__subtitle">Transparence, propriété intellectuelle et protection des données</p>
+            <hr class="divider-gold" aria-hidden="true">
+        </div>
+    </section>
+
+    <section class="section section--tight">
+        <div class="container container--narrow">
+            <article class="legal-card">
+                <section class="legal-section">
+                    <h2>1. Éditrice du site</h2>
+                    <p>Le présent site portfolio est édité à titre non commercial par <strong>{{ portfolio_name }}</strong>, étudiante en 2<sup>e</sup> année de BUT Information-Communication, parcours Publicité, à l’IUT de Besançon-Vesoul (Université Marie et Louis Pasteur).</p>
+                    <ul>
+                        <li><strong>Directrice de la publication :</strong> {{ portfolio_name }}</li>
+                        <li><strong>Adresse e-mail (protégée anti-spam) :</strong> {% include 'partials/_protected_contact.html.twig' with {kind: 'email', variant: 'card'} only %}</li>
+                        <li><strong>Téléphone (protégé anti-spam) :</strong> {% include 'partials/_protected_contact.html.twig' with {kind: 'phone', variant: 'card'} only %}</li>
+                        <li><strong>Contact direct :</strong> <a href="{{ path('app_contact') }}">formulaire de contact (La réservation)</a></li>
+                        <li><strong>Localisation :</strong> {{ site_contact_info().city }}</li>
+                    </ul>
+                </section>
+
+                <section class="legal-section">
+                    <h2>2. Hébergement</h2>
+                    <p>Le site est hébergé par <strong>{{ portfolio_hosting_name }}</strong> :</p>
+                    <ul>
+                        <li><strong>Adresse :</strong> {{ portfolio_hosting_address }}</li>
+                        <li><strong>Site web :</strong> <a href="{{ portfolio_hosting_url }}" target="_blank" rel="noopener noreferrer">{{ portfolio_hosting_url }}</a></li>
+                    </ul>
+                </section>
+
+                <section class="legal-section">
+                    <h2>3. Propriété intellectuelle</h2>
+                    <p>L’ensemble des contenus présents sur ce site (textes, créations graphiques, maquettes, mises en page, photographies et documents PDF) est protégé par le Code de la propriété intellectuelle.</p>
+                    <p>Toute reproduction, représentation, modification ou adaptation, totale ou partielle, quel que soit le moyen ou le procédé utilisé, est interdite sans autorisation écrite préalable de {{ portfolio_name }}. Les marques et noms commerciaux cités dans le cadre des projets universitaires ou d’étude (tels que Granola / LU, Mango Éditions, Caudalie ou Vogue France) demeurent la propriété exclusive de leurs détenteurs respectifs.</p>
+                </section>
+
+                <section class="legal-section">
+                    <h2>4. Protection des données personnelles (RGPD)</h2>
+                    <p>Conformément au Règlement général sur la protection des données (RGPD, UE 2016/679) et à la loi Informatique et Libertés, les données personnelles collectées via le formulaire de contact (<a href="{{ path('app_contact') }}">page La réservation</a>) font l’objet d’un traitement strictement encadré :</p>
+                    <ul>
+                        <li><strong>Finalité :</strong> répondre aux messages, demandes d’informations ou propositions de collaboration adressés à {{ portfolio_name }}.</li>
+                        <li><strong>Base légale :</strong> consentement explicite de la personne concernée (case à cocher obligatoire avant envoi).</li>
+                        <li><strong>Données collectées :</strong> nom et prénom, adresse e-mail, entreprise/enseigne (optionnel), objet et message.</li>
+                        <li><strong>Destinataire :</strong> {{ portfolio_name }} uniquement. Aucune donnée n’est cédée, vendue ou transmise à des tiers.</li>
+                        <li><strong>Durée de conservation :</strong> le temps nécessaire au traitement de l’échange, dans la limite de 12 mois à compter du dernier contact.</li>
+                    </ul>
+                    <p class="legal-section__note">Vous pouvez exercer vos droits d’accès, de rectification, d’opposition ou de suppression à tout moment via <a href="{{ path('app_contact') }}">le formulaire de contact</a> ou en affichant l’adresse e-mail ci-dessus. En cas de désaccord persistant, vous disposez également du droit d’introduire une réclamation auprès de la <a href="https://www.cnil.fr" target="_blank" rel="noopener noreferrer">CNIL</a>.</p>
+                </section>
+
+                <section class="legal-section">
+                    <h2>5. Politique de cookies</h2>
+                    <p>Ce site n’utilise <strong>aucun cookie publicitaire, traceur marketing ou outil de mesure d’audience</strong>. Seuls des cookies techniques strictement nécessaires au bon fonctionnement du formulaire (protection CSRF et gestion de la session de confirmation) peuvent être déposés temporairement par le serveur. Pour cette raison, aucune bannière de consentement aux cookies n’est affichée à votre arrivée.</p>
+                </section>
+
+                <section class="legal-section">
+                    <h2>6. Responsabilité et liens externes</h2>
+                    <p>{{ portfolio_name }} s’efforce de fournir des informations exactes et régulièrement mises à jour. Toutefois, elle ne saurait être tenue responsable des erreurs involontaires ou des contenus publiés sur les sites tiers accessibles via des liens hypertextes externes.</p>
+                </section>
+            </article>
+        </div>
+    </section>
+{% endblock %}

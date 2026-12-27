@@ -1,0 +1,39 @@
+<hr class="divider-gold--full" aria-hidden="true">
+
+<section class="section section--tight section--sand-light tools-section">
+    <div class="container">
+        <div class="section-heading">
+            <span class="section-heading__eyebrow">{{ toolsEyebrow|default('Outils et techniques') }}</span>
+            <h2 class="section-heading__title">{{ toolsTitle|default('Outils utilisés') }}</h2>
+            <hr class="divider-gold" aria-hidden="true">
+        </div>
+
+        <div class="tools-grid">
+            {% for tool in project.tools %}
+                {% include 'partials/_tool_icon.html.twig' with {tool: tool} only %}
+            {% endfor %}
+        </div>
+
+        <nav class="project-pager" aria-label="Navigation entre les réalisations">
+            {% if prevProject is defined and prevProject %}
+                <a class="project-pager__link project-pager__link--prev" href="{{ path('app_project_show', {slug: prevProject.slug}) }}">
+                    <span class="project-pager__dir">← Projet précédent</span>
+                    <span class="project-pager__title">{{ prevProject.title }}</span>
+                </a>
+            {% else %}
+                <span class="project-pager__spacer" aria-hidden="true"></span>
+            {% endif %}
+
+            <a class="btn btn--outline-wine project-pager__back" href="{{ path('app_projects') }}">Retour à la carte</a>
+
+            {% if nextProject is defined and nextProject %}
+                <a class="project-pager__link project-pager__link--next" href="{{ path('app_project_show', {slug: nextProject.slug}) }}">
+                    <span class="project-pager__dir">Projet suivant →</span>
+                    <span class="project-pager__title">{{ nextProject.title }}</span>
+                </a>
+            {% else %}
+                <span class="project-pager__spacer" aria-hidden="true"></span>
+            {% endif %}
+        </nav>
+    </div>
+</section>

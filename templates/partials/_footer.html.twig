@@ -1,0 +1,45 @@
+<footer class="site-footer">
+    <div class="container">
+        <div class="site-footer__cta">
+            <p class="site-footer__script">Prêt(e) à déguster ?</p>
+            <p class="site-footer__tagline">Direction artistique et communication culinaire · BUT Information-Communication, Besançon</p>
+        </div>
+
+        <div class="site-footer__coords">
+            <div class="site-footer__coord-item">
+                <span>{{ portfolio_name }}</span>
+            </div>
+            <div class="site-footer__coord-item">
+                {% include 'partials/_protected_contact.html.twig' with {kind: 'email', variant: 'light'} only %}
+            </div>
+            <div class="site-footer__coord-item">
+                {% include 'partials/_protected_contact.html.twig' with {kind: 'phone', variant: 'light'} only %}
+            </div>
+        </div>
+
+        <div class="site-footer__bottom">
+            <p>© {{ 'now'|date('Y') }} {{ portfolio_name }} · BUT Information-Communication, parcours Publicité (IUT de Besançon-Vesoul).</p>
+            <nav class="site-footer__links" aria-label="Liens de pied de page">
+                <a href="{{ path('app_home') }}">Accueil</a>
+                <a href="{{ path('app_projects') }}">À la carte</a>
+                <a href="{{ path('app_contact') }}">La réservation</a>
+                <a href="{{ path('app_legal') }}">Mentions légales</a>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a class="footer-admin-lock is-unlocked" href="{{ path('app_admin_dashboard') }}" aria-label="Espace administration" title="Ouvrir l’espace administration">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="4" y="11" width="16" height="10" rx="2"/>
+                            <path d="M8 11V7a4 4 0 0 1 7.6-1.7"/>
+                        </svg>
+                    </a>
+                {% else %}
+                    <a class="footer-admin-lock" href="{{ path('app_admin_login') }}" aria-label="Espace administration" title="Espace administration">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="4" y="11" width="16" height="10" rx="2"/>
+                            <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                        </svg>
+                    </a>
+                {% endif %}
+            </nav>
+        </div>
+    </div>
+</footer>

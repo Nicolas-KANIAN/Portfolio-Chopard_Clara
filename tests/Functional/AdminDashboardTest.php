@@ -1,0 +1,313 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional;
+
+use App\Entity\AdminUser;
+use App\Entity\ContactMessage;
+use App\Repository\AdminUserRepository;
+use App\Repository\ContactMessageRepository;
+use App\Repository\JourneyEntryRepository;
+use App\Repository\ProjectRepository;
+use App\Service\ProjectSeeder;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+
+final class AdminDashboardTest extends WebTestCase
+{
+    private const TEST_EMAIL = 'admin-test@portfolio-clara.local';
+    private const TEST_PASS = 'TestPassAdmin2027!';
+
+    public function testAnonymousUsersAreRedirectedAndSeeClosedLockWithoutEditBar(): void
+    {
+        $client = static::createClient();
+
+        // Pages admin protégées -> redirection vers /admin/connexion
+        foreach ([
+            '/admin',
+            '/admin/projets',
+            '/admin/projets/nouveau',
+            '/admin/parcours',
+            '/admin/parcours/nouveau',
+            '/admin/contenus',
+            '/admin/medias',
+            '/admin/medias/liste',
+            '/admin/apparence',
+            '/admin/messages',
+            '/admin/cv',
+        ] as $protectedUrl) {
+            $client->request('GET', $protectedUrl);
+            self::assertResponseRedirects('/admin/connexion', 302, "La route {$protectedUrl} doit rediriger vers /admin/connexion.");
+        }
+
+        // Page de connexion accessible, noindex et CSP stricte
+        $login = $client->request('GET', '/admin/connexion');
+        self::assertResponseIsSuccessful();
+        $resp = $client->getResponse();
+        self::assertSame('noindex, nofollow', $resp->headers->get('X-Robots-Tag'));
+        self::assertStringContainsString("script-src 'self'", (string) $resp->headers->get('Content-Security-Policy'));
+        self::assertSame(1, $login->filter('meta[name="robots"][content="noindex, nofollow"]')->count());
+
+        // Public : cadenas fermé présent dans le footer, zéro bandeau Mode édition, zéro data-edit-href
+        $home = $client->request('GET', '/');
+        self::assertResponseIsSuccessful();
+        $homeHtml = (string) $client->getResponse()->getContent();
+        $lock = $home->filter('footer a.footer-admin-lock');
+        self::assertSame(1, $lock->count());
+        self::assertSame('/admin/connexion', $lock->attr('href'));
+        self::assertSame(0, $home->filter('.edit-mode-bar')->count());
+        self::assertStringNotContainsString('data-edit-href', $homeHtml);
+        self::assertStringNotContainsString('edit-mode-', $homeHtml);
+
+        // Sitemap ne contient jamais /admin
+        $client->request('GET', '/sitemap.xml');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('/admin', (string) $client->getResponse()->getContent());
+
+        // Fichiers requis présents dans le dépôt
+        $projectDir = self::getContainer()->getParameter('kernel.project_dir');
+        self::assertFileExists($projectDir . '/docs/cv-clara.html');
+        self::assertFileExists($projectDir . '/public/uploads/.htaccess');
+    }
+
+    public function testAdminAllGetRoutesTemplatesBlocksXssProtectionAndAppearance(): void
+    {
+        $client = static::createClient();
+        $container = self::getContainer();
+
+        /** @var EntityManagerInterface $em */
+        $em = $container->get(EntityManagerInterface::class);
+        /** @var AdminUserRepository $userRepo */
+        $userRepo = $container->get(AdminUserRepository::class);
+        /** @var UserPasswordHasherInterface $hasher */
+        $hasher = $container->get(UserPasswordHasherInterface::class);
+
+        $admin = $userRepo->findOneByEmail(self::TEST_EMAIL);
+        if ($admin === null) {
+            $admin = new AdminUser(self::TEST_EMAIL);
+            $admin->setRoles(['ROLE_ADMIN']);
+            $admin->setPassword($hasher->hashPassword($admin, self::TEST_PASS));
+            $em->persist($admin);
+            $em->flush();
+        }
+
+        // Message de test
+        $msg = new ContactMessage(
+            'Visiteur Test',
+            'visiteur@exemple.fr',
+            'Studio Test',
+            'Message de test admin',
+            'Ceci est un message créé pour tester le tableau de bord.',
+            true,
+        );
+        $em->persist($msg);
+        $em->flush();
+        $msgId = $msg->getId();
+
+        // Connexion via le formulaire réel (avec CSRF)
+        $loginCrawler = $client->request('GET', '/admin/connexion');
+        $form = $loginCrawler->selectButton('Se connecter')->form([
+            '_username' => self::TEST_EMAIL,
+            '_password' => self::TEST_PASS,
+        ]);
+        $client->submit($form);
+        self::assertResponseRedirects('/admin');
+        $client->followRedirect();
+        self::assertResponseIsSuccessful();
+
+        // Vérification de 100 % des routes GET /admin/* -> 200 OK
+        /** @var ProjectRepository $projectRepo */
+        $projectRepo = self::getContainer()->get(ProjectRepository::class);
+        $nonna = $projectRepo->findOneBy(['slug' => 'couverture-comme-la-nonna']);
+        self::assertNotNull($nonna);
+        $nonnaId = $nonna->getId();
+
+        /** @var JourneyEntryRepository $journeyRepo */
+        $journeyRepo = self::getContainer()->get(JourneyEntryRepository::class);
+        $firstJourney = $journeyRepo->findAllBySection('stages')[0] ?? null;
+        self::assertNotNull($firstJourney);
+
+        foreach ([
+            '/admin',
+            '/admin/projets',
+            '/admin/projets/nouveau',
+            '/admin/projets/' . $nonnaId . '/modifier',
+            '/admin/parcours',
+            '/admin/parcours/nouveau',
+            '/admin/parcours/' . $firstJourney->getId() . '/modifier',
+            '/admin/contenus?onglet=accueil',
+            '/admin/contenus?onglet=cuisine',
+            '/admin/contenus?onglet=coordonnees',
+            '/admin/medias',
+            '/admin/medias/liste',
+            '/admin/apparence',
+            '/admin/messages',
+            '/admin/cv',
+        ] as $adminUrl) {
+            $client->request('GET', $adminUrl);
+            self::assertResponseIsSuccessful("La route admin {$adminUrl} doit répondre 200 OK.");
+            $resp = $client->getResponse();
+            self::assertSame('noindex, nofollow', $resp->headers->get('X-Robots-Tag'));
+            self::assertStringContainsString("script-src 'self'", (string) $resp->headers->get('Content-Security-Policy'));
+        }
+
+        // Endpoint JSON médiathèque
+        $client->request('GET', '/admin/medias/liste');
+        $mediaJson = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertArrayHasKey('items', $mediaJson);
+        self::assertNotEmpty($mediaJson['items']);
+
+        // Cadenas ouvert + bandeau Mode édition + crayons sur le site public
+        $home = $client->request('GET', '/');
+        self::assertSame(1, $home->filter('footer a.footer-admin-lock.is-unlocked[href="/admin"]')->count());
+        self::assertSame(1, $home->filter('.edit-mode-bar')->count());
+        self::assertSame(1, $home->filter('[data-edit-pins-toggle]')->count());
+
+        // Lien contextuel sur une fiche projet
+        $detail = $client->request('GET', '/a-la-carte/couverture-comme-la-nonna');
+        $editLink = $detail->filter('.edit-mode-bar a.edit-mode-bar__btn--primary');
+        self::assertStringStartsWith('/admin/projets/' . $nonnaId . '/modifier', (string) $editLink->attr('href'));
+
+        // Édition d'un contenu Accueil répercutée sur /
+        $contentPage = $client->request('GET', '/admin/contenus?onglet=accueil');
+        $contentForm = $contentPage->selectButton('Enregistrer les modifications')->form();
+        $originalLead = (string) $contentForm['hero_lead']->getValue();
+        $contentForm['hero_lead'] = 'Texte temporaire de test répercuté sur l’accueil.';
+        $client->submit($contentForm);
+        self::assertResponseRedirects('/admin/contenus?onglet=accueil');
+
+        $homeUpdated = $client->request('GET', '/');
+        self::assertStringContainsString('Texte temporaire de test répercuté sur l’accueil.', $homeUpdated->filter('.hero__lead')->text());
+
+        // Restauration du texte d'origine
+        $contentPage2 = $client->request('GET', '/admin/contenus?onglet=accueil');
+        $restoreForm = $contentPage2->selectButton('Enregistrer les modifications')->form();
+        $restoreForm['hero_lead'] = $originalLead;
+        $client->submit($restoreForm);
+
+        // Création d'un projet avec design Bento + blocs modulaires + tentative XSS
+        $newProjPage = $client->request('GET', '/admin/projets/nouveau');
+        $newProjForm = $newProjPage->selectButton('Créer le projet')->form();
+        $blocksPayload = json_encode([
+            [
+                'type' => 'text',
+                'heading' => 'Bloc de test <script>alert(1)</script>',
+                'body' => 'Contenu sûr vérifié contre XSS.',
+                'align' => 'center',
+            ],
+            [
+                'type' => 'stats',
+                'heading' => 'Chiffres clés',
+                'items' => [
+                    ['value' => '+45 %', 'label' => 'Vues TikTok'],
+                    ['value' => '12', 'label' => 'Vidéos publiées'],
+                ],
+            ],
+            [
+                'type' => 'media_cta',
+                'mode' => 'cta',
+                'ctaLabel' => 'Lien dangereux neutralisé',
+                'ctaUrl' => 'javascript:alert(1)',
+                'ctaText' => 'Ne doit pas générer de lien JS.',
+            ],
+            [
+                'type' => 'divider',
+                'style' => 'gold',
+            ],
+        ], JSON_THROW_ON_ERROR);
+
+        $newProjForm['title'] = 'Projet Bento Test XSS';
+        $newProjForm['slug'] = 'projet-bento-test-xss';
+        $newProjForm['template'] = 'bento';
+        $newProjForm['discipline'] = 'Design éditorial';
+        $newProjForm['yearLabel'] = '2026';
+        $newProjForm['summary'] = 'Résumé du projet bento de test.';
+        $newProjForm['contentBlocksJson'] = $blocksPayload;
+        $newProjForm['published'] = '1';
+        $client->submit($newProjForm);
+        self::assertResponseRedirects();
+
+        $bentoView = $client->request('GET', '/a-la-carte/projet-bento-test-xss');
+        self::assertResponseIsSuccessful();
+        $bentoHtml = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('bento-hero-grid', $bentoHtml);
+        self::assertStringContainsString('+45 %', $bentoHtml);
+        // Vérification anti-XSS stricte : balise <script> échappée et href="javascript:" absent
+        self::assertStringNotContainsString('<script>alert(1)</script>', $bentoHtml);
+        self::assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $bentoHtml);
+        self::assertStringNotContainsString('javascript:alert(1)', $bentoHtml);
+
+        // Vérification des 3 autres nouveaux templates (social, magazine, custom)
+        $createdProject = self::getContainer()->get(ProjectRepository::class)->findOneBy(['slug' => 'projet-bento-test-xss']);
+        self::assertNotNull($createdProject);
+        $createdId = $createdProject->getId();
+        foreach (['social' => 'social-showcase', 'magazine' => 'mag-hero', 'custom' => 'cb-stack'] as $tplValue => $marker) {
+            $editP = $client->request('GET', '/admin/projets/' . $createdId . '/modifier');
+            $editForm = $editP->selectButton('Enregistrer les modifications')->form();
+            $editForm['template'] = $tplValue;
+            $client->submit($editForm);
+            self::assertResponseRedirects();
+
+            $client->request('GET', '/a-la-carte/projet-bento-test-xss');
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString($marker, (string) $client->getResponse()->getContent(), "Le gabarit {$tplValue} doit rendre {$marker}.");
+        }
+
+        // Suppression du projet de test
+        $projList = $client->request('GET', '/admin/projets');
+        $delProjForm = $projList->filter('form[action="/admin/projets/' . $createdId . '/supprimer"]')->form();
+        $client->submit($delProjForm);
+        self::assertResponseRedirects('/admin/projets');
+
+        // Apparence : passage sur preset Terracotta + grille accueil, puis réinitialisation
+        $appPage = $client->request('GET', '/admin/apparence');
+        $appForm = $appPage->selectButton('Enregistrer les réglages')->form();
+        $appForm['theme'] = 'terracotta';
+        $appForm['homeProjectsStyle'] = 'grid';
+        $client->submit($appForm);
+        self::assertResponseRedirects('/admin/apparence');
+
+        $homeThemed = $client->request('GET', '/');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('theme-terracotta', (string) $homeThemed->filter('body')->attr('class'));
+        self::assertSame(1, $homeThemed->filter('.carte-grid')->count());
+        self::assertSame(0, $homeThemed->filter('style')->count(), 'Aucun <style> inline ne doit être injecté par le thème.');
+
+        $appPage2 = $client->request('GET', '/admin/apparence');
+        $resetForm = $appPage2->filter('form[action="/admin/apparence/reinitialiser"]')->form();
+        $client->submit($resetForm);
+        self::assertResponseRedirects('/admin/apparence');
+
+        // Gestion du message : marquer comme lu puis supprimer
+        $msgPage = $client->request('GET', '/admin/messages');
+        $toggleForm = $msgPage->filter('form[action="/admin/messages/' . $msgId . '/statut"]')->form();
+        $client->submit($toggleForm);
+        self::assertTrue(self::getContainer()->get(ContactMessageRepository::class)->find($msgId)?->isRead());
+
+        $msgPage2 = $client->request('GET', '/admin/messages');
+        $deleteForm = $msgPage2->filter('form[action="/admin/messages/' . $msgId . '/supprimer"]')->form();
+        $client->submit($deleteForm);
+        self::assertNull(self::getContainer()->get(ContactMessageRepository::class)->find($msgId));
+
+        // Déconnexion sécurisée POST + CSRF
+        $cvPage = $client->request('GET', '/admin/cv');
+        $logoutForm = $cvPage->filter('form[action="/admin/deconnexion"]')->form();
+        $client->submit($logoutForm);
+        self::assertResponseRedirects('/');
+
+        $client->request('GET', '/admin');
+        self::assertResponseRedirects('/admin/connexion');
+
+        // Nettoyage de l'admin de test
+        $em2 = self::getContainer()->get(EntityManagerInterface::class);
+        $testAdmin = self::getContainer()->get(AdminUserRepository::class)->findOneByEmail(self::TEST_EMAIL);
+        if ($testAdmin !== null) {
+            $em2->remove($testAdmin);
+            $em2->flush();
+        }
+
+        self::getContainer()->get(ProjectSeeder::class)->seed(false);
+    }
+}

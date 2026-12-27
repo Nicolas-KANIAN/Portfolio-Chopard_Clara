@@ -1,0 +1,50 @@
+# Dossiers sources originaux (NE JAMAIS VERSIONNER — ancrés à la racine pour ne pas ignorer public/uploads/projets/)
+/Dossier original/
+/Projets/
+
+# Symfony 7 & Composer
+/vendor/
+/var/
+/var/data*.db
+/public/bundles/
+/public/assets/
+# Médias bruts ignorés, mais médias finaux optimisés et règles de sécurité versionnés
+/public/uploads/projets/*
+!/public/uploads/projets/pub-caudalie.mp4
+!/public/uploads/projets/*.mp3
+/public/uploads/projects/*
+!/public/uploads/projects/.gitkeep
+/public/uploads/parcours/*
+!/public/uploads/parcours/.gitkeep
+!/public/uploads/.htaccess
+/node_modules/
+/phpunit.result.cache
+/.phpunit.cache/
+
+# Variables d'environnement et secrets locaux
+/.env.local
+/.env.*.local
+/.env.test.local
+
+# IDE & Éditeurs
+.vscode/
+.idea/
+*.sublime-*
+
+# Système (Windows / macOS) & fichiers temporaires
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*.bak
+
+###> symfony/asset-mapper ###
+/public/assets/
+/assets/vendor/
+###< symfony/asset-mapper ###
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###

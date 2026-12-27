@@ -1,0 +1,74 @@
+{% extends 'admin/base_admin.html.twig' %}
+
+{% block title %}Le parcours | Administration{% endblock %}
+{% block page_title %}Le parcours{% endblock %}
+
+{% block body %}
+    <div class="admin-notice">
+        Le bloc « Expérience marquante » (grande citation en haut de la page Le parcours) se modifie dans <a href="{{ path('app_admin_contents', {onglet: 'coordonnees'}) }}"><strong>Textes et profil → Coordonnées et réseaux</strong></a>.
+    </div>
+
+    {% set groups = [
+        { title: 'Stages', key: 'stages', entries: stages },
+        { title: 'Expériences professionnelles', key: 'experiences', entries: experiences },
+        { title: 'Formations', key: 'formations', entries: formations }
+    ] %}
+
+    {% for group in groups %}
+        <section class="admin-card">
+            <div class="admin-card__head">
+                <h2>{{ group.title }} ({{ group.entries|length }})</h2>
+                <a href="{{ path('app_admin_journey_new', {section: group.key}) }}" class="admin-btn admin-btn--primary admin-btn--sm">+ Ajouter</a>
+            </div>
+
+            {% if group.entries is empty %}
+                <p class="admin-empty">Aucune entrée dans cette rubrique.</p>
+            {% else %}
+                <div class="admin-list">
+                    {% for entry in group.entries %}
+                        <article class="admin-row{% if not entry.image %} admin-row--no-thumb{% endif %}{% if not entry.isPublished %} is-draft{% endif %}">
+                            {% if entry.image %}
+                                <img src="{{ media_url(entry.image) }}" alt="{{ entry.imageAlt|default(entry.title) }}" class="admin-row__thumb">
+                            {% endif %}
+
+                            <div>
+                                <h3 class="admin-row__title">{{ entry.title }}</h3>
+                                <div class="admin-row__meta">
+                                    <span>{{ entry.organization }}</span>
+                                    <span>·</span>
+                                    <span>{{ entry.period }}</span>
+                                    {% if entry.badge %}
+                                        <span class="admin-badge admin-badge--gold">{{ entry.badge }}</span>
+                                    {% endif %}
+                                    <span class="admin-badge{% if entry.isPublished %} admin-badge--published{% else %} admin-badge--draft{% endif %}">
+                                        {{ entry.isPublished ? 'Visible' : 'Masqué' }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="admin-row__actions">
+                                <form method="post" action="{{ path('app_admin_journey_move', {id: entry.id, direction: 'up'}) }}" class="admin-inline-form">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('journey_move_' ~ entry.id) }}">
+                                    <button type="submit" class="admin-btn admin-btn--sm"{% if loop.first %} disabled{% endif %} aria-label="Monter">↑</button>
+                                </form>
+                                <form method="post" action="{{ path('app_admin_journey_move', {id: entry.id, direction: 'down'}) }}" class="admin-inline-form">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('journey_move_' ~ entry.id) }}">
+                                    <button type="submit" class="admin-btn admin-btn--sm"{% if loop.last %} disabled{% endif %} aria-label="Descendre">↓</button>
+                                </form>
+                                <form method="post" action="{{ path('app_admin_journey_toggle', {id: entry.id}) }}" class="admin-inline-form">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('journey_toggle_' ~ entry.id) }}">
+                                    <button type="submit" class="admin-btn admin-btn--sm">{{ entry.isPublished ? 'Masquer' : 'Afficher' }}</button>
+                                </form>
+                                <a href="{{ path('app_admin_journey_edit', {id: entry.id}) }}" class="admin-btn admin-btn--primary admin-btn--sm">Modifier</a>
+                                <form method="post" action="{{ path('app_admin_journey_delete', {id: entry.id}) }}" class="admin-inline-form" data-confirm="Supprimer « {{ entry.title }} » ?">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('journey_delete_' ~ entry.id) }}">
+                                    <button type="submit" class="admin-btn admin-btn--danger admin-btn--sm">Supprimer</button>
+                                </form>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </section>
+    {% endfor %}
+{% endblock %}

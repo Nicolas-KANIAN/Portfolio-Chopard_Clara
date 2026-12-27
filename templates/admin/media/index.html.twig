@@ -1,0 +1,75 @@
+{% extends 'admin/base_admin.html.twig' %}
+
+{% block title %}Médiathèque | Administration{% endblock %}
+{% block page_title %}Médiathèque{% endblock %}
+
+{% block body %}
+    <section class="admin-card">
+        <div class="admin-card__head">
+            <h2>Importer des images</h2>
+            <span class="admin-help">JPG, PNG ou WebP · max 4 Mo par fichier</span>
+        </div>
+
+        <form method="post" action="{{ path('app_admin_media_upload') }}" enctype="multipart/form-data" class="media-dropzone" data-media-dropzone>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('media_upload') }}">
+            <p class="media-dropzone__title">Glissez vos images ici ou cliquez pour choisir</p>
+            <div class="admin-row__actions media-dropzone__controls">
+                <select name="folder" aria-label="Dossier de rangement">
+                    <option value="projects">Dossier Projets</option>
+                    <option value="parcours">Dossier Parcours</option>
+                </select>
+                <input type="file" name="files[]" accept="image/jpeg,image/png,image/webp" multiple required>
+                <button type="submit" class="admin-btn admin-btn--primary admin-btn--sm">Envoyer</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="admin-card">
+        <div class="admin-card__head">
+            <nav class="admin-tabs admin-tabs--flush" aria-label="Filtrer la médiathèque">
+                <a href="{{ path('app_admin_medias', {filtre: 'all', q: query}) }}" class="admin-tab{% if scope == 'all' %} is-active{% endif %}">Tout ({{ uploadsCount + siteCount }})</a>
+                <a href="{{ path('app_admin_medias', {filtre: 'uploads', q: query}) }}" class="admin-tab{% if scope == 'uploads' %} is-active{% endif %}">Mes imports ({{ uploadsCount }})</a>
+                <a href="{{ path('app_admin_medias', {filtre: 'site', q: query}) }}" class="admin-tab{% if scope == 'site' %} is-active{% endif %}">Images d’origine ({{ siteCount }})</a>
+            </nav>
+
+            <form method="get" action="{{ path('app_admin_medias') }}" class="admin-row__actions">
+                <input type="hidden" name="filtre" value="{{ scope }}">
+                <input type="search" name="q" value="{{ query }}" placeholder="Filtrer par nom…" class="admin-search" data-client-filter-input="media-grid">
+                <button type="submit" class="admin-btn admin-btn--sm">Chercher</button>
+            </form>
+        </div>
+
+        {% if items is empty %}
+            <p class="admin-empty">Aucune image trouvée pour ce filtre.</p>
+        {% else %}
+            <div class="admin-media-grid" data-client-filter-list="media-grid">
+                {% for item in items %}
+                    <article class="admin-media-card" data-filter-text="{{ item.name|lower }} {{ item.folder|lower }}">
+                        <div class="admin-media-card__thumb">
+                            <img src="{{ item.url }}" alt="{{ item.name }}" loading="lazy">
+                        </div>
+                        <div class="admin-media-card__body">
+                            <strong class="admin-media-card__name" title="{{ item.path }}">{{ item.name }}</strong>
+                            <span class="admin-help">{{ item.width }}×{{ item.height }} px · {{ item.sizeKb }} Ko</span>
+                            <span class="admin-help">{{ item.folder }}</span>
+                            {% if item.usages|length > 0 %}
+                                <span class="admin-badge admin-badge--wine" title="{{ item.usages|join(', ') }}">Utilisée ({{ item.usages|length }})</span>
+                            {% else %}
+                                <span class="admin-badge admin-badge--draft">Non utilisée</span>
+                            {% endif %}
+                        </div>
+                        {% if item.deletable %}
+                            <div class="admin-media-card__actions">
+                                <form method="post" action="{{ path('app_admin_media_delete') }}" data-confirm="{% if item.usages|length > 0 %}Attention : cette image est utilisée ({{ item.usages|join(', ') }}). Confirmer la suppression ?{% else %}Supprimer définitivement « {{ item.name }} » ?{% endif %}">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('media_delete') }}">
+                                    <input type="hidden" name="path" value="{{ item.path }}">
+                                    <button type="submit" class="admin-btn admin-btn--danger admin-btn--sm admin-btn--block">Supprimer</button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

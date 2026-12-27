@@ -1,0 +1,424 @@
+/* =====================================================================
+   ANIMATIONS ÉDITORIALES CIBLÉES (#1 à #9 validées)
+   Amélioration progressive stricte : sans JS ou sous prefers-reduced-motion,
+   absolument tout le contenu reste 100 % visible et statique.
+   ===================================================================== */
+
+/* ---- #7 (Contact) : transitions douces de focus & feedback copier ---- */
+.form-control {
+    transition: border-color 220ms ease, box-shadow 240ms var(--ease), background-color 220ms ease;
+}
+
+.protected-contact__copy {
+    transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease, transform 180ms var(--ease);
+}
+
+.protected-contact__copy.is-copied {
+    background-color: var(--color-success-bg);
+    border-color: var(--color-success-border);
+    color: var(--color-success-text);
+}
+
+.protected-contact--light .protected-contact__copy.is-copied {
+    background-color: var(--color-success-border);
+    border-color: var(--color-success-border);
+    color: #FFFFFF;
+}
+
+/* ---- #4 (/a-la-carte) : masquage filtrage côté serveur & client ---- */
+.recipe-row.is-filtered-out {
+    display: none;
+}
+
+/* ---- #9 (Header uniquement — zéro animation footer) ---- */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .site-brand-mark {
+        transition: width 280ms var(--ease), height 280ms var(--ease), transform 280ms var(--ease), border-color 220ms ease, box-shadow 280ms var(--ease);
+    }
+
+    .site-brand-mark:hover {
+        transform: translateY(-2px) rotate(-5deg);
+        border-color: var(--color-wine);
+        box-shadow: 0 8px 20px rgba(201, 169, 110, 0.3);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* ---- #8 (Transversal) : entrée CSS légère des titres .page-hero & filets dorés ---- */
+    .page-hero__title,
+    .page-hero__subtitle,
+    .page-hero__lead {
+        animation: editorialPageEnter 480ms var(--ease) both;
+    }
+
+    .page-hero__subtitle {
+        animation-delay: 60ms;
+    }
+
+    .page-hero__lead {
+        animation-delay: 120ms;
+    }
+
+    .page-hero .divider-gold {
+        transform-origin: center;
+        animation: goldLineExpand 560ms var(--ease) 100ms both;
+    }
+
+    @keyframes editorialPageEnter {
+        from {
+            opacity: 0.01;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes goldLineExpand {
+        from {
+            transform: scaleX(0);
+        }
+        to {
+            transform: scaleX(1);
+        }
+    }
+
+    @keyframes contactReveal {
+        from {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .protected-contact.is-revealed {
+        animation: contactReveal 260ms var(--ease) both;
+    }
+
+    @keyframes recipeFilterIn {
+        from {
+            opacity: 0;
+            transform: translateY(12px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .recipe-row.is-filtering-in {
+        animation: recipeFilterIn 320ms var(--ease) both;
+    }
+
+    /* ---- #3 (/en-cuisine) : hover soigné sur « Moi : 2 Casquettes » ---- */
+    .hat-card {
+        transition: transform 360ms var(--ease), box-shadow 360ms var(--ease);
+    }
+
+    .hat-card__media img {
+        transition: transform 650ms var(--ease);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .hat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .hat-card:hover .hat-card__media img {
+            transform: scale(1.035);
+        }
+    }
+
+    /* =====================================================================
+       ÉTATS D'ENTRÉE UNIQUEMENT QUAND JS EST ACTIF (html.js-anim)
+       ===================================================================== */
+
+    /* Générique : apparition verticale douce */
+    html.js-anim [data-anim="fade-up"] {
+        opacity: 0;
+        transform: translateY(16px);
+        transition: opacity 540ms var(--ease), transform 540ms var(--ease);
+    }
+
+    html.js-anim [data-anim="fade-up"].is-inview {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    /* #2 (Accueil) : filet vertical doré + rideau photo + micro-parallaxe <= ±8px */
+    html.js-anim [data-anim="divider-v"] {
+        transform-origin: top center;
+        transform: scaleY(0);
+        transition: transform 650ms var(--ease);
+    }
+
+    html.js-anim [data-anim="divider-v"].is-inview {
+        transform: scaleY(1);
+    }
+
+    html.js-anim [data-anim="bio-mosaic"] .bio-mosaic__frame {
+        opacity: 0;
+        clip-path: inset(0 0 100% 0);
+        transform: translate3d(0, var(--bio-shift, 0px), 0);
+        transition: opacity 500ms var(--ease), clip-path 650ms var(--ease);
+    }
+
+    html.js-anim [data-anim="bio-mosaic"] .bio-mosaic__frame img {
+        transform: scale(1.04);
+        transition: transform 780ms var(--ease);
+    }
+
+    html.js-anim [data-anim="bio-mosaic"] .bio-mosaic__frame:nth-child(2) {
+        transition-delay: 100ms;
+    }
+
+    html.js-anim [data-anim="bio-mosaic"] .bio-mosaic__frame:nth-child(3) {
+        transition-delay: 200ms;
+    }
+
+    html.js-anim [data-anim="bio-mosaic"].is-inview .bio-mosaic__frame {
+        opacity: 1;
+        clip-path: inset(0 0 0 0);
+    }
+
+    html.js-anim [data-anim="bio-mosaic"].is-inview .bio-mosaic__frame img {
+        transform: scale(1);
+    }
+
+    /* #6 (Accueil) : Les savoir-faire (zéro faux hover sur les lignes) */
+    html.js-anim [data-anim="divider-h"] {
+        transform-origin: center;
+        transform: scaleX(0);
+        transition: transform 550ms var(--ease);
+    }
+
+    html.js-anim [data-anim="divider-h"].is-inview {
+        transform: scaleX(1);
+    }
+
+    html.js-anim [data-anim="skills-grid"] .skills-card {
+        opacity: 0;
+        transform: translateY(16px);
+        transition: opacity 520ms var(--ease), transform 520ms var(--ease);
+    }
+
+    html.js-anim [data-anim="skills-grid"] .skills-card:nth-child(2) {
+        transition-delay: 90ms;
+    }
+
+    html.js-anim [data-anim="skills-grid"] .skills-list__item {
+        opacity: 0;
+        transform: translateY(8px);
+        transition: opacity 380ms var(--ease), transform 380ms var(--ease);
+    }
+
+    html.js-anim [data-anim="skills-grid"].is-inview .skills-card {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    html.js-anim [data-anim="skills-grid"].is-inview .skills-list__item {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    html.js-anim [data-anim="skills-grid"].is-inview .skills-list__item:nth-child(1) { transition-delay: 120ms; }
+    html.js-anim [data-anim="skills-grid"].is-inview .skills-list__item:nth-child(2) { transition-delay: 170ms; }
+    html.js-anim [data-anim="skills-grid"].is-inview .skills-list__item:nth-child(3) { transition-delay: 220ms; }
+    html.js-anim [data-anim="skills-grid"].is-inview .skills-list__item:nth-child(4) { transition-delay: 270ms; }
+
+    /* #3 (/en-cuisine) : 2 casquettes & étagères illustrées */
+    html.js-anim [data-anim="hats-grid"] .hat-card {
+        opacity: 0;
+        transform: translateY(16px);
+        transition: opacity 520ms var(--ease), transform 520ms var(--ease), box-shadow 360ms var(--ease);
+    }
+
+    html.js-anim [data-anim="hats-grid"] .hat-card:nth-child(2) {
+        transition-delay: 100ms;
+    }
+
+    html.js-anim [data-anim="hats-grid"].is-inview .hat-card {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    html.js-anim [data-anim="shelf-showcase"] .pillar-card {
+        opacity: 0;
+        transform: translateY(16px);
+        transition: opacity 500ms var(--ease), transform 500ms var(--ease);
+    }
+
+    html.js-anim [data-anim="shelf-showcase"] .pillar-card:nth-child(2) { transition-delay: 90ms; }
+    html.js-anim [data-anim="shelf-showcase"] .pillar-card:nth-child(3) { transition-delay: 180ms; }
+
+    html.js-anim [data-anim="shelf-showcase"] .shelf-ledge {
+        opacity: 0;
+        transform: scaleX(0.94);
+        transform-origin: center;
+        transition: opacity 520ms var(--ease) 220ms, transform 580ms var(--ease) 220ms;
+    }
+
+    html.js-anim [data-anim="shelf-showcase"].is-inview .pillar-card {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    html.js-anim [data-anim="shelf-showcase"].is-inview .shelf-ledge {
+        opacity: 1;
+        transform: scaleX(1);
+    }
+
+    /* #4 (/a-la-carte) : entrée en 2 temps rapides (<= 450ms) */
+    html.js-anim [data-anim="recipe-row"] .mockup-stage {
+        opacity: 0;
+        transform: translateY(14px) scale(0.985);
+        transition: opacity 400ms var(--ease), transform 420ms var(--ease);
+    }
+
+    html.js-anim [data-anim="recipe-row"] .recipe-row__content {
+        opacity: 0;
+        transform: translateY(12px);
+        transition: opacity 380ms var(--ease) 75ms, transform 400ms var(--ease) 75ms;
+    }
+
+    html.js-anim [data-anim="recipe-row"] .recipe-note {
+        opacity: 0;
+        transform: rotate(-4deg) translateY(-6px);
+        transition: opacity 340ms var(--ease) 140ms, transform 400ms var(--ease) 140ms;
+    }
+
+    html.js-anim [data-anim="recipe-row"].is-inview .mockup-stage,
+    html.js-anim [data-anim="recipe-row"].is-inview .recipe-row__content {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+
+    html.js-anim [data-anim="recipe-row"].is-inview .recipe-note {
+        opacity: 1;
+        transform: rotate(-1.5deg) translateY(0);
+    }
+
+    /* #1 (/le-parcours) : frise chronologique dessinée au scroll */
+    html.js-anim .journey-timeline[data-timeline-track]::before {
+        background-color: rgba(122, 28, 28, 0.14);
+    }
+
+    html.js-anim .journey-timeline[data-timeline-track]::after {
+        content: '';
+        position: absolute;
+        left: 205px;
+        top: 22px;
+        bottom: 22px;
+        width: 2px;
+        background-color: var(--color-wine);
+        transform-origin: top center;
+        transform: scaleY(var(--timeline-progress, 0));
+        will-change: transform;
+    }
+
+    html.js-anim .journey-timeline--compact[data-timeline-track]::after {
+        left: 15px;
+    }
+
+    @media (max-width: 980px) {
+        html.js-anim .journey-timeline[data-timeline-track]::after {
+            left: 15px;
+        }
+    }
+
+    html.js-anim [data-anim="timeline-entry"] .journey-entry__thumb {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+        transition: opacity 460ms var(--ease), transform 460ms var(--ease);
+    }
+
+    html.js-anim [data-anim="timeline-entry"] .journey-entry__card {
+        opacity: 0;
+        transform: translateX(16px);
+        transition: opacity 480ms var(--ease) 60ms, transform 480ms var(--ease) 60ms;
+    }
+
+    html.js-anim [data-anim="timeline-entry"] .journey-entry__dot {
+        transform: scale(0.75);
+        box-shadow: 0 0 0 0 rgba(201, 169, 110, 0);
+        transition: transform 420ms var(--ease), box-shadow 520ms var(--ease);
+    }
+
+    @media (max-width: 980px) {
+        html.js-anim [data-anim="timeline-entry"] .journey-entry__card {
+            transform: translateY(12px);
+        }
+    }
+
+    html.js-anim [data-anim="timeline-entry"].is-inview .journey-entry__thumb,
+    html.js-anim [data-anim="timeline-entry"].is-inview .journey-entry__card {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+    }
+
+    html.js-anim [data-anim="timeline-entry"].is-inview .journey-entry__dot {
+        transform: scale(1);
+        box-shadow: 0 0 0 5px rgba(201, 169, 110, 0.28);
+    }
+
+    /* #5 (/le-parcours) : Expérience marquante & Coup d'œil (très sobre) */
+    html.js-anim [data-anim="highlight-exp"] .quote-mark--open {
+        opacity: 0;
+        transform: translateX(-8px);
+        transition: opacity 480ms var(--ease), transform 520ms var(--ease);
+    }
+
+    html.js-anim [data-anim="highlight-exp"] .quote-mark--close {
+        opacity: 0;
+        transform: translateX(8px);
+        transition: opacity 480ms var(--ease) 80ms, transform 520ms var(--ease) 80ms;
+    }
+
+    html.js-anim [data-anim="highlight-exp"] .highlight-collage figure {
+        opacity: 0;
+        transform: translateY(12px);
+        transition: opacity 520ms var(--ease) 100ms, transform 520ms var(--ease) 100ms;
+    }
+
+    html.js-anim [data-anim="highlight-exp"] .highlight-collage__sub {
+        transition-delay: 190ms;
+    }
+
+    html.js-anim [data-anim="highlight-exp"].is-inview .quote-mark,
+    html.js-anim [data-anim="highlight-exp"].is-inview .highlight-collage figure {
+        opacity: 1;
+        transform: translate(0, 0);
+    }
+
+    html.js-anim [data-anim="glance-band"] .glance-steps::before {
+        transform-origin: left center;
+        transform: scaleX(0);
+        transition: transform 600ms var(--ease);
+    }
+
+    html.js-anim [data-anim="glance-band"] .glance-step {
+        opacity: 0;
+        transform: translateY(10px);
+        transition: opacity 440ms var(--ease), transform 440ms var(--ease);
+    }
+
+    html.js-anim [data-anim="glance-band"].is-inview .glance-steps::before {
+        transform: scaleX(1);
+    }
+
+    html.js-anim [data-anim="glance-band"].is-inview .glance-step {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    html.js-anim [data-anim="glance-band"].is-inview .glance-step:nth-child(1) { transition-delay: 60ms; }
+    html.js-anim [data-anim="glance-band"].is-inview .glance-step:nth-child(2) { transition-delay: 150ms; }
+    html.js-anim [data-anim="glance-band"].is-inview .glance-step:nth-child(3) { transition-delay: 240ms; }
+    html.js-anim [data-anim="glance-band"].is-inview .glance-step:nth-child(4) { transition-delay: 330ms; }
+}

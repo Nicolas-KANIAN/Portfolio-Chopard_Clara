@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /_error/
+Disallow: /var/
+
+Sitemap: https://portfolio.chopard-clara.fr/sitemap.xml

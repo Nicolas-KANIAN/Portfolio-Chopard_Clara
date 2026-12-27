@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="robots" content="noindex, nofollow">
+        <title>Connexion administration | {{ portfolio_name }}</title>
+        <link rel="icon" href="/favicon.ico" sizes="32x32">
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+        <link rel="stylesheet" href="{{ asset('styles/admin.css') }}">
+    </head>
+    <body class="admin-login-body">
+        <main class="admin-login">
+            <div class="admin-login__card">
+                <div class="admin-login__mark" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="11" width="16" height="10" rx="2"/>
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                    </svg>
+                </div>
+                <p class="admin-login__eyebrow">Espace privé</p>
+                <h1 class="admin-login__title">Administration du portfolio</h1>
+                <p class="admin-login__lead">Connectez-vous pour modifier vos projets, vos textes, votre parcours et votre CV.</p>
+
+                {% if error %}
+                    <div class="admin-flash admin-flash--error" role="alert">
+                        {% if error.messageKey == 'Too many failed login attempts, please try again in %minutes% minute.' or error.messageKey == 'Too many failed login attempts, please try again in %minutes% minutes.' %}
+                            Trop de tentatives récentes. Merci de patienter quelques minutes avant de réessayer.
+                        {% else %}
+                            Identifiants incorrects. Vérifiez votre adresse e-mail et votre mot de passe.
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                <form method="post" action="{{ path('app_admin_login') }}" class="admin-login__form">
+                    <div class="admin-field">
+                        <label for="inputEmail">Adresse e-mail</label>
+                        <input type="email" id="inputEmail" name="_username" value="{{ last_username }}" autocomplete="username" required autofocus>
+                    </div>
+
+                    <div class="admin-field">
+                        <label for="inputPassword">Mot de passe</label>
+                        <input type="password" id="inputPassword" name="_password" autocomplete="current-password" required>
+                    </div>
+
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+                    <button type="submit" class="admin-btn admin-btn--primary admin-btn--block">Se connecter</button>
+                </form>
+
+                <a href="{{ path('app_home') }}" class="admin-login__back">← Retour au portfolio</a>
+            </div>
+        </main>
+    </body>
+</html>

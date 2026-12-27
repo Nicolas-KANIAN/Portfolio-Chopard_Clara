@@ -1,0 +1,237 @@
+/* =====================================================================
+   2. EN CUISINE (/en-cuisine) — Étagères illustrées terracotta/bordeaux
+   ===================================================================== */
+.about-intro {
+    display: grid;
+    grid-template-columns: minmax(280px, 0.82fr) minmax(0, 1.38fr);
+    gap: clamp(2rem, 4vw, 3.5rem);
+    align-items: center;
+}
+
+.about-intro__photo {
+    margin: 0;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+    border: 5px solid var(--color-white);
+}
+
+.about-intro__photo img {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    object-position: center 22%;
+}
+
+.about-intro__panel {
+    background-color: var(--color-white);
+    border-radius: var(--radius-md);
+    padding: clamp(2rem, 3.5vw, 2.75rem);
+    box-shadow: var(--shadow-soft);
+    border-left: 4px solid var(--color-gold);
+}
+
+.about-intro__panel h2 {
+    font-size: clamp(1.85rem, 3vw, 2.35rem);
+    margin-bottom: 0.85rem;
+}
+
+.hats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+}
+
+.hat-card {
+    background-color: var(--color-white);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: var(--shadow-soft);
+    border: 1px solid rgba(201, 169, 110, 0.42);
+    display: flex;
+    flex-direction: column;
+}
+
+.hat-card__media {
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background-color: var(--color-sand-light);
+}
+
+.hat-card__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center center;
+}
+
+.hat-card__body {
+    padding: 1.65rem 1.85rem;
+}
+
+.hat-card__body h3 {
+    font-size: 1.52rem;
+    margin-bottom: 0.55rem;
+}
+
+/* Étagères illustrées façon maquette traditionnelle */
+.shelf-showcase {
+    position: relative;
+    padding-top: 0.5rem;
+}
+
+.pillars-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+    align-items: stretch;
+}
+
+.pillar-card {
+    position: relative;
+    background-color: var(--color-white);
+    border-radius: var(--radius-sm);
+    padding: 0 1.65rem 1.9rem;
+    box-shadow: var(--shadow-soft);
+    border: 1px solid rgba(166, 91, 84, 0.25);
+    display: flex;
+    flex-direction: column;
+}
+
+.shelf-top {
+    margin: 0 -1.65rem 1.15rem;
+    padding: 0.6rem 1rem 0;
+    background-color: var(--color-sand-light);
+    border-bottom: 4px solid #C6A992;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+.shelf-svg {
+    width: 100%;
+    max-width: 220px;
+    height: auto;
+    display: block;
+}
+
+.pillar-card h3 {
+    font-size: 1.48rem;
+    margin-bottom: 1rem;
+    text-align: center;
+    color: var(--color-wine);
+}
+
+.pillar-card__list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    font-size: 0.93rem;
+    color: var(--color-olive-soft);
+}
+
+.pillar-card__list li {
+    padding-left: 1.1rem;
+    position: relative;
+}
+
+.pillar-card__list li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.62rem;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--color-terra);
+}
+
+.shelf-ledge {
+    position: relative;
+    height: 14px;
+    margin-top: 0;
+    background-color: #C6A992;
+    border-radius: 2px 2px 4px 4px;
+    border-top: 2px solid #D9C3B0;
+    box-shadow: 0 8px 14px rgba(54, 46, 37, 0.14);
+}
+
+.shelf-ledge__bracket {
+    position: absolute;
+    top: 14px;
+    width: 18px;
+    height: 26px;
+    background-color: #A98B75;
+    border-radius: 0 0 3px 3px;
+}
+
+.shelf-ledge__bracket--left {
+    left: 10%;
+}
+
+.shelf-ledge__bracket--right {
+    right: 10%;
+}
+
+.expertise-band {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 2rem;
+    margin-top: 3.5rem;
+}
+
+.expertise-box {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-gold-light);
+    border-radius: var(--radius-md);
+    padding: 1.75rem 2rem;
+}
+
+.expertise-box h3 {
+    font-size: 1.4rem;
+    margin-bottom: 1rem;
+}
+
+.language-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.language-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid rgba(201, 169, 110, 0.35);
+    font-size: 0.96rem;
+}
+
+.language-list li:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+
+@media (max-width: 980px) {
+    .about-intro,
+    .expertise-band {
+        grid-template-columns: 1fr;
+    }
+
+    .pillars-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .shelf-ledge {
+        display: none;
+    }
+}
+
+@media (max-width: 720px) {
+    .hats-grid {
+        grid-template-columns: 1fr;
+    }
+}

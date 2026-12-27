@@ -1,0 +1,38 @@
+{% set current_route = app.request.attributes.get('_route') ?? '' %}
+{% set edit_url = path('app_admin_dashboard') %}
+{% set edit_label = 'Tableau de bord' %}
+
+{% if current_route == 'app_home' %}
+    {% set edit_url = path('app_admin_contents', {onglet: 'accueil'}) %}
+    {% set edit_label = 'Modifier cette page' %}
+{% elseif current_route == 'app_about' %}
+    {% set edit_url = path('app_admin_contents', {onglet: 'cuisine'}) %}
+    {% set edit_label = 'Modifier cette page' %}
+{% elseif current_route == 'app_journey' %}
+    {% set edit_url = path('app_admin_journey') %}
+    {% set edit_label = 'Modifier cette page' %}
+{% elseif current_route == 'app_projects' %}
+    {% set edit_url = path('app_admin_projects') %}
+    {% set edit_label = 'Modifier cette page' %}
+{% elseif current_route == 'app_project_show' and project is defined and project.id is defined and project.id %}
+    {% set edit_url = path('app_admin_project_edit', {id: project.id}) %}
+    {% set edit_label = 'Modifier ce projet' %}
+{% elseif current_route == 'app_contact' %}
+    {% set edit_url = path('app_admin_contents', {onglet: 'coordonnees'}) %}
+    {% set edit_label = 'Modifier cette page' %}
+{% endif %}
+
+<aside class="edit-mode-bar" data-edit-mode-bar aria-label="Barre du mode édition">
+    <span class="edit-mode-bar__badge edit-mode-bar__collapsible">
+        <span class="edit-mode-bar__dot" aria-hidden="true"></span>
+        <span>Mode édition</span>
+    </span>
+    <button type="button" class="edit-mode-bar__btn edit-mode-bar__collapsible" data-edit-pins-toggle aria-pressed="false">Crayons</button>
+    <a class="edit-mode-bar__btn edit-mode-bar__btn--primary edit-mode-bar__collapsible" href="{{ edit_url }}?retour={{ (app.request.requestUri)|url_encode }}">{{ edit_label }}</a>
+    <a class="edit-mode-bar__btn edit-mode-bar__collapsible" href="{{ path('app_admin_dashboard') }}">Dashboard</a>
+    <form method="post" action="{{ path('app_admin_logout') }}" class="edit-mode-bar__logout edit-mode-bar__collapsible">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+        <button type="submit" class="edit-mode-bar__btn edit-mode-bar__btn--ghost">Déconnexion</button>
+    </form>
+    <button type="button" class="edit-mode-bar__btn edit-mode-bar__btn--ghost" data-edit-bar-collapse aria-expanded="true" aria-label="Replier la barre Mode édition">×</button>
+</aside>

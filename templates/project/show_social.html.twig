@@ -1,0 +1,84 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ project.title }} | {{ portfolio_name }}{% endblock %}
+{% block meta_description %}{{ project.summary }}{% endblock %}
+{% block og_image %}{{ absolute_url(media_url(project.cover)) }}{% endblock %}
+
+{% block structured_data %}
+    {% include 'partials/_project_jsonld.html.twig' with {project: project, portfolio_name: portfolio_name} only %}
+{% endblock %}
+
+{% block body %}
+    <div class="reading-progress" data-reading-progress aria-hidden="true"><span class="reading-progress__bar"></span></div>
+    <section class="section section--tight"{% if is_granted('ROLE_ADMIN') and project.id|default(null) %} data-edit-href="{{ path('app_admin_project_edit', {id: project.id}) }}" data-edit-label="Modifier ce projet"{% endif %}>
+        <div class="container">
+            <nav class="breadcrumb" aria-label="Fil d’Ariane">
+                <a href="{{ path('app_home') }}">Accueil</a>
+                <span aria-hidden="true">/</span>
+                <a href="{{ path('app_projects') }}">À la carte</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">{{ project.title }}</span>
+            </nav>
+
+            <header class="book-page-header">
+                <div class="book-page-header__meta recipe-row__meta">
+                    <span class="badge badge--{{ project.category }}">{{ project.categoryLabel }}</span>
+                    <span class="discipline-pill">{{ project.discipline }}</span>
+                    <span class="recipe-row__number">{{ project.number }} · {{ project.year }}</span>
+                </div>
+                <h1 class="book-page-header__title">{{ project.title }}</h1>
+                <p class="detail-context__subtitle detail-context__subtitle--compact">{{ project.subtitle }}</p>
+            </header>
+
+            <div class="social-showcase">
+                {% set coverDim = image_dimensions(project.cover) %}
+                <figure class="social-phone">
+                    <a class="glightbox" href="{{ media_url(project.cover) }}" data-gallery="social-{{ project.slug }}" data-title="{{ project.title }}">
+                        <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %}>
+                    </a>
+                    {% if project.noteText %}
+                        <figcaption>{{ project.noteText }}</figcaption>
+                    {% endif %}
+                </figure>
+                {% for item in project.gallery %}
+                    {% set gDim = image_dimensions(item.src) %}
+                    <figure class="social-phone">
+                        <a class="glightbox" href="{{ media_url(item.src) }}" data-gallery="social-{{ project.slug }}" data-description="{{ item.caption }}">
+                            <img src="{{ media_url(item.src) }}" alt="{{ item.alt }}"{% if gDim %} width="{{ gDim.width }}" height="{{ gDim.height }}"{% endif %} loading="lazy" decoding="async">
+                        </a>
+                        {% if item.caption %}
+                            <figcaption>{{ item.caption }}</figcaption>
+                        {% endif %}
+                    </figure>
+                {% endfor %}
+            </div>
+
+            <article class="detail-context detail-context--centered">
+                {% for paragraph in project.description %}
+                    <p>{{ paragraph }}</p>
+                {% endfor %}
+                {% if project.ingredients|length > 0 %}
+                    <h2 class="detail-context__subheading">Contexte et réalisation</h2>
+                    <dl class="ingredients-dl">
+                        {% for label, value in project.ingredients %}
+                            <div>
+                                <dt>{{ label }}</dt>
+                                <dd>{{ value }}</dd>
+                            </div>
+                        {% endfor %}
+                    </dl>
+                {% endif %}
+            </article>
+
+            {% include 'partials/_content_blocks.html.twig' with {blocks: project.contentBlocks|default([])} only %}
+        </div>
+    </section>
+
+    {% include 'partials/_project_footer.html.twig' with {
+        project: project,
+        prevProject: prevProject,
+        nextProject: nextProject,
+        toolsEyebrow: 'Réseaux et production',
+        toolsTitle: 'Outils utilisés'
+    } %}
+{% endblock %}

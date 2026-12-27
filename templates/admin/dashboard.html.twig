@@ -1,0 +1,92 @@
+{% extends 'admin/base_admin.html.twig' %}
+
+{% block title %}Tableau de bord | Administration{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+
+{% block body %}
+    <div class="admin-stats">
+        <div class="admin-stat">
+            <span class="admin-stat__label">Projets publiés</span>
+            <span class="admin-stat__value">{{ projectsPublished }} / {{ projectsTotal }}</span>
+            <span class="admin-stat__sub">Visibles dans À la carte</span>
+        </div>
+
+        <div class="admin-stat">
+            <span class="admin-stat__label">Le parcours</span>
+            <span class="admin-stat__value">{{ journeyPublished }}</span>
+            <span class="admin-stat__sub">Sur {{ journeyTotal }} entrées enregistrées</span>
+        </div>
+
+        <div class="admin-stat">
+            <span class="admin-stat__label">Messages reçus</span>
+            <span class="admin-stat__value">{{ messagesTotal }}</span>
+            <span class="admin-stat__sub">{{ unreadCount }} non lu{% if unreadCount > 1 %}s{% endif %}</span>
+        </div>
+
+        <div class="admin-stat">
+            <span class="admin-stat__label">Statut actuel</span>
+            <span class="admin-stat__value admin-stat__value--text">{{ alternanceStatus.shortLabel|default('Alternance · Sept. 2027') }}</span>
+            <span class="admin-stat__sub">Modifiable dans Textes et pages</span>
+        </div>
+    </div>
+
+    <section class="admin-card">
+        <div class="admin-card__head">
+            <h2>Actions rapides</h2>
+        </div>
+        <div class="admin-shortcuts">
+            <a href="{{ path('app_admin_project_new') }}" class="admin-shortcut">
+                <strong>Nouveau projet</strong>
+                <span>Choisir un design et ajouter des blocs</span>
+            </a>
+            <a href="{{ path('app_admin_journey_new') }}" class="admin-shortcut">
+                <strong>Ajouter une expérience</strong>
+                <span>Stage, job ou formation sur Le parcours</span>
+            </a>
+            <a href="{{ path('app_admin_contents') }}" class="admin-shortcut">
+                <strong>Modifier mes textes</strong>
+                <span>Accueil, profil En cuisine et photos fixes</span>
+            </a>
+            <a href="{{ path('app_admin_medias') }}" class="admin-shortcut">
+                <strong>Médiathèque</strong>
+                <span>Importer ou réutiliser vos photos</span>
+            </a>
+            <a href="{{ path('app_admin_appearance') }}" class="admin-shortcut">
+                <strong>Apparence et SEO</strong>
+                <span>Palette, sections et titres Google</span>
+            </a>
+            <a href="{{ path('app_admin_cv') }}" class="admin-shortcut">
+                <strong>Mettre à jour le CV</strong>
+                <span>Remplacer le fichier PDF en un clic</span>
+            </a>
+        </div>
+    </section>
+
+    <section class="admin-card">
+        <div class="admin-card__head">
+            <h2>Derniers messages</h2>
+            <a href="{{ path('app_admin_messages') }}" class="admin-btn admin-btn--sm">Voir tous les messages</a>
+        </div>
+        {% if recentMessages is empty %}
+            <p class="admin-empty">Aucun message reçu pour le moment.</p>
+        {% else %}
+            <div class="admin-list">
+                {% for msg in recentMessages %}
+                    <article class="admin-message{% if not msg.isRead %} is-unread{% endif %}">
+                        <div class="admin-message__head">
+                            <strong>{{ msg.subject }}</strong>
+                            <span class="admin-badge{% if not msg.isRead %} admin-badge--wine{% endif %}">{{ msg.isRead ? 'Lu' : 'Nouveau' }}</span>
+                        </div>
+                        <div class="admin-row__meta">
+                            <span>{{ msg.fullName }}</span>
+                            <span>·</span>
+                            <span>{{ msg.email }}</span>
+                            <span>·</span>
+                            <span>{{ msg.createdAt|date('d/m/Y H:i') }}</span>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

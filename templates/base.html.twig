@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{% block title %}Clara Chopard | Direction artistique et communication culinaire{% endblock %}</title>
+        <meta name="description" content="{% block meta_description %}Portfolio de Clara Chopard, étudiante en BUT Information-Communication (parcours Publicité) à l’IUT de Besançon-Vesoul. Édition, direction artistique, digital et vidéo.{% endblock %}">
+        <link rel="canonical" href="{% block canonical %}{{ app.request.schemeAndHttpHost ~ app.request.pathInfo }}{% endblock %}">
+        <meta property="og:site_name" content="Portfolio de Clara Chopard">
+        <meta property="og:locale" content="fr_FR">
+        <meta property="og:type" content="website">
+        <meta property="og:url" content="{{ block('canonical') }}">
+        <meta property="og:title" content="{% block og_title %}{{ block('title') }}{% endblock %}">
+        <meta property="og:description" content="{% block og_description %}{{ block('meta_description') }}{% endblock %}">
+        <meta property="og:image" content="{% block og_image %}{{ absolute_url(asset('images/gastronomie/menu-editorial.jpg')) }}{% endblock %}">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="{{ block('og_title') }}">
+        <meta name="twitter:description" content="{{ block('og_description') }}">
+        <meta name="twitter:image" content="{{ block('og_image') }}">
+        <link rel="icon" href="/favicon.ico" sizes="32x32">
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+        {% block structured_data %}{% endblock %}
+
+        <link rel="stylesheet" href="{{ asset('lib/swiper/swiper-bundle.min.css') }}">
+        <link rel="stylesheet" href="{{ asset('lib/glightbox/glightbox.min.css') }}">
+        <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+        {% block stylesheets %}{% endblock %}
+
+        <script src="{{ asset('lib/swiper/swiper-bundle.min.js') }}" defer></script>
+        <script src="{{ asset('lib/glightbox/glightbox.min.js') }}" defer></script>
+        <script type="module" src="{{ asset('app.js') }}"></script>
+        {% if is_granted('ROLE_ADMIN') %}
+            <script type="module" src="{{ asset('edit-mode.js') }}"></script>
+        {% endif %}
+        {% block javascripts %}{% endblock %}
+    </head>
+    {% set appearance = site_appearance() %}
+    {% set body_classes = [] %}
+    {% if appearance.theme != 'bordeaux' %}
+        {% set body_classes = body_classes|merge(['theme-' ~ appearance.theme]) %}
+    {% endif %}
+    {% if appearance.accent != 'default' %}
+        {% set body_classes = body_classes|merge(['accent-' ~ appearance.accent]) %}
+    {% endif %}
+    <body{% if body_classes|length > 0 %} class="{{ body_classes|join(' ') }}"{% endif %}>
+        <a class="skip-link" href="#main-content">Aller au contenu principal</a>
+
+        {% include 'partials/_header.html.twig' %}
+
+        <main id="main-content">
+            {% block body %}{% endblock %}
+        </main>
+
+        {% include 'partials/_footer.html.twig' %}
+
+        {% if is_granted('ROLE_ADMIN') %}
+            {% include 'partials/_edit_mode_bar.html.twig' %}
+        {% endif %}
+    </body>
+</html>

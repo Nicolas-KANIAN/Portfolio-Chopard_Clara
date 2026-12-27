@@ -1,0 +1,45 @@
+<div class="tool-badge">
+    {% if tool.type == 'ps' %}
+        <span class="tool-icon tool-icon--ps" aria-hidden="true">Ps</span>
+    {% elseif tool.type == 'ai' %}
+        <span class="tool-icon tool-icon--ai" aria-hidden="true">Ai</span>
+    {% elseif tool.type == 'id' %}
+        <span class="tool-icon tool-icon--id" aria-hidden="true">Id</span>
+    {% elseif tool.type == 'pr' %}
+        <span class="tool-icon tool-icon--pr" aria-hidden="true">Pr</span>
+    {% elseif tool.type == 'audio' %}
+        <span class="tool-icon tool-icon--neutral" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/>
+            </svg>
+        </span>
+    {% elseif tool.type == 'web' %}
+        <span class="tool-icon tool-icon--neutral" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+            </svg>
+        </span>
+    {% elseif tool.type == 'wp' %}
+        <span class="tool-icon tool-icon--neutral" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                <path d="M3 9h18M9 9v11"/>
+            </svg>
+        </span>
+    {% elseif tool.type == 'strategy' %}
+        <span class="tool-icon tool-icon--neutral" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5" y="4" width="14" height="17" rx="2"/>
+                <path d="M9 9h6M9 13h6M9 17h4"/>
+            </svg>
+        </span>
+    {% else %}
+        <span class="tool-icon tool-icon--neutral" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l2.6 5.3L20.5 9l-4.2 4.1 1 5.9L12 16.2 6.7 19l1-5.9L3.5 9l5.9-.7L12 3z"/>
+            </svg>
+        </span>
+    {% endif %}
+    <span class="tool-badge__label">{{ tool.label }}</span>
+</div>
