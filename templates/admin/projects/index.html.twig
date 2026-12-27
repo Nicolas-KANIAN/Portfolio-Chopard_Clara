@@ -1,0 +1,71 @@
+{% extends 'admin/base_admin.html.twig' %}
+
+{% block title %}Projets (À la carte) | Administration{% endblock %}
+{% block page_title %}Projets (À la carte){% endblock %}
+
+{% block body %}
+    <section class="admin-card">
+        <div class="admin-card__head">
+            <h2>Liste des réalisations ({{ projects|length }})</h2>
+            <div class="admin-row__actions">
+                <input type="search" class="admin-search" placeholder="Filtrer les projets…" data-client-filter-input="projects-list" aria-label="Filtrer les projets">
+                <a href="{{ path('app_admin_project_new') }}" class="admin-btn admin-btn--primary">+ Nouveau projet</a>
+            </div>
+        </div>
+
+        {% if projects is empty %}
+            <p class="admin-empty">Aucun projet enregistré. Cliquez sur « Nouveau projet » pour commencer.</p>
+        {% else %}
+            <div class="admin-list" data-client-filter-list="projects-list">
+                {% for project in projects %}
+                    <article class="admin-row{% if not project.published %} is-draft{% endif %}" data-filter-text="{{ project.title|lower }} {{ project.discipline|lower }} {{ project.category.label|lower }} {{ project.template.label|lower }}">
+                        <img src="{{ media_url(project.cover) }}" alt="{{ project.title }}" class="admin-row__thumb">
+
+                        <div>
+                            <h3 class="admin-row__title">{{ project.title }}</h3>
+                            <div class="admin-row__meta">
+                                <span class="admin-badge admin-badge--wine">{{ project.category.label }}</span>
+                                <span class="admin-badge{% if project.published %} admin-badge--published{% else %} admin-badge--draft{% endif %}">
+                                    {{ project.published ? 'Publié' : 'Brouillon' }}
+                                </span>
+                                <span>{{ project.discipline }}</span>
+                                <span>·</span>
+                                <span>{{ project.yearLabel }}</span>
+                                <span>·</span>
+                                <span>Position {{ project.position }}</span>
+                            </div>
+                        </div>
+
+                        <div class="admin-row__actions">
+                            <form method="post" action="{{ path('app_admin_project_move', {id: project.id, direction: 'up'}) }}" class="admin-inline-form">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_move_' ~ project.id) }}">
+                                <button type="submit" class="admin-btn admin-btn--sm" title="Monter" aria-label="Monter {{ project.title }}"{% if loop.first %} disabled{% endif %}>↑</button>
+                            </form>
+
+                            <form method="post" action="{{ path('app_admin_project_move', {id: project.id, direction: 'down'}) }}" class="admin-inline-form">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_move_' ~ project.id) }}">
+                                <button type="submit" class="admin-btn admin-btn--sm" title="Descendre" aria-label="Descendre {{ project.title }}"{% if loop.last %} disabled{% endif %}>↓</button>
+                            </form>
+
+                            <form method="post" action="{{ path('app_admin_project_toggle', {id: project.id}) }}" class="admin-inline-form">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_toggle_' ~ project.id) }}">
+                                <button type="submit" class="admin-btn admin-btn--sm">{{ project.published ? 'Masquer' : 'Publier' }}</button>
+                            </form>
+
+                            <a href="{{ path('app_admin_project_edit', {id: project.id}) }}" class="admin-btn admin-btn--primary admin-btn--sm">Modifier</a>
+
+                            {% if project.published %}
+                                <a href="{{ path('app_project_show', {slug: project.slug}) }}" class="admin-btn admin-btn--sm" target="_blank" rel="noopener noreferrer">Voir</a>
+                            {% endif %}
+
+                            <form method="post" action="{{ path('app_admin_project_delete', {id: project.id}) }}" class="admin-inline-form" data-confirm="Supprimer définitivement le projet « {{ project.title }} » ?">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_delete_' ~ project.id) }}">
+                                <button type="submit" class="admin-btn admin-btn--danger admin-btn--sm">Supprimer</button>
+                            </form>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

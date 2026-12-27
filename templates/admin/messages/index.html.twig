@@ -1,0 +1,58 @@
+{% extends 'admin/base_admin.html.twig' %}
+
+{% block title %}Messages | Administration{% endblock %}
+{% block page_title %}Messages reçus{% endblock %}
+
+{% block body %}
+    <section class="admin-card">
+        <div class="admin-card__head">
+            <h2>Boîte de réception ({{ messages|length }})</h2>
+            <span class="admin-badge{% if unreadCount > 0 %} admin-badge--wine{% endif %}">{{ unreadCount }} non lu{% if unreadCount > 1 %}s{% endif %}</span>
+        </div>
+
+        {% if messages is empty %}
+            <p class="admin-empty">Aucun message n’a encore été envoyé depuis le formulaire La réservation.</p>
+        {% else %}
+            <div class="admin-list">
+                {% for msg in messages %}
+                    <article class="admin-message{% if not msg.isRead %} is-unread{% endif %}">
+                        <div class="admin-message__head">
+                            <div>
+                                <strong>{{ msg.subject }}</strong>
+                                {% if not msg.isRead %}
+                                    <span class="admin-badge admin-badge--wine">Nouveau</span>
+                                {% endif %}
+                            </div>
+                            <span class="admin-help">{{ msg.createdAt|date('d/m/Y à H:i') }}</span>
+                        </div>
+
+                        <div class="admin-row__meta">
+                            <span><strong>{{ msg.fullName }}</strong></span>
+                            <span>·</span>
+                            <a href="mailto:{{ msg.email }}">{{ msg.email }}</a>
+                            {% if msg.company %}
+                                <span>·</span>
+                                <span>{{ msg.company }}</span>
+                            {% endif %}
+                        </div>
+
+                        <p class="admin-message__body">{{ msg.message }}</p>
+
+                        <div class="admin-row__actions">
+                            <form method="post" action="{{ path('app_admin_message_toggle', {id: msg.id}) }}" class="admin-inline-form">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('message_toggle_' ~ msg.id) }}">
+                                <button type="submit" class="admin-btn admin-btn--sm">
+                                    {{ msg.isRead ? 'Marquer comme non lu' : 'Marquer comme lu' }}
+                                </button>
+                            </form>
+                            <form method="post" action="{{ path('app_admin_message_delete', {id: msg.id}) }}" class="admin-inline-form" data-confirm="Supprimer définitivement ce message de {{ msg.fullName }} ?">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('message_delete_' ~ msg.id) }}">
+                                <button type="submit" class="admin-btn admin-btn--danger admin-btn--sm">Supprimer</button>
+                            </form>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

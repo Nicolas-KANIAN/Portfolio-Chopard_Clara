@@ -1,0 +1,46 @@
+# =====================================================================
+# Exemple de VirtualHost Apache 2.4 pour WampServer (Windows)
+# =====================================================================
+# 1. Ajoutez ce bloc dans :
+#    C:\wamp64\bin\apache\apache2.4.65\conf\extra\httpd-vhosts.conf
+#    (pensez à adapter la version d'Apache et le chemin du projet si besoin)
+#
+# 2. Vérifiez que le module mod_rewrite est activé dans WAMP
+#    (Icône WAMP > Apache > Modules Apache > rewrite_module)
+#
+# 3. Ajoutez la ligne suivante dans C:\Windows\System32\drivers\etc\hosts
+#    (éditeur ouvert en Administrateur) :
+#      127.0.0.1 portfolio-clara.local
+#      ::1       portfolio-clara.local
+#
+# 4. Redémarrez les services WAMP puis ouvrez :
+#      http://portfolio-clara.local/
+# =====================================================================
+
+<VirtualHost *:80>
+    ServerName portfolio-clara.local
+    DocumentRoot "c:/Portfolio-Chopard_Clara/public"
+
+    <Directory "c:/Portfolio-Chopard_Clara/public">
+        AllowOverride All
+        Order Allow,Deny
+        Allow from All
+        Require local
+
+        FallbackResource /index.php
+    </Directory>
+
+    # Désactive FallbackResource sur les répertoires statiques (AssetMapper, documents)
+    <Directory "c:/Portfolio-Chopard_Clara/public/bundles">
+        FallbackResource disabled
+    </Directory>
+    <Directory "c:/Portfolio-Chopard_Clara/public/assets">
+        FallbackResource disabled
+    </Directory>
+    <Directory "c:/Portfolio-Chopard_Clara/public/documents">
+        FallbackResource disabled
+    </Directory>
+
+    ErrorLog "c:/wamp64/logs/portfolio-clara-error.log"
+    CustomLog "c:/wamp64/logs/portfolio-clara-access.log" common
+</VirtualHost>

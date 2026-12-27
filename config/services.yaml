@@ -1,0 +1,46 @@
+parameters:
+    app.contact_recipient_email: '%env(CONTACT_RECIPIENT_EMAIL)%'
+    app.contact_sender_email: '%env(CONTACT_SENDER_EMAIL)%'
+    app.contact_phone: '07 71 82 91 48'
+    app.contact_min_fill_seconds: 2
+    app.linkedin_url: '%env(APP_LINKEDIN_URL)%'
+    app.hosting_name: '%env(APP_HOSTING_NAME)%'
+    app.hosting_address: '%env(APP_HOSTING_ADDRESS)%'
+    app.hosting_url: '%env(APP_HOSTING_URL)%'
+    app.granola_url: '%env(APP_GRANOLA_URL)%'
+    app.granola_live: '%env(bool:APP_GRANOLA_LIVE)%'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Dto/'
+            - '../src/DataFixtures/'
+            - '../src/Kernel.php'
+
+    App\AssetMapper\DigestedModuleImportCompiler:
+        autoconfigure: false
+        tags:
+            - { name: 'asset_mapper.compiler', priority: -10 }
+
+when@dev:
+    services:
+        _defaults:
+            autowire: true
+            autoconfigure: true
+        App\DataFixtures\:
+            resource: '../src/DataFixtures/'
+
+when@test:
+    services:
+        _defaults:
+            autowire: true
+            autoconfigure: true
+        App\DataFixtures\:
+            resource: '../src/DataFixtures/'

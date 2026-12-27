@@ -1,0 +1,239 @@
+/* =====================================================================
+   5. LA RÉSERVATION (/la-reservation) — Carton de table & couverts croisés
+   ===================================================================== */
+.contact-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
+    gap: clamp(2rem, 4vw, 3.25rem);
+    align-items: start;
+}
+
+.contact-info {
+    background-color: var(--color-surface);
+    border-radius: var(--radius-md);
+    padding: clamp(1.85rem, 3vw, 2.5rem);
+    box-shadow: var(--shadow-soft);
+    border-top: 3px solid var(--color-gold);
+}
+
+.contact-info h2 {
+    font-size: 1.9rem;
+    margin-bottom: 1.25rem;
+}
+
+.contact-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 1.05rem;
+    margin-bottom: 1.75rem;
+}
+
+.contact-list__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    font-size: 0.95rem;
+    color: var(--color-olive);
+}
+
+.contact-list__icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: var(--color-white);
+    border: 1px solid var(--color-gold-light);
+    color: var(--color-wine);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.contact-list__icon svg {
+    width: 17px;
+    height: 17px;
+}
+
+.contact-list__label {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-terra);
+    margin-bottom: 0.18rem;
+}
+
+.contact-availability {
+    margin-bottom: 1.75rem;
+    padding: 1rem 1.15rem;
+    background-color: var(--color-white);
+    border-left: 3px solid var(--color-wine);
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    color: var(--color-olive);
+}
+
+/* Carte façon carton de table / menu */
+.menu-form-card {
+    position: relative;
+    background-color: #FCF8F2;
+    border-radius: var(--radius-sm);
+    padding: clamp(2.15rem, 3.6vw, 3rem);
+    box-shadow: var(--shadow-card);
+    border: 2px solid var(--color-gold);
+    outline: 6px solid #FCF8F2;
+    outline-offset: 0;
+}
+
+.menu-form-card::before {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 1px solid rgba(166, 91, 84, 0.35);
+    pointer-events: none;
+}
+
+.menu-form-card__cutlery {
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.menu-form-card__cutlery svg {
+    width: 54px;
+    height: 54px;
+}
+
+.contact-form-card__header {
+    text-align: center;
+    margin-bottom: 1.75rem;
+}
+
+.contact-form-card__header h2 {
+    font-size: 1.9rem;
+    margin-bottom: 0.35rem;
+}
+
+.contact-form-card__header p {
+    font-size: 0.92rem;
+    color: var(--color-olive-soft);
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.15rem 1.25rem;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.38rem;
+}
+
+.form-field--full {
+    grid-column: 1 / -1;
+}
+
+.form-label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--color-olive);
+    letter-spacing: 0.02em;
+}
+
+.form-control {
+    width: 100%;
+    padding: 0.78rem 0.95rem;
+    border: 1px solid rgba(54, 46, 37, 0.24);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-white);
+    color: var(--color-olive);
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.form-control:focus {
+    border-color: var(--color-wine);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(122, 28, 28, 0.12);
+}
+
+textarea.form-control {
+    resize: vertical;
+    min-height: 140px;
+}
+
+.form-error {
+    color: var(--color-wine);
+    font-size: 0.82rem;
+    font-weight: 500;
+}
+
+.rgpd-box {
+    margin-top: 0.4rem;
+    padding: 1rem 1.15rem;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-sand-light);
+    border: 1px solid var(--color-gold-light);
+}
+
+.rgpd-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    cursor: pointer;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--color-olive);
+}
+
+.rgpd-check input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--color-wine);
+    flex-shrink: 0;
+}
+
+.rgpd-notice {
+    margin: 0.65rem 0 0;
+    font-size: 0.79rem;
+    line-height: 1.55;
+    color: var(--color-olive-soft);
+}
+
+.rgpd-notice a {
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.form-actions {
+    margin-top: 1.4rem;
+    display: flex;
+    justify-content: center;
+}
+
+
+@media (max-width: 980px) {
+    .contact-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 720px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-actions .btn {
+        width: 100%;
+    }
+}

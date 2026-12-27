@@ -1,0 +1,23 @@
+<section class="admin-card" data-block-builder>
+    <div class="admin-card__head">
+        <h2>Blocs de mise en page</h2>
+        <span class="admin-help">Composez librement votre page : glissez-déposez pour réorganiser, dupliquez ou repliez chaque bloc.</span>
+    </div>
+
+    <input type="hidden" name="contentBlocksJson" value="{{ blocksJson|default('[]') }}" data-blocks-input>
+
+    <div class="block-palette" role="toolbar" aria-label="Ajouter un bloc">
+        <button type="button" class="block-palette__btn" data-add-block="text">+ Texte</button>
+        <button type="button" class="block-palette__btn" data-add-block="text_image">+ Texte + Image</button>
+        <button type="button" class="block-palette__btn" data-add-block="image_full">+ Image plein cadre</button>
+        <button type="button" class="block-palette__btn" data-add-block="gallery">+ Galerie / Bento</button>
+        <button type="button" class="block-palette__btn" data-add-block="quote">+ Citation</button>
+        <button type="button" class="block-palette__btn" data-add-block="stats">+ Chiffres clés</button>
+        <button type="button" class="block-palette__btn" data-add-block="before_after">+ Avant / Après</button>
+        <button type="button" class="block-palette__btn" data-add-block="media_cta">+ Vidéo / Bouton</button>
+        <button type="button" class="block-palette__btn" data-add-block="divider">+ Séparateur doré</button>
+    </div>
+
+    <div class="block-list" data-blocks-list></div>
+    <p class="admin-empty block-empty" data-blocks-empty hidden>Aucun bloc ajouté pour le moment. Utilisez les boutons ci-dessus pour composer votre mise en page.</p>
+</section>

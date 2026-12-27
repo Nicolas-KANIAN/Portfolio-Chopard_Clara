@@ -1,0 +1,162 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ project.title }} | {{ portfolio_name }}{% endblock %}
+{% block meta_description %}{{ project.summary }}{% endblock %}
+{% block og_image %}{{ absolute_url(media_url(project.cover)) }}{% endblock %}
+
+{% block structured_data %}
+    {% include 'partials/_project_jsonld.html.twig' with {project: project, portfolio_name: portfolio_name} only %}
+{% endblock %}
+
+{% block body %}
+    <div class="reading-progress" data-reading-progress aria-hidden="true"><span class="reading-progress__bar"></span></div>
+    {# Gabarit 3 : Audiovisuel (lecteur vidéo HTML5 natif ou présentation montage) #}
+    <section class="section section--tight">
+        <div class="container">
+            <nav class="breadcrumb" aria-label="Fil d’Ariane">
+                <a href="{{ path('app_home') }}">Accueil</a>
+                <span aria-hidden="true">/</span>
+                <a href="{{ path('app_projects') }}">À la carte</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">{{ project.title }}</span>
+            </nav>
+
+            <div class="cinema-hero-card">
+                <div class="cinema-screen">
+                    {% if project.videoPath %}
+                        <video controls playsinline preload="metadata" poster="{{ asset(project.cover) }}">
+                            <source src="{{ asset(project.videoPath) }}" type="video/mp4">
+                            Votre navigateur ne prend pas en charge la lecture vidéo HTML5.
+                        </video>
+                    {% else %}
+                        <a class="glightbox"
+                           href="{{ media_url(project.cover) }}"
+                           data-gallery="project-{{ project.slug }}"
+                           data-title="{{ project.title }}"
+                           data-description="{{ project.subtitle }}">
+                            {% set coverDim = image_dimensions(project.cover) %}
+                            <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %}>
+                        </a>
+                        <a class="zoom-trigger glightbox"
+                           href="{{ media_url(project.cover) }}"
+                           data-gallery="project-{{ project.slug }}"
+                           data-title="{{ project.title }}"
+                           data-description="{{ project.subtitle }}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                            <span>Plein écran</span>
+                        </a>
+                    {% endif %}
+                </div>
+                <div class="cinema-status-bar">
+                    <span><strong>{{ project.discipline }}</strong> · {{ project.year }}</span>
+                    {% if project.videoNote %}
+                        <p class="cinema-status-bar__note">{{ project.videoNote }}</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if project.audioPath %}
+                <div class="editorial-audio-player" aria-label="Lecteur audio">
+                    <div class="editorial-audio-player__meta">
+                        <span class="editorial-audio-player__eyebrow">Écoute audio</span>
+                        <strong class="editorial-audio-player__title">{{ project.audioTitle ?: project.title }}</strong>
+                        {% if project.audioDuration %}
+                            <span class="editorial-audio-player__duration">{{ project.audioDuration }}</span>
+                        {% endif %}
+                    </div>
+                    <audio controls preload="metadata" class="editorial-audio-player__control">
+                        <source src="{{ asset(project.audioPath) }}" type="audio/mpeg">
+                        Votre navigateur ne prend pas en charge la lecture audio HTML5.
+                    </audio>
+                </div>
+            {% endif %}
+
+            {% if project.audiovisualSpecs %}
+                <div class="detail-editorial">
+                    <article class="detail-context">
+                        <div class="detail-context__meta recipe-row__meta">
+                            <span class="badge badge--{{ project.category }}">{{ project.categoryLabel }}</span>
+                            <span class="discipline-pill">{{ project.discipline }}</span>
+                            <span class="recipe-row__number">{{ project.number }} · {{ project.year }}</span>
+                        </div>
+                        <h1 class="detail-context__title">{{ project.title }}</h1>
+                        <p class="detail-context__subtitle">{{ project.subtitle }}</p>
+
+                        {% for paragraph in project.description %}
+                            <p>{{ paragraph }}</p>
+                        {% endfor %}
+
+                        <h2 class="detail-context__subheading">Contexte et réalisation</h2>
+                        <dl class="ingredients-dl">
+                            {% for label, value in project.ingredients %}
+                                <div>
+                                    <dt>{{ label }}</dt>
+                                    <dd>{{ value }}</dd>
+                                </div>
+                            {% endfor %}
+                        </dl>
+                    </article>
+
+                    <aside class="timeline-board" aria-labelledby="sound-design-title">
+                        <h2 id="sound-design-title">Montage et sound design</h2>
+                        <p class="timeline-board__lead">Découpage et pistes sonores conçus sous Adobe Premiere Pro.</p>
+
+                        <ul class="audio-tracks">
+                            {% for item in project.audiovisualSpecs.audioTracks %}
+                                <li class="audio-track">
+                                    <span class="audio-track__tag">{{ item.track }}</span>
+                                    <div>
+                                        <span class="audio-track__title">{{ item.label }}</span>
+                                        <span class="audio-track__role">{{ item.role }}</span>
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ul>
+
+                        <div class="title-cards-box">
+                            <h3>Cartons et rythme</h3>
+                            <ul>
+                                {% for card in project.audiovisualSpecs.titleCards %}
+                                    <li>• {{ card }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </aside>
+                </div>
+            {% else %}
+                <article class="detail-context detail-context--centered">
+                    <div class="detail-context__meta recipe-row__meta">
+                        <span class="badge badge--{{ project.category }}">{{ project.categoryLabel }}</span>
+                        <span class="discipline-pill">{{ project.discipline }}</span>
+                        <span class="recipe-row__number">{{ project.number }} · {{ project.year }}</span>
+                    </div>
+                    <h1 class="detail-context__title">{{ project.title }}</h1>
+                    <p class="detail-context__subtitle">{{ project.subtitle }}</p>
+
+                    {% for paragraph in project.description %}
+                        <p>{{ paragraph }}</p>
+                    {% endfor %}
+
+                    <h2 class="detail-context__subheading">Contexte et réalisation</h2>
+                    <dl class="ingredients-dl">
+                        {% for label, value in project.ingredients %}
+                            <div>
+                                <dt>{{ label }}</dt>
+                                <dd>{{ value }}</dd>
+                            </div>
+                        {% endfor %}
+                    </dl>
+                </article>
+            {% endif %}
+            {% include 'partials/_content_blocks.html.twig' with {blocks: project.contentBlocks|default([])} only %}
+        </div>
+    </section>
+
+    {% include 'partials/_project_footer.html.twig' with {
+        project: project,
+        prevProject: prevProject,
+        nextProject: nextProject,
+        toolsEyebrow: 'Post-production et réalisation',
+        toolsTitle: 'Outils utilisés'
+    } %}
+{% endblock %}

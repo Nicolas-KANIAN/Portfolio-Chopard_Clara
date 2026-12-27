@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Page introuvable | {{ portfolio_name }}{% endblock %}
+
+{% block body %}
+    <section class="section">
+        <div class="container container--narrow">
+            <article class="error-card">
+                <p class="page-hero__eyebrow">Erreur 404</p>
+                <h1 class="page-hero__title">Recette introuvable</h1>
+                <p class="page-hero__subtitle">Cette page ne figure pas (ou plus) au menu.</p>
+                <hr class="divider-gold" aria-hidden="true">
+                <p>Le lien suivi a peut-être changé d’adresse ou n’existe plus. Je vous invite à revenir à l’accueil ou à parcourir les réalisations disponibles.</p>
+                <div class="error-card__actions">
+                    <a class="btn btn--wine" href="{{ path('app_home') }}">Retour à l’accueil</a>
+                    <a class="btn btn--outline" href="{{ path('app_projects') }}">Voir À la carte</a>
+                </div>
+            </article>
+        </div>
+    </section>
+{% endblock %}

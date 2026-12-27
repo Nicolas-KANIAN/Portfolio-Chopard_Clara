@@ -1,0 +1,107 @@
+name: CD Production Infomaniak
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Déploiement SSH / rsync sur Infomaniak
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || vars.DEPLOY_ENABLED == 'true'
+
+    steps:
+      - name: Vérification des secrets de déploiement
+        env:
+          INFOMANIAK_HOST: ${{ secrets.INFOMANIAK_HOST }}
+          INFOMANIAK_USER: ${{ secrets.INFOMANIAK_USER }}
+          INFOMANIAK_SSH_KEY: ${{ secrets.INFOMANIAK_SSH_KEY }}
+          INFOMANIAK_PATH: ${{ secrets.INFOMANIAK_PATH }}
+        run: |
+          missing=""
+          for name in INFOMANIAK_HOST INFOMANIAK_USER INFOMANIAK_SSH_KEY INFOMANIAK_PATH; do
+            if [ -z "${!name}" ]; then
+              missing="$missing $name"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "Secrets GitHub manquants pour le déploiement :$missing"
+            echo "Consultez docs/ci-cd-infomaniak.md pour la configuration complète."
+            exit 1
+          fi
+
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Installation de PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, intl, fileinfo, mbstring, ctype, iconv, dom, xml, zip
+          coverage: none
+
+      - name: Installation des dépendances de production (--no-dev)
+        run: composer install --no-dev --optimize-autoloader --no-progress --no-interaction
+
+      - name: Préparation de la clé SSH
+        env:
+          INFOMANIAK_HOST: ${{ secrets.INFOMANIAK_HOST }}
+          INFOMANIAK_PORT: ${{ secrets.INFOMANIAK_PORT }}
+          INFOMANIAK_SSH_KEY: ${{ secrets.INFOMANIAK_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$INFOMANIAK_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          PORT="${INFOMANIAK_PORT:-22}"
+          ssh-keyscan -p "$PORT" -H "$INFOMANIAK_HOST" >> ~/.ssh/known_hosts
+
+      - name: Synchronisation des fichiers (rsync)
+        env:
+          INFOMANIAK_HOST: ${{ secrets.INFOMANIAK_HOST }}
+          INFOMANIAK_PORT: ${{ secrets.INFOMANIAK_PORT }}
+          INFOMANIAK_USER: ${{ secrets.INFOMANIAK_USER }}
+          INFOMANIAK_PATH: ${{ secrets.INFOMANIAK_PATH }}
+        run: |
+          PORT="${INFOMANIAK_PORT:-22}"
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/id_deploy -p $PORT -o StrictHostKeyChecking=yes" \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='.env.local' \
+            --exclude='.env.*.local' \
+            --exclude='var/' \
+            --exclude='public/uploads/projects/*' \
+            --exclude='public/uploads/parcours/*' \
+            --exclude='tests/' \
+            --exclude='Dossier original/' \
+            --exclude='Projets/' \
+            --exclude='docs/' \
+            --exclude='phpunit.dist.xml' \
+            --exclude='.phpunit.cache/' \
+            ./ "${INFOMANIAK_USER}@${INFOMANIAK_HOST}:${INFOMANIAK_PATH}/"
+
+      - name: Migrations, seeding, assets et cache en production
+        env:
+          INFOMANIAK_HOST: ${{ secrets.INFOMANIAK_HOST }}
+          INFOMANIAK_PORT: ${{ secrets.INFOMANIAK_PORT }}
+          INFOMANIAK_USER: ${{ secrets.INFOMANIAK_USER }}
+          INFOMANIAK_PATH: ${{ secrets.INFOMANIAK_PATH }}
+        run: |
+          PORT="${INFOMANIAK_PORT:-22}"
+          ssh -i ~/.ssh/id_deploy -p "$PORT" -o StrictHostKeyChecking=yes \
+            "${INFOMANIAK_USER}@${INFOMANIAK_HOST}" \
+            "cd '$INFOMANIAK_PATH' && \
+             php bin/console doctrine:migrations:migrate --no-interaction --env=prod && \
+             php bin/console app:portfolio:seed --env=prod && \
+             rm -rf var/cache/prod/asset_mapper public/assets && \
+             php bin/console asset-map:compile --env=prod && \
+             php bin/console cache:clear --env=prod"

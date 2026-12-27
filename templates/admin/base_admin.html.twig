@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="robots" content="noindex, nofollow">
+        <title>{% block title %}Administration | {{ portfolio_name }}{% endblock %}</title>
+        <link rel="icon" href="/favicon.ico" sizes="32x32">
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+        <link rel="stylesheet" href="{{ asset('styles/admin.css') }}">
+        <script type="module" src="{{ asset('admin.js') }}"></script>
+    </head>
+    <body data-media-list-url="{{ path('app_admin_media_list') }}" data-media-upload-url="{{ path('app_admin_media_upload') }}" data-media-csrf="{{ csrf_token('media_upload') }}">
+        {% set current_route = app.request.attributes.get('_route') ?? '' %}
+        {% set back_url = app.request.query.get('retour', '') %}
+        <div class="admin-shell">
+            <aside class="admin-sidebar" id="admin-sidebar" data-admin-sidebar>
+                <a href="{{ path('app_admin_dashboard') }}" class="admin-brand">
+                    <span class="admin-brand__badge" aria-hidden="true">CC</span>
+                    <span>
+                        <span class="admin-brand__title">{{ portfolio_name }}</span>
+                        <span class="admin-brand__sub">Studio admin</span>
+                    </span>
+                </a>
+
+                <a href="{{ path('app_home') }}" class="admin-btn admin-btn--gold-outline admin-btn--sm admin-btn--block">Voir le site ↗</a>
+
+                <nav class="admin-nav" aria-label="Navigation administration">
+                    <a href="{{ path('app_admin_dashboard') }}" class="admin-nav__link{% if current_route == 'app_admin_dashboard' %} is-active{% endif %}">
+                        <span class="admin-nav__item">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                            <span>Tableau de bord</span>
+                        </span>
+                    </a>
+                    <a href="{{ path('app_admin_projects') }}" class="admin-nav__link{% if current_route starts with 'app_admin_project' %} is-active{% endif %}">
+                        <span class="admin-nav__item">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                            <span>Projets (À la carte)</span>
+                        </span>
+                    </a>
+                    <a href="{{ path('app_admin_journey') }}" class="admin-nav__link{% if current_route starts with 'app_admin_journey' %} is-active{% endif %}">
+                        <span class="admin-nav__item">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M12 7.5v9"/><path d="M12 12h6"/></svg>
+                            <span>Le parcours</span>
+                        </span>
+                    </a>
+                    <a href="{{ path('app_admin_contents') }}" class="admin-nav__link{% if current_route starts with 'app_admin_contents' %} is-active{% endif %}">
+                        <span class="admin-nav__item">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                            <span>Textes et pages</span>
+                        </span>
+                    </a>
+                    <a href="{{ path('app_admin_medias') }}" class="admin-nav__link{% if current_route starts with 'app_admin_media' %} is-active{% endif %}">
+                        <span class="admin-nav__item">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                            <span>Médiathèque</span>
+                        </span>
+                    </a>
+                    <a href="{{ path('app_admin_appearance') }}" class="admin-nav__link{% if current_route starts with 'app_admin_appearance' %} is-active{% endif %}">
+                        <span class="admin-nav__item">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.7 0-.4-.1-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.7 1.7-1.7h2c3 0 5.5-2.5 5.5-5.5C22 6 17.5 2 12 2Z"/></svg>
+                            <span>Apparence et SEO</span>
+                        </span>
+                    </a>
+                    <a href="{{ path('app_admin_messages') }}" class="admin-nav__link{% if current_route starts with 'app_admin_message' %} is-active{% endif %}">
+                        <span class="admin-nav__item">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+                            <span>Messages</span>
+                        </span>
+                        {% if unreadCount|default(0) > 0 %}
+                            <span class="admin-nav__count">{{ unreadCount }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="{{ path('app_admin_cv') }}" class="admin-nav__link{% if current_route starts with 'app_admin_cv' %} is-active{% endif %}">
+                        <span class="admin-nav__item">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+                            <span>Mon CV (PDF)</span>
+                        </span>
+                    </a>
+                </nav>
+
+                <div class="admin-sidebar__footer">
+                    {% if app.user %}
+                        <span class="admin-sidebar__user">{{ app.user.userIdentifier }}</span>
+                    {% endif %}
+                    <form method="post" action="{{ path('app_admin_logout') }}">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                        <button type="submit" class="admin-btn admin-btn--ghost-light admin-btn--sm admin-btn--block">Déconnexion</button>
+                    </form>
+                </div>
+            </aside>
+
+            <div class="admin-main">
+                <header class="admin-topbar">
+                    <div class="admin-topbar__left">
+                        <button type="button" class="admin-menu-btn" aria-expanded="false" aria-controls="admin-sidebar" data-admin-menu-toggle>Menu</button>
+                        <h1 class="admin-topbar__title">{% block page_title %}Tableau de bord{% endblock %}</h1>
+                    </div>
+                    <div class="admin-row__actions">
+                        {% if back_url starts with '/' and not (back_url starts with '//') %}
+                            <a href="{{ back_url }}" class="admin-btn admin-btn--sm">← Revenir à la page</a>
+                        {% endif %}
+                        <a href="{{ path('app_home') }}" class="admin-btn admin-btn--sm">Voir le site ↗</a>
+                    </div>
+                </header>
+
+                <main class="admin-content">
+                    {% for label, messages in app.flashes %}
+                        {% for message in messages %}
+                            <div class="admin-flash admin-flash--{{ label == 'error' ? 'error' : 'success' }}" role="status">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endfor %}
+
+                    {% block body %}{% endblock %}
+                </main>
+            </div>
+        </div>
+
+        {# Modale partagée : Sélecteur de média (100 % CSP 'self') #}
+        <div class="admin-modal" data-media-modal hidden aria-modal="true" role="dialog" aria-labelledby="media-modal-title">
+            <div class="admin-modal__backdrop" data-media-modal-close></div>
+            <div class="admin-modal__panel">
+                <div class="admin-modal__head">
+                    <h2 id="media-modal-title">Choisir une image dans la médiathèque</h2>
+                    <button type="button" class="admin-btn admin-btn--sm" data-media-modal-close aria-label="Fermer la médiathèque">Fermer</button>
+                </div>
+                <div class="admin-modal__toolbar">
+                    <input type="search" class="admin-search" placeholder="Rechercher par nom de fichier…" data-media-modal-search>
+                    <label class="admin-btn admin-btn--primary admin-btn--sm">
+                        <span>+ Importer</span>
+                        <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden data-media-modal-upload>
+                    </label>
+                </div>
+                <div class="admin-modal__status" data-media-modal-status></div>
+                <div class="admin-media-picker-grid" data-media-modal-grid></div>
+            </div>
+        </div>
+    </body>
+</html>

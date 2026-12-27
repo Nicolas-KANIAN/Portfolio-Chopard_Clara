@@ -1,0 +1,285 @@
+{% extends 'admin/base_admin.html.twig' %}
+
+{% block title %}Textes et pages | Administration{% endblock %}
+{% block page_title %}Textes, photos fixes et pages{% endblock %}
+
+{% block body %}
+    <nav class="admin-tabs" aria-label="Sections de contenu">
+        <a href="{{ path('app_admin_contents', {onglet: 'accueil'}) }}" class="admin-tab{% if tab == 'accueil' %} is-active{% endif %}">Accueil</a>
+        <a href="{{ path('app_admin_contents', {onglet: 'cuisine'}) }}" class="admin-tab{% if tab == 'cuisine' %} is-active{% endif %}">En cuisine</a>
+        <a href="{{ path('app_admin_contents', {onglet: 'coordonnees'}) }}" class="admin-tab{% if tab == 'coordonnees' %} is-active{% endif %}">Coordonnées et Parcours</a>
+    </nav>
+
+    <form method="post" action="{{ path('app_admin_contents', {onglet: tab}) }}{% if app.request.query.get('retour') %}&amp;retour={{ app.request.query.get('retour')|url_encode }}{% endif %}" data-dirty-form>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('contents_' ~ tab) }}">
+
+        <div class="admin-sticky-save" data-sticky-save>
+            <span class="admin-sticky-save__state" data-dirty-indicator>Tout est enregistré</span>
+            <div class="admin-row__actions">
+                {% if tab == 'accueil' %}
+                    <a href="{{ path('app_home') }}" class="admin-btn admin-btn--sm" target="_blank" rel="noopener noreferrer">Voir l’accueil ↗</a>
+                {% elseif tab == 'cuisine' %}
+                    <a href="{{ path('app_about') }}" class="admin-btn admin-btn--sm" target="_blank" rel="noopener noreferrer">Voir En cuisine ↗</a>
+                {% else %}
+                    <a href="{{ path('app_journey') }}" class="admin-btn admin-btn--sm" target="_blank" rel="noopener noreferrer">Voir Le parcours ↗</a>
+                {% endif %}
+                <button type="submit" class="admin-btn admin-btn--primary admin-btn--sm">Enregistrer</button>
+            </div>
+        </div>
+
+        {% if tab == 'accueil' %}
+            <section class="admin-card">
+                <div class="admin-card__head">
+                    <h2>En-tête d’accueil (Hero)</h2>
+                </div>
+                <div class="admin-form-grid">
+                    <div class="admin-field">
+                        <label for="hero_eyebrow">Petite mention au-dessus du titre</label>
+                        <input type="text" id="hero_eyebrow" name="hero_eyebrow" value="{{ hero.eyebrow|default('') }}">
+                    </div>
+                    <div class="admin-field">
+                        <label for="hero_subtitle">Sous-titre</label>
+                        <input type="text" id="hero_subtitle" name="hero_subtitle" value="{{ hero.subtitle|default('') }}">
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="hero_title">Accroche principale</label>
+                        <input type="text" id="hero_title" name="hero_title" value="{{ hero.title|default('') }}">
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="hero_lead">Texte de présentation sous l’accroche</label>
+                        <textarea id="hero_lead" name="hero_lead" rows="3">{{ hero.lead|default('') }}</textarea>
+                    </div>
+                </div>
+            </section>
+
+            <section class="admin-card">
+                <div class="admin-card__head">
+                    <h2>Statut de recherche (alternance)</h2>
+                </div>
+                <div class="admin-form-grid">
+                    <div class="admin-field">
+                        <label for="status_short">Libellé court (tableau de bord)</label>
+                        <input type="text" id="status_short" name="status_short" value="{{ status.shortLabel|default('') }}">
+                    </div>
+                    <div class="admin-field">
+                        <label for="status_contact_title">Titre dans la page Contact</label>
+                        <input type="text" id="status_contact_title" name="status_contact_title" value="{{ status.contactTitle|default('') }}">
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="status_hero_meta">Phrase affichée sous les boutons de l’accueil</label>
+                        <input type="text" id="status_hero_meta" name="status_hero_meta" value="{{ status.heroMeta|default('') }}">
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="status_contact_text">Texte affiché dans l’encadré Contact</label>
+                        <textarea id="status_contact_text" name="status_contact_text" rows="2">{{ status.contactText|default('') }}</textarea>
+                    </div>
+                </div>
+            </section>
+
+            <section class="admin-card">
+                <div class="admin-card__head">
+                    <h2>Photos de la mosaïque « Mais qui suis-je ? »</h2>
+                </div>
+                <div class="admin-photo-trio">
+                    {% for key, label in {dish: 'Assiette (en haut à gauche)', portrait: 'Portrait de Clara (centre)', spices: 'Nature morte (en bas)'} %}
+                        <div class="admin-photo-card" data-media-field>
+                            <strong>{{ label }}</strong>
+                            <input type="hidden" id="bio-img-{{ key }}" name="bio_img_{{ key }}" value="{{ bioImages[key] }}" data-media-target-input>
+                            <img src="{{ media_url(bioImages[key]) }}" alt="{{ label }}" class="admin-preview" data-media-target-preview>
+                            <div class="admin-row__actions">
+                                <button type="button" class="admin-btn admin-btn--sm" data-open-media-picker="bio-img-{{ key }}">Changer</button>
+                                <button type="button" class="admin-btn admin-btn--sm" data-reset-media="bio-img-{{ key }}" data-default-path="{{ bioDefaultImages[key] }}" data-default-url="{{ media_url(bioDefaultImages[key]) }}">Défaut</button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="admin-card">
+                <div class="admin-card__head">
+                    <h2>Texte « Mais qui suis-je ? »</h2>
+                </div>
+                <div class="admin-form-grid">
+                    <div class="admin-field admin-field--full">
+                        <label for="bio_title">Titre</label>
+                        <input type="text" id="bio_title" name="bio_title" value="{{ bioTitle }}">
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="bio_paragraphs">Paragraphes</label>
+                        <textarea id="bio_paragraphs" name="bio_paragraphs" rows="10">{{ bioText }}</textarea>
+                        <span class="admin-help">Laissez une ligne vide entre deux paragraphes.</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="admin-card">
+                <div class="admin-card__head">
+                    <h2>Les savoir-faire (2 colonnes)</h2>
+                </div>
+                <div class="admin-form-grid">
+                    {% for col in skillEntries %}
+                        <div class="admin-field">
+                            <label for="skill_title_{{ loop.index0 }}">Titre colonne {{ loop.index }}</label>
+                            <input type="text" id="skill_title_{{ loop.index0 }}" name="skill_title_{{ loop.index0 }}" value="{{ col.title }}">
+                            <label for="skill_items_{{ loop.index0 }}">Éléments (un par ligne)</label>
+                            <textarea id="skill_items_{{ loop.index0 }}" name="skill_items_{{ loop.index0 }}" rows="5">{{ col.items }}</textarea>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        {% elseif tab == 'cuisine' %}
+            <section class="admin-card">
+                <div class="admin-card__head">
+                    <h2>Ma présentation (En cuisine)</h2>
+                </div>
+                <div class="admin-form-grid">
+                    <div class="admin-field" data-media-field>
+                        <label>Photo portrait (colonne gauche)</label>
+                        <input type="hidden" id="about-intro-photo" name="about_intro_photo" value="{{ about.introPhoto|default(aboutDefaultIntroPhoto) }}" data-media-target-input>
+                        <img src="{{ media_url(about.introPhoto|default(aboutDefaultIntroPhoto)) }}" alt="Portrait En cuisine" class="admin-preview" data-media-target-preview>
+                        <div class="admin-row__actions">
+                            <button type="button" class="admin-btn admin-btn--sm" data-open-media-picker="about-intro-photo">Changer</button>
+                            <button type="button" class="admin-btn admin-btn--sm" data-reset-media="about-intro-photo" data-default-path="{{ aboutDefaultIntroPhoto }}" data-default-url="{{ media_url(aboutDefaultIntroPhoto) }}">Défaut</button>
+                        </div>
+                    </div>
+                    <div class="admin-field">
+                        <label for="about_subtitle">Sous-titre de la page</label>
+                        <input type="text" id="about_subtitle" name="about_subtitle" value="{{ about.subtitle|default('') }}">
+                        <label for="about_intro_photo_alt">Description de la photo</label>
+                        <input type="text" id="about_intro_photo_alt" name="about_intro_photo_alt" value="{{ about.introPhotoAlt|default('') }}">
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="about_presentation">Paragraphes de présentation</label>
+                        <textarea id="about_presentation" name="about_presentation" rows="9">{{ aboutPresentationText }}</textarea>
+                        <span class="admin-help">Laissez une ligne vide entre deux paragraphes.</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="admin-card">
+                <div class="admin-card__head">
+                    <h2>Mes deux casquettes</h2>
+                </div>
+                <div class="admin-form-grid">
+                    {% for hat in about.hats|default([]) %}
+                        {% set idx = loop.index0 %}
+                        <div class="admin-field" data-media-field>
+                            <label for="hat_title_{{ idx }}">Titre casquette {{ loop.index }}</label>
+                            <input type="text" id="hat_title_{{ idx }}" name="hat_title_{{ idx }}" value="{{ hat.title }}">
+                            <label for="hat_text_{{ idx }}">Description</label>
+                            <textarea id="hat_text_{{ idx }}" name="hat_text_{{ idx }}" rows="4">{{ hat.text }}</textarea>
+                            <input type="hidden" id="hat-img-{{ idx }}" name="hat_image_{{ idx }}" value="{{ hat.image }}" data-media-target-input>
+                            <img src="{{ media_url(hat.image) }}" alt="{{ hat.title }}" class="admin-preview" data-media-target-preview>
+                            <div class="admin-row__actions">
+                                <button type="button" class="admin-btn admin-btn--sm" data-open-media-picker="hat-img-{{ idx }}">Changer la photo</button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="admin-card">
+                <div class="admin-card__head">
+                    <h2>Passions, qualités, valeurs et outils</h2>
+                </div>
+                <div class="admin-form-grid">
+                    <div class="admin-field">
+                        <label for="passions">Mes passions (une par ligne)</label>
+                        <textarea id="passions" name="passions" rows="6">{{ passionsText }}</textarea>
+                    </div>
+                    <div class="admin-field">
+                        <label for="qualities">Mes qualités (une par ligne)</label>
+                        <textarea id="qualities" name="qualities" rows="6">{{ qualitiesText }}</textarea>
+                    </div>
+                    <div class="admin-field">
+                        <label for="values">Mes valeurs (une par ligne)</label>
+                        <textarea id="values" name="values" rows="5">{{ valuesText }}</textarea>
+                    </div>
+                    <div class="admin-field">
+                        <label for="technical_skills">Compétences et outils (un par ligne)</label>
+                        <textarea id="technical_skills" name="technical_skills" rows="5">{{ technicalSkillsText }}</textarea>
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="languages">Langues (une par ligne : « Langue : Niveau »)</label>
+                        <textarea id="languages" name="languages" rows="3">{{ languagesText }}</textarea>
+                    </div>
+                </div>
+            </section>
+        {% else %}
+            <div class="admin-notice">
+                Votre adresse e-mail et votre numéro de téléphone restent <strong>automatiquement masqués contre le spam</strong> sur le site public (affichage au clic uniquement).
+            </div>
+
+            <section class="admin-card">
+                <div class="admin-card__head">
+                    <h2>Coordonnées et réseaux</h2>
+                </div>
+                <div class="admin-form-grid">
+                    <div class="admin-field">
+                        <label for="contact_email">Adresse e-mail affichée au clic</label>
+                        <input type="email" id="contact_email" name="contact_email" value="{{ contact.email }}">
+                    </div>
+                    <div class="admin-field">
+                        <label for="contact_phone">Téléphone affiché au clic</label>
+                        <input type="text" id="contact_phone" name="contact_phone" value="{{ contact.phone }}">
+                    </div>
+                    <div class="admin-field">
+                        <label for="contact_city">Ville / localisation</label>
+                        <input type="text" id="contact_city" name="contact_city" value="{{ contact.city }}">
+                    </div>
+                    <div class="admin-field">
+                        <label for="contact_mobility">Mobilité</label>
+                        <input type="text" id="contact_mobility" name="contact_mobility" value="{{ contact.mobility }}">
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="linkedin_url">Lien du profil LinkedIn</label>
+                        <input type="url" id="linkedin_url" name="linkedin_url" value="{{ contact.linkedinUrl }}">
+                    </div>
+                </div>
+            </section>
+
+            <section class="admin-card">
+                <div class="admin-card__head">
+                    <h2>Expérience marquante (haut de la page Le parcours)</h2>
+                </div>
+                <div class="admin-form-grid">
+                    <div class="admin-field">
+                        <label for="hl_badge">Badge</label>
+                        <input type="text" id="hl_badge" name="hl_badge" value="{{ highlight.badge|default('') }}">
+                    </div>
+                    <div class="admin-field">
+                        <label for="hl_period">Période</label>
+                        <input type="text" id="hl_period" name="hl_period" value="{{ highlight.period|default('') }}">
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="hl_title">Titre</label>
+                        <input type="text" id="hl_title" name="hl_title" value="{{ highlight.title|default('') }}">
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="hl_quote">Citation</label>
+                        <textarea id="hl_quote" name="hl_quote" rows="3">{{ highlight.quote|default('') }}</textarea>
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="hl_description">Texte explicatif</label>
+                        <textarea id="hl_description" name="hl_description" rows="4">{{ highlight.description|default('') }}</textarea>
+                    </div>
+                    <div class="admin-field admin-field--full" data-media-field>
+                        <label>Photo de l’expérience marquante</label>
+                        <input type="hidden" id="hl-image" name="hl_image" value="{{ highlight.image|default(defaultHighlightImage) }}" data-media-target-input>
+                        <img src="{{ media_url(highlight.image|default(defaultHighlightImage)) }}" alt="Expérience marquante" class="admin-preview" data-media-target-preview>
+                        <div class="admin-row__actions">
+                            <button type="button" class="admin-btn admin-btn--sm" data-open-media-picker="hl-image">Changer la photo</button>
+                            <button type="button" class="admin-btn admin-btn--sm" data-reset-media="hl-image" data-default-path="{{ defaultHighlightImage }}" data-default-url="{{ media_url(defaultHighlightImage) }}">Défaut</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        {% endif %}
+
+        {% include 'admin/partials/_block_builder.html.twig' with {blocksJson: blocksJson|default('[]')} only %}
+
+        <div class="admin-form-actions">
+            <button type="submit" class="admin-btn admin-btn--primary">Enregistrer les modifications</button>
+        </div>
+    </form>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% if blocks is defined and blocks|length > 0 %}
+    <div class="cb-stack">
+        {% for block in blocks %}
+            {% if block.type == 'text' %}
+                <section class="cb-text{% if block.align|default('left') == 'center' %} cb-text--center{% endif %}">
+                    {% if block.heading|default('') != '' %}
+                        <h2 class="cb-heading">{{ block.heading }}</h2>
+                    {% endif %}
+                    <p class="cb-text__body">{{ block.body|default('') }}</p>
+                </section>
+            {% elseif block.type == 'text_image' %}
+                <section class="cb-duo{% if block.side|default('right') == 'left' %} cb-duo--img-left{% endif %}">
+                    <div>
+                        {% if block.heading|default('') != '' %}
+                            <h2 class="cb-heading">{{ block.heading }}</h2>
+                        {% endif %}
+                        <p class="cb-duo__body">{{ block.body|default('') }}</p>
+                    </div>
+                    {% if block.image|default('') != '' %}
+                        {% set bDim = image_dimensions(block.image) %}
+                        <figure class="cb-duo__media{% if block.fit|default('contain') == 'cover' %} cb-duo__media--cover{% endif %}">
+                            <img src="{{ media_url(block.image) }}" alt="{{ block.imageAlt|default(block.heading|default('')) }}"{% if bDim %} width="{{ bDim.width }}" height="{{ bDim.height }}"{% endif %} loading="lazy" decoding="async">
+                        </figure>
+                    {% endif %}
+                </section>
+            {% elseif block.type == 'image_full' and block.image|default('') != '' %}
+                {% set fDim = image_dimensions(block.image) %}
+                <figure class="cb-figure{% if block.fit|default('contain') == 'cover' %} cb-figure--cover{% endif %}">
+                    <a class="glightbox" href="{{ media_url(block.image) }}" data-gallery="blocks-gallery" data-description="{{ block.caption|default('') }}">
+                        <img src="{{ media_url(block.image) }}" alt="{{ block.imageAlt|default(block.caption|default('')) }}"{% if fDim %} width="{{ fDim.width }}" height="{{ fDim.height }}"{% endif %} loading="lazy" decoding="async">
+                    </a>
+                    {% if block.caption|default('') != '' %}
+                        <figcaption>{{ block.caption }}</figcaption>
+                    {% endif %}
+                </figure>
+            {% elseif block.type == 'gallery' and (block.items|default([]))|length > 0 %}
+                <section class="cb-gallery">
+                    {% if block.heading|default('') != '' %}
+                        <h2 class="cb-heading">{{ block.heading }}</h2>
+                    {% endif %}
+                    <div class="cb-gallery__grid cb-gallery__grid--{{ block.layout|default('cols-2') }}">
+                        {% for item in block.items %}
+                            {% set gDim = image_dimensions(item.src) %}
+                            <figure class="cb-gallery__item">
+                                <a class="glightbox" href="{{ media_url(item.src) }}" data-gallery="blocks-gallery-{{ loop.parent.loop.index }}" data-description="{{ item.caption|default('') }}">
+                                    <img src="{{ media_url(item.src) }}" alt="{{ item.alt|default(item.caption|default('')) }}"{% if gDim %} width="{{ gDim.width }}" height="{{ gDim.height }}"{% endif %} loading="lazy" decoding="async">
+                                </a>
+                                {% if item.caption|default('') != '' %}
+                                    <figcaption>{{ item.caption }}</figcaption>
+                                {% endif %}
+                            </figure>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% elseif block.type == 'quote' and block.text|default('') != '' %}
+                <figure class="cb-quote">
+                    <blockquote>« {{ block.text }} »</blockquote>
+                    {% if block.author|default('') != '' %}
+                        <figcaption>{{ block.author }}</figcaption>
+                    {% endif %}
+                </figure>
+            {% elseif block.type == 'stats' and (block.items|default([]))|length > 0 %}
+                <section>
+                    {% if block.heading|default('') != '' %}
+                        <h2 class="cb-heading">{{ block.heading }}</h2>
+                    {% endif %}
+                    <div class="cb-stats__grid">
+                        {% for stat in block.items %}
+                            <div class="cb-stat-card">
+                                <span class="cb-stat-card__value">{{ stat.value }}</span>
+                                <span class="cb-stat-card__label">{{ stat.label }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% elseif block.type == 'before_after' and (block.beforeImage|default('') != '' or block.afterImage|default('') != '') %}
+                <section>
+                    {% if block.heading|default('') != '' %}
+                        <h2 class="cb-heading">{{ block.heading }}</h2>
+                    {% endif %}
+                    <div class="cb-compare__grid">
+                        {% if block.beforeImage|default('') != '' %}
+                            {% set bfDim = image_dimensions(block.beforeImage) %}
+                            <figure class="cb-compare__card">
+                                <span class="cb-compare__badge">{{ block.beforeLabel|default('Avant') }}</span>
+                                <img src="{{ media_url(block.beforeImage) }}" alt="{{ block.beforeLabel|default('Avant') }}"{% if bfDim %} width="{{ bfDim.width }}" height="{{ bfDim.height }}"{% endif %} loading="lazy" decoding="async">
+                            </figure>
+                        {% endif %}
+                        {% if block.afterImage|default('') != '' %}
+                            {% set afDim = image_dimensions(block.afterImage) %}
+                            <figure class="cb-compare__card">
+                                <span class="cb-compare__badge">{{ block.afterLabel|default('Après') }}</span>
+                                <img src="{{ media_url(block.afterImage) }}" alt="{{ block.afterLabel|default('Après') }}"{% if afDim %} width="{{ afDim.width }}" height="{{ afDim.height }}"{% endif %} loading="lazy" decoding="async">
+                            </figure>
+                        {% endif %}
+                    </div>
+                </section>
+            {% elseif block.type == 'media_cta' %}
+                {% if block.mode|default('cta') == 'video' and block.videoPath|default('') != '' %}
+                    <div class="cb-video">
+                        <video controls playsinline preload="metadata">
+                            <source src="{{ media_url(block.videoPath) }}" type="video/mp4">
+                            Votre navigateur ne prend pas en charge la lecture vidéo HTML5.
+                        </video>
+                        {% if block.videoCaption|default('') != '' %}
+                            <p class="cb-video__caption">{{ block.videoCaption }}</p>
+                        {% endif %}
+                    </div>
+                {% elseif block.ctaLabel|default('') != '' and block.ctaUrl|default('') != '' %}
+                    {% set isExternal = block.ctaUrl starts with 'http://' or block.ctaUrl starts with 'https://' %}
+                    <div class="cb-cta">
+                        {% if block.ctaText|default('') != '' %}
+                            <p>{{ block.ctaText }}</p>
+                        {% endif %}
+                        <a class="btn btn--wine" href="{{ block.ctaUrl }}"{% if isExternal %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ block.ctaLabel }}</a>
+                    </div>
+                {% endif %}
+            {% elseif block.type == 'divider' %}
+                <hr class="{{ block.style|default('gold') == 'dotted' ? 'divider-dotted' : 'divider-gold' }}" aria-hidden="true">
+            {% endif %}
+        {% endfor %}
+    </div>
+{% endif %}

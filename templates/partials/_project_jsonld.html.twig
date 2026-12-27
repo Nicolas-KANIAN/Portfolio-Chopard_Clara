@@ -1,0 +1,18 @@
+<script type="application/ld+json">
+    {{ {
+        '@context': 'https://schema.org',
+        '@type': 'CreativeWork',
+        'name': project.title,
+        'headline': project.subtitle,
+        'description': project.summary,
+        'url': absolute_url(path('app_project_show', {slug: project.slug})),
+        'image': absolute_url(media_url(project.cover)),
+        'genre': project.discipline,
+        'dateCreated': project.year,
+        'author': {
+            '@type': 'Person',
+            'name': portfolio_name,
+            'url': absolute_url(path('app_home'))
+        }
+    }|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }}
+</script>
