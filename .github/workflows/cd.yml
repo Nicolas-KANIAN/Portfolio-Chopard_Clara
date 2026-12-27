@@ -41,10 +41,10 @@ jobs:
       - name: Récupération du code
         uses: actions/checkout@v7
 
-      - name: Installation de PHP 8.3
+      - name: Installation de PHP 8.4
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.4'
           extensions: pdo_mysql, intl, fileinfo, mbstring, ctype, iconv, dom, xml, zip
           coverage: none
 
@@ -81,6 +81,7 @@ jobs:
             --exclude='var/' \
             --exclude='public/uploads/projects/*' \
             --exclude='public/uploads/parcours/*' \
+            --exclude='public/documents/CV-Clara-Chopard.pdf' \
             --exclude='tests/' \
             --exclude='Dossier original/' \
             --exclude='Projets/' \
@@ -88,6 +89,11 @@ jobs:
             --exclude='phpunit.dist.xml' \
             --exclude='.phpunit.cache/' \
             ./ "${INFOMANIAK_USER}@${INFOMANIAK_HOST}:${INFOMANIAK_PATH}/"
+          # Dépose le CV PDF uniquement lors du premier déploiement (sans écraser les mises à jour faites depuis /admin/cv)
+          rsync -az --ignore-existing --relative \
+            -e "ssh -i ~/.ssh/id_deploy -p $PORT -o StrictHostKeyChecking=yes" \
+            ./public/documents/CV-Clara-Chopard.pdf \
+            "${INFOMANIAK_USER}@${INFOMANIAK_HOST}:${INFOMANIAK_PATH}/"
 
       - name: Migrations, seeding, assets et cache en production
         env:

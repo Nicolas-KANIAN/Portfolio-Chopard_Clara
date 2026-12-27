@@ -27,10 +27,10 @@ jobs:
       - name: Récupération du code
         uses: actions/checkout@v7
 
-      - name: Installation de PHP 8.3
+      - name: Installation de PHP 8.4
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.4'
           extensions: pdo_sqlite, pdo_mysql, intl, fileinfo, mbstring, ctype, iconv, dom, xml, zip
           coverage: none
 
@@ -38,8 +38,8 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.composer/cache/files
-          key: composer-${{ runner.os }}-php8.3-${{ hashFiles('**/composer.lock') }}
-          restore-keys: composer-${{ runner.os }}-php8.3-
+          key: composer-${{ runner.os }}-php8.4-${{ hashFiles('**/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-php8.4-
 
       - name: Validation composer.json
         run: composer validate --no-check-publish
@@ -107,12 +107,12 @@ jobs:
           vendor/bin/phpunit
 
   compat-mariadb:
-    name: Compatibilité MariaDB 11.4 (--no-dev)
+    name: Compatibilité MariaDB 10.11 (--no-dev)
     runs-on: ubuntu-latest
 
     services:
       mariadb:
-        image: mariadb:11.4
+        image: mariadb:10.11
         env:
           MARIADB_ROOT_PASSWORD: ci_root_password
           MARIADB_DATABASE: portfolio_ci
@@ -129,17 +129,17 @@ jobs:
     env:
       APP_ENV: prod
       APP_SECRET: ci-mariadb-ephemeral-secret
-      DATABASE_URL: mysql://portfolio_ci:ci_user_password@127.0.0.1:3306/portfolio_ci?serverVersion=11.4.0-MariaDB&charset=utf8mb4
+      DATABASE_URL: mysql://portfolio_ci:ci_user_password@127.0.0.1:3306/portfolio_ci?serverVersion=10.11.19-MariaDB&charset=utf8mb4
       MAILER_DSN: null://null
 
     steps:
       - name: Récupération du code
         uses: actions/checkout@v7
 
-      - name: Installation de PHP 8.3
+      - name: Installation de PHP 8.4
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.4'
           extensions: pdo_mysql, intl, fileinfo, mbstring, ctype, iconv, dom, xml, zip
           coverage: none
 
@@ -147,13 +147,13 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.composer/cache/files
-          key: composer-${{ runner.os }}-php8.3-${{ hashFiles('**/composer.lock') }}
-          restore-keys: composer-${{ runner.os }}-php8.3-
+          key: composer-${{ runner.os }}-php8.4-${{ hashFiles('**/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-php8.4-
 
       - name: Installation des dépendances de production (--no-dev)
         run: composer install --no-dev --prefer-dist --no-progress --no-interaction
 
-      - name: Migrations Doctrine sur MariaDB 11.4
+      - name: Migrations Doctrine sur MariaDB 10.11
         run: php bin/console doctrine:migrations:migrate --no-interaction --env=prod
 
       - name: Seeding idempotent sur MariaDB (×2)
