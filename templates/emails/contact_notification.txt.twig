@@ -1,13 +1,18 @@
-Nouveau message reçu depuis le portfolio de Clara Chopard
+LA RÉSERVATION · PORTFOLIO CLARA CHOPARD
+Nouvelle prise de contact
+Reçu le {{ receivedAt|date('d/m/Y à H:i', 'Europe/Paris') }}
 ========================================================
 
-Nom et prénom : {{ contact.fullName }}
-E-mail       : {{ contact.email }}
-{% if contact.company %}Entreprise   : {{ contact.company }}
-{% endif %}Objet        : {{ contact.subject }}
+Nom et prénom             : {{ contact.fullName }}
+Adresse e-mail            : {{ contact.email }}
+{% if contact.company %}Entreprise / organisation : {{ contact.company }}
+{% endif %}Objet du message          : {{ contact.subject }}
 
-Message :
+MESSAGE
+-------
 {{ contact.message }}
 
 --
-Consentement RGPD validé par l'expéditeur.
+Consentement RGPD validé par l’expéditeur pour le traitement exclusif de cette demande.
+Gérer dans le back-office : {{ adminUrl }}
+Portfolio Clara Chopard   : {{ portfolioUrl }}

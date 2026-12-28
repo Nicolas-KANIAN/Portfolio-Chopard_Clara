@@ -21,6 +21,7 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class ContactController extends AbstractController
 {
@@ -101,14 +102,22 @@ final class ContactController extends AbstractController
                     'message' => trim((string) $contact->message),
                 ];
 
+                $emailSubject = 'Prise de Contact - ' . $safeSubject;
+
                 $email = (new TemplatedEmail())
                     ->from(new Address($senderEmail, 'Portfolio Clara Chopard'))
                     ->to($recipientEmail)
                     ->replyTo(new Address($safeEmail, $safeName))
-                    ->subject('[Portfolio] ' . $safeSubject)
+                    ->subject($emailSubject)
                     ->htmlTemplate('emails/contact_notification.html.twig')
                     ->textTemplate('emails/contact_notification.txt.twig')
-                    ->context(['contact' => $sanitizedContact]);
+                    ->context([
+                        'contact' => $sanitizedContact,
+                        'emailSubject' => $emailSubject,
+                        'receivedAt' => $stored->getCreatedAt(),
+                        'adminUrl' => $this->generateUrl('app_admin_messages', [], UrlGeneratorInterface::ABSOLUTE_URL),
+                        'portfolioUrl' => $this->generateUrl('app_home', [], UrlGeneratorInterface::ABSOLUTE_URL),
+                    ]);
 
                 try {
                     $mailer->send($email);

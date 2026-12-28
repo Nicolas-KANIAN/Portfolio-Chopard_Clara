@@ -119,7 +119,7 @@
                         <p>Les champs marqués d’un astérisque (*) sont obligatoires.</p>
                     </div>
 
-                    {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+                    {{ form_start(form, {attr: {novalidate: 'novalidate', 'data-contact-form': ''}}) }}
                         {% if form.vars.errors|length > 0 %}
                             <div class="flash flash--error flash--spaced" role="alert">
                                 {% for error in form.vars.errors %}
@@ -151,7 +151,7 @@
                                 {% endfor %}
                             </div>
 
-                            <div class="form-field">
+                            <div class="form-field form-field--full">
                                 {{ form_label(form.company, null, {label_attr: {class: 'form-label'}}) }}
                                 {{ form_widget(form.company, {attr: {class: 'form-control'}}) }}
                                 {% for error in form.company.vars.errors %}
@@ -159,7 +159,7 @@
                                 {% endfor %}
                             </div>
 
-                            <div class="form-field">
+                            <div class="form-field form-field--full">
                                 {{ form_label(form.subject, null, {label_attr: {class: 'form-label'}}) }}
                                 {{ form_widget(form.subject, {attr: {class: 'form-control'}}) }}
                                 {% for error in form.subject.vars.errors %}
@@ -176,14 +176,34 @@
                             </div>
 
                             <div class="form-field form-field--full">
-                                <div class="rgpd-box">
+                                {% set rgpdHasError = form.rgpdConsent.vars.errors|length > 0 %}
+                                {% set rgpdErrorId = 'rgpd-consent-error' %}
+                                {% set rgpdDefaultError = 'Veuillez cocher cette case pour accepter l’utilisation de vos informations afin d’envoyer votre message.' %}
+                                <div class="rgpd-box{{ rgpdHasError ? ' is-error' : '' }}" data-rgpd-box>
                                     <label class="rgpd-check" for="{{ form.rgpdConsent.vars.id }}">
-                                        {{ form_widget(form.rgpdConsent) }}
-                                        <span>{{ form.rgpdConsent.vars.label }}</span>
+                                        {{ form_widget(form.rgpdConsent, {
+                                            attr: rgpdHasError
+                                                ? {'data-rgpd-checkbox': '', 'aria-invalid': 'true', 'aria-describedby': rgpdErrorId}
+                                                : {'data-rgpd-checkbox': '', 'aria-invalid': 'false'}
+                                        }) }}
+                                        <span class="rgpd-check__text">{{ form.rgpdConsent.vars.label }} <span class="rgpd-required" aria-hidden="true">*</span> <span class="rgpd-required-tag">(obligatoire)</span></span>
                                     </label>
-                                    {% for error in form.rgpdConsent.vars.errors %}
-                                        <span class="form-error form-error--block">{{ error.message }}</span>
-                                    {% endfor %}
+                                    <div
+                                        id="{{ rgpdErrorId }}"
+                                        class="rgpd-error"
+                                        role="alert"
+                                        aria-live="assertive"
+                                        data-rgpd-error
+                                        data-default-message="{{ rgpdDefaultError }}"
+                                        {% if not rgpdHasError %}hidden{% endif %}
+                                    >
+                                        <svg class="rgpd-error__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                            <circle cx="10" cy="10" r="8.25" stroke="currentColor" stroke-width="1.6"/>
+                                            <path d="M10 6v4.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                                            <circle cx="10" cy="13.8" r="1" fill="currentColor"/>
+                                        </svg>
+                                        <span data-rgpd-error-text>{{ rgpdHasError ? (form.rgpdConsent.vars.errors|first).message : rgpdDefaultError }}</span>
+                                    </div>
                                     <p class="rgpd-notice">
                                         <strong>Information RGPD :</strong> les données recueillies via ce formulaire sont traitées uniquement par {{ portfolio_name }} pour répondre à votre prise de contact. Elles ne sont ni cédées ni vendues à des tiers et sont conservées pendant la durée strictement nécessaire au suivi de l’échange (maximum 12 mois). Conformément au RGPD, vous disposez d’un droit d’accès, de rectification et de suppression via ce formulaire ou en affichant l’e-mail ci-contre. En savoir plus sur les <a href="{{ path('app_legal') }}">Mentions légales</a>.
                                     </p>

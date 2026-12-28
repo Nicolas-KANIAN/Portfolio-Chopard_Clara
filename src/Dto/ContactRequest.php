@@ -28,6 +28,6 @@ final class ContactRequest
     #[Assert\Length(min: 10, max: 3000, minMessage: 'Votre message doit comporter au moins {{ limit }} caractères.')]
     public ?string $message = null;
 
-    #[Assert\IsTrue(message: 'Vous devez accepter le traitement de vos données pour envoyer ce message.')]
+    #[Assert\IsTrue(message: 'Veuillez cocher cette case pour accepter l’utilisation de vos informations afin d’envoyer votre message.')]
     public bool $rgpdConsent = false;
 }
