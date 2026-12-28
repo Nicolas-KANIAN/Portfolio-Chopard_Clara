@@ -7,6 +7,7 @@ namespace App\Twig;
 use App\Service\ContactObfuscator;
 use App\Service\SiteContentProvider;
 use Twig\Extension\AbstractExtension;
+use Twig\TwigFilter;
 use Twig\TwigFunction;
 
 final class SecurityExtension extends AbstractExtension
@@ -25,5 +26,30 @@ final class SecurityExtension extends AbstractExtension
             new TwigFunction('site_alternance_status', [$this->contentProvider, 'getAlternanceStatus']),
             new TwigFunction('site_appearance', [$this->contentProvider, 'getAppearance']),
         ];
+    }
+
+    public function getFilters(): array
+    {
+        return [
+            new TwigFilter('meta_truncate', [$this, 'truncateMetaDescription']),
+        ];
+    }
+
+    public function truncateMetaDescription(?string $text, int $maxLength = 155): string
+    {
+        $normalized = trim((string) preg_replace('/\s+/u', ' ', (string) $text));
+        if ($normalized === '' || mb_strlen($normalized) <= $maxLength) {
+            return $normalized;
+        }
+
+        $slice = mb_substr($normalized, 0, max(1, $maxLength - 1));
+        $lastSpace = mb_strrpos($slice, ' ');
+        if ($lastSpace !== false && $lastSpace >= (int) ($maxLength * 0.6)) {
+            $slice = mb_substr($slice, 0, $lastSpace);
+        }
+
+        $slice = rtrim($slice, " ,;:.-\u{2013}");
+
+        return $slice . '…';
     }
 }

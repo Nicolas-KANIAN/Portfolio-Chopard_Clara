@@ -33,7 +33,7 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
             "default-src 'self'",
             "script-src 'self'",
             "style-src 'self' 'unsafe-inline'",
-            "font-src 'self'",
+            "font-src 'self' data:",
             "img-src 'self' data:",
             "media-src 'self'",
             "connect-src 'self'",
@@ -53,7 +53,7 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
         $headers->remove('X-Powered-By');
 
         $path = $request->getPathInfo();
-        if ($path === '/admin' || str_starts_with($path, '/admin/')) {
+        if ($path === '/admin' || str_starts_with($path, '/admin/') || $response->getStatusCode() >= 400) {
             $headers->set('X-Robots-Tag', 'noindex, nofollow');
         }
 

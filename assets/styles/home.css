@@ -21,7 +21,7 @@
     font-weight: 600;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: var(--color-terra);
+    color: var(--color-terra-text);
 }
 
 .hero__eyebrow::before,

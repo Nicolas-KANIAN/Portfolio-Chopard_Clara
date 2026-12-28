@@ -2,7 +2,7 @@
 
 {% set seo = site_appearance().seo.journey|default({}) %}
 {% block title %}{{ seo.title|default('') != '' ? seo.title : 'Le parcours | ' ~ portfolio_name }}{% endblock %}
-{% block meta_description %}{{ seo.description|default('') != '' ? seo.description : 'Parcours de Clara Chopard avec le stage à venir à la Chocolaterie Jacques Bockel (Monswiller), le stage à la SPA de Strasbourg, Super U Truchtersheim, l’Hôtel ClapClap, Auchan et le BUT Info-Com à Besançon. Alternance recherchée dès septembre 2027.' }}{% endblock %}
+{% block meta_description %}{{ seo.description|default('') != '' ? seo.description : 'Parcours de Clara Chopard : stages SPA et Jacques Bockel, Team JPO, Super U, ClapClap, Auchan, bénévolat et BUT Info-Com. Alternance dès sept. 2027.' }}{% endblock %}
 
 {% block body %}
     <section class="page-hero">
