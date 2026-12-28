@@ -447,6 +447,7 @@ final class PortfolioSmokeTest extends WebTestCase
         foreach ([
             'assets/images/parcours/spa-strasbourg.jpg',
             'assets/images/parcours/jacques-bockel-monswiller.jpg',
+            'assets/images/parcours/team-jpo.jpg',
             'assets/images/parcours/hotel-clapclap.jpg',
             'assets/images/parcours/super-u-poissonnerie.jpg',
             'assets/images/parcours/auchan-marlenheim.jpg',

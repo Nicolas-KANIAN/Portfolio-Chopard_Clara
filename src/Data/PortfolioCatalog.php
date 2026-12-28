@@ -150,6 +150,8 @@ final class PortfolioCatalog
                     'role' => 'Graphiste',
                     'org' => 'Team JPO',
                     'period' => 'Septembre 2026 – Septembre 2027',
+                    'image' => 'images/parcours/team-jpo.jpg',
+                    'imageAlt' => 'Bureau de création graphique avec nuancier crème, bordeaux et doré, esquisses d’affiches et supports de salon étudiant pour la Team JPO',
                     'bullets' => [
                         'Diaporamas de présentation pour les lycées.',
                         'Création de la charte graphique.',
