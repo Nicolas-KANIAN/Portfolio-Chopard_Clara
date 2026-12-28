@@ -20,6 +20,7 @@
     --color-olive-muted: #66594A;
 
     --color-terra: #A65B54;
+    --color-terra-text: #8C413B;
     --color-terra-soft: rgba(166, 91, 84, 0.14);
 
     --color-gold: #C9A96E;
@@ -78,6 +79,7 @@ body.theme-terracotta {
     --color-wine-soft: rgba(155, 67, 47, 0.09);
     --color-olive: #3A3028;
     --color-terra: #C06E53;
+    --color-terra-text: #8F3F2B;
     --color-gold: #C7A36B;
 }
 
@@ -91,6 +93,7 @@ body.theme-sauge {
     --color-wine-soft: rgba(59, 91, 74, 0.09);
     --color-olive: #2D332D;
     --color-terra: #7D8E79;
+    --color-terra-text: #4A5D47;
     --color-gold: #B99D6B;
 }
 

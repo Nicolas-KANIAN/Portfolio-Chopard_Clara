@@ -2,7 +2,7 @@
 
 {% set seo = site_appearance().seo.home|default({}) %}
 {% block title %}{{ seo.title|default('') != '' ? seo.title : 'L’amuse-bouche | ' ~ portfolio_name }}{% endblock %}
-{% block meta_description %}{{ seo.description|default('') != '' ? seo.description : 'Faire du design le premier ingrédient de la dégustation. Découvrez les projets print, web et vidéo de Clara Chopard, étudiante en BUT Information-Communication à Besançon.' }}{% endblock %}
+{% block meta_description %}{{ seo.description|default('') != '' ? seo.description : 'Portfolio de Clara Chopard, étudiante en BUT Info-Com à Besançon : direction artistique, édition, webdesign, montage vidéo et communication culinaire.' }}{% endblock %}
 
 {% block structured_data %}
     <script type="application/ld+json">

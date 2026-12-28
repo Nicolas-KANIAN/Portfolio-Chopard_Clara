@@ -15,7 +15,7 @@
     font-weight: 600;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: var(--color-terra);
+    color: var(--color-terra-text);
 }
 
 .page-hero__title {
@@ -54,7 +54,7 @@
     font-weight: 600;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: var(--color-terra);
+    color: var(--color-terra-text);
 }
 
 .section-heading__title {
@@ -616,25 +616,6 @@
     background-color: rgba(255, 255, 255, 0.14);
     color: var(--color-white);
 }
-
-.error-card {
-    background-color: var(--color-white);
-    border-radius: var(--radius-lg);
-    padding: clamp(2.5rem, 5vw, 4rem);
-    text-align: center;
-    box-shadow: var(--shadow-soft);
-    border: 1px solid var(--color-gold-light);
-    border-top: 4px solid var(--color-wine);
-}
-
-.error-card__actions {
-    margin-top: 1.75rem;
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 1rem;
-}
-
 
 /* Accessibilité : lecteur d'écran uniquement */
 .sr-only {

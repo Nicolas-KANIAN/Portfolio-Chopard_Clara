@@ -64,6 +64,8 @@ final class PortfolioSmokeTest extends WebTestCase
             self::assertNotEmpty($response->headers->get('Permissions-Policy'), "Permissions-Policy manquante sur {$uri}.");
 
             self::assertSame(1, $crawler->filter('link[rel="canonical"]')->count(), "Balise canonical manquante sur {$uri}.");
+            $metaDesc = trim((string) $crawler->filter('meta[name="description"]')->attr('content'));
+            self::assertLessThanOrEqual(160, mb_strlen($metaDesc), "meta description > 160 car. sur {$uri} (" . mb_strlen($metaDesc) . ').');
             self::assertSame(1, $crawler->filter('link[rel="icon"][href="/favicon.svg"]')->count(), "favicon.svg manquant sur {$uri}.");
             self::assertSame(1, $crawler->filter('link[rel="apple-touch-icon"][href="/apple-touch-icon.png"]')->count(), "apple-touch-icon.png manquant sur {$uri}.");
             self::assertSame(1, $crawler->filter('script[type="module"][src^="/assets/app-"]')->count(), "app.js module manquant sur {$uri}.");
@@ -807,9 +809,12 @@ final class PortfolioSmokeTest extends WebTestCase
         $client = static::createClient(['debug' => false]);
         $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
 
-        // Réponse HTTP 404 personnalisée réelle (sans fuite technique)
+        // Réponse HTTP 404 personnalisée réelle (sans fuite technique, sans canonical, avec X-Robots-Tag)
         $crawler404 = $client->request('GET', '/page-qui-nexiste-pas-du-tout');
         self::assertResponseStatusCodeSame(404);
+        self::assertSame('noindex, nofollow', $client->getResponse()->headers->get('X-Robots-Tag'));
+        self::assertSame(0, $crawler404->filter('link[rel="canonical"]')->count());
+        self::assertSame(0, $crawler404->filter('meta[property="og:url"]')->count());
         $html404 = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('Ce plat ne figure plus au menu', $html404);
         self::assertSame(1, $crawler404->filter('meta[name="robots"][content="noindex, nofollow"]')->count());

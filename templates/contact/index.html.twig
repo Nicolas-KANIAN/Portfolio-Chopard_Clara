@@ -2,7 +2,7 @@
 
 {% set seo = site_appearance().seo.contact|default({}) %}
 {% block title %}{{ seo.title|default('') != '' ? seo.title : 'La réservation | ' ~ portfolio_name }}{% endblock %}
-{% block meta_description %}{{ seo.description|default('') != '' ? seo.description : 'Contactez Clara Chopard pour échanger autour d’une alternance à compter de septembre 2027, d’un projet ou d’une collaboration. CV PDF téléchargeable sur la page.' }}{% endblock %}
+{% block meta_description %}{{ seo.description|default('') != '' ? seo.description : 'Contactez Clara Chopard pour une alternance dès septembre 2027, un projet ou une collaboration. Formulaire sécurisé et CV PDF téléchargeable.' }}{% endblock %}
 
 {% block body %}
     <section class="page-hero">
