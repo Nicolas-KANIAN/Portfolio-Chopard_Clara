@@ -65,17 +65,19 @@ jobs:
           php bin/console asset-map:compile --env=prod --no-debug
           test -f public/assets/manifest.json
           php -r '
+            $expected = count(glob("assets/modules/*.js"));
+            if ($expected < 1) { fwrite(STDERR, "Aucun module trouvé dans assets/modules/\n"); exit(1); }
             $files = glob("public/assets/app-*.js");
             if (!$files) { fwrite(STDERR, "app-*.js introuvable\n"); exit(1); }
             $js = file_get_contents($files[0]);
             if (str_contains($js, "data:application/javascript")) { fwrite(STDERR, "data:application/javascript détecté\n"); exit(1); }
             preg_match_all("/from\s+[\x27\"](\.\/modules\/[a-z0-9_-]+\.js)[\x27\"]/i", $js, $m);
-            if (count($m[1]) !== 7) { fwrite(STDERR, "Attendu 7 imports ./modules/*.js, trouvé " . count($m[1]) . "\n"); exit(1); }
+            if (count($m[1]) !== $expected) { fwrite(STDERR, "Attendu $expected imports ./modules/*.js, trouvé " . count($m[1]) . "\n"); exit(1); }
             foreach ($m[1] as $rel) {
               $target = "public/assets/" . ltrim($rel, "./");
               if (!is_file($target)) { fwrite(STDERR, "Module manquant : $target\n"); exit(1); }
             }
-            echo "Assets prod OK : manifest.json et 7 modules ES hashés vérifiés.\n";
+            echo "Assets prod OK : manifest.json et $expected modules ES hashés vérifiés.\n";
           '
 
       - name: Préparation de la clé SSH
@@ -116,11 +118,19 @@ jobs:
             --exclude='phpunit.dist.xml' \
             --exclude='.phpunit.cache/' \
             ./ "${INFOMANIAK_USER}@${INFOMANIAK_HOST}:${INFOMANIAK_PATH}/"
-          # Dépose le CV PDF uniquement lors du premier déploiement (sans écraser les mises à jour faites depuis /admin/cv)
+          # Remplacement one-shot idempotent du CV PDF (décembre 2026) tout en préservant --ignore-existing pour les futurs uploads /admin/cv
+          CV_SYNC_MARKER="var/.cv-sync-20261228"
+          ssh -i ~/.ssh/id_deploy -p "$PORT" -o StrictHostKeyChecking=yes \
+            "${INFOMANIAK_USER}@${INFOMANIAK_HOST}" \
+            "cd '$INFOMANIAK_PATH' && mkdir -p var public/documents && if [ ! -f '$CV_SYNC_MARKER' ]; then rm -f public/documents/CV-Clara-Chopard.pdf; fi"
+          # Dépose le CV PDF uniquement s'il n'existe pas sur le serveur (premier déploiement ou purge one-shot ci-dessus)
           rsync -az --ignore-existing --relative \
             -e "ssh -i ~/.ssh/id_deploy -p $PORT -o StrictHostKeyChecking=yes" \
             ./public/documents/CV-Clara-Chopard.pdf \
             "${INFOMANIAK_USER}@${INFOMANIAK_HOST}:${INFOMANIAK_PATH}/"
+          ssh -i ~/.ssh/id_deploy -p "$PORT" -o StrictHostKeyChecking=yes \
+            "${INFOMANIAK_USER}@${INFOMANIAK_HOST}" \
+            "cd '$INFOMANIAK_PATH' && if [ -s public/documents/CV-Clara-Chopard.pdf ] && [ ! -f '$CV_SYNC_MARKER' ]; then touch '$CV_SYNC_MARKER'; fi"
 
       - name: Migrations, seeding et cache en production
         env:

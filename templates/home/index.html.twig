@@ -5,19 +5,45 @@
 {% block meta_description %}{{ seo.description|default('') != '' ? seo.description : 'Portfolio de Clara Chopard, étudiante en BUT Info-Com à Besançon : direction artistique, édition, webdesign, montage vidéo et communication culinaire.' }}{% endblock %}
 
 {% block structured_data %}
+    {% set homeUrl = absolute_url(path('app_home')) %}
     <script type="application/ld+json">
         {{ {
             '@context': 'https://schema.org',
-            '@type': 'Person',
-            'name': portfolio_name,
-            'url': absolute_url(path('app_home')),
-            'jobTitle': 'Direction artistique et communication culinaire',
-            'description': 'Étudiante en BUT Information-Communication parcours Publicité à l’IUT de Besançon-Vesoul.',
-            'sameAs': [site_contact_info().linkedinUrl],
-            'alumniOf': {
-                '@type': 'CollegeOrUniversity',
-                'name': 'IUT de Besançon-Vesoul'
-            }
+            '@graph': [
+                {
+                    '@type': 'WebSite',
+                    '@id': homeUrl ~ '#website',
+                    'name': 'Portfolio Clara Chopard',
+                    'alternateName': ['Chopard Clara', 'Portfolio Chopard Clara'],
+                    'url': homeUrl,
+                    'inLanguage': 'fr-FR',
+                    'author': {
+                        '@id': homeUrl ~ '#person'
+                    },
+                    'about': {
+                        '@id': homeUrl ~ '#person'
+                    }
+                },
+                {
+                    '@type': 'Person',
+                    '@id': homeUrl ~ '#person',
+                    'name': portfolio_name,
+                    'alternateName': 'Chopard Clara',
+                    'url': homeUrl,
+                    'jobTitle': 'Étudiante en communication (BUT Info-Com parcours Publicité), recherche d’alternance',
+                    'description': 'Étudiante en BUT Information-Communication parcours Publicité à l’IUT de Besançon-Vesoul, en recherche d’une alternance pour septembre 2027.',
+                    'sameAs': [site_contact_info().linkedinUrl],
+                    'address': {
+                        '@type': 'PostalAddress',
+                        'addressLocality': 'Besançon / Strasbourg',
+                        'addressCountry': 'FR'
+                    },
+                    'alumniOf': {
+                        '@type': 'CollegeOrUniversity',
+                        'name': 'IUT de Besançon-Vesoul'
+                    }
+                }
+            ]
         }|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }}
     </script>
 {% endblock %}

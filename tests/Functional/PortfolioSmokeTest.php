@@ -479,15 +479,41 @@ final class PortfolioSmokeTest extends WebTestCase
     {
         $client = static::createClient();
 
-        $home = $client->request('GET', '/');
+        $home = $client->request('GET', '/', [], [], [
+            'HTTPS' => 'on',
+            'HTTP_HOST' => 'portfolio.chopard-clara.fr',
+        ]);
         self::assertSame(1, $home->filter('meta[property="og:title"]')->count());
         self::assertSame(1, $home->filter('meta[property="og:image"]')->count());
         self::assertSame(1, $home->filter('meta[name="twitter:card"]')->count());
 
         $homeJsonLd = $home->filter('script[type="application/ld+json"]');
         self::assertSame(1, $homeJsonLd->count());
-        $personData = json_decode($homeJsonLd->text(), true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame('Person', $personData['@type']);
+        $graphData = json_decode($homeJsonLd->text(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame('https://schema.org', $graphData['@context']);
+        self::assertArrayHasKey('@graph', $graphData);
+
+        $schemasByType = [];
+        foreach ($graphData['@graph'] as $node) {
+            $schemasByType[$node['@type']] = $node;
+        }
+        self::assertArrayHasKey('WebSite', $schemasByType);
+        self::assertArrayHasKey('Person', $schemasByType);
+
+        $websiteData = $schemasByType['WebSite'];
+        self::assertSame('Portfolio Clara Chopard', $websiteData['name']);
+        self::assertSame(['Chopard Clara', 'Portfolio Chopard Clara'], $websiteData['alternateName']);
+        self::assertSame('https://portfolio.chopard-clara.fr/', $websiteData['url']);
+        self::assertSame('fr-FR', $websiteData['inLanguage']);
+
+        $personData = $schemasByType['Person'];
+        self::assertSame('Clara Chopard', $personData['name']);
+        self::assertSame('Chopard Clara', $personData['alternateName']);
+        self::assertSame('https://portfolio.chopard-clara.fr/', $personData['url']);
+        self::assertContains('https://www.linkedin.com/in/clara-chopard/', $personData['sameAs']);
+        self::assertNotEmpty($personData['jobTitle']);
+        self::assertSame('Besançon / Strasbourg', $personData['address']['addressLocality']);
+        self::assertSame('FR', $personData['address']['addressCountry']);
         self::assertArrayNotHasKey('email', $personData);
         self::assertArrayNotHasKey('telephone', $personData);
 
@@ -497,12 +523,25 @@ final class PortfolioSmokeTest extends WebTestCase
         $workData = json_decode($bookJsonLd->text(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame('CreativeWork', $workData['@type']);
 
-        $client->request('GET', '/sitemap.xml');
+        $client->request('GET', '/sitemap.xml', [], [], [
+            'HTTPS' => 'on',
+            'HTTP_HOST' => 'portfolio.chopard-clara.fr',
+        ]);
         $response = $client->getResponse();
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('application/xml', (string) $response->headers->get('Content-Type'));
         $xml = (string) $response->getContent();
         self::assertStringContainsString('<lastmod>', $xml);
+
+        $parsedSitemap = simplexml_load_string($xml);
+        self::assertNotFalse($parsedSitemap, 'sitemap.xml doit être un XML valide.');
+        self::assertCount(12, $parsedSitemap->url);
+        foreach ($parsedSitemap->url as $urlEntry) {
+            $loc = (string) $urlEntry->loc;
+            self::assertStringStartsWith('https://portfolio.chopard-clara.fr/', $loc);
+            self::assertStringNotContainsString('/admin', $loc);
+        }
+
         foreach (['/en-cuisine', '/a-la-carte', '/le-parcours', '/la-reservation', '/mentions-legales', 'couverture-comme-la-nonna', 'pub-caudalie', 'magazine-vogue-france', 'ecosysteme-digital-granola', 'bande-annonce-babysitting', 'communication-digitale-spa'] as $needle) {
             self::assertStringContainsString($needle, $xml, "Entrée manquante dans sitemap.xml : {$needle}");
         }
@@ -770,8 +809,13 @@ final class PortfolioSmokeTest extends WebTestCase
         self::assertNotEmpty($compiledAppJs);
         $jsContent = (string) file_get_contents($compiledAppJs[0]);
         self::assertStringNotContainsString('data:application/javascript', $jsContent);
+        $sourceModules = glob($projectDir . '/assets/modules/*.js');
+        self::assertIsArray($sourceModules);
+        $expectedModuleCount = count($sourceModules);
+        self::assertGreaterThanOrEqual(8, $expectedModuleCount, 'Au moins 8 modules ES doivent exister dans assets/modules/.');
+
         preg_match_all('/from\s+[\'"](\.\/modules\/[a-z0-9_-]+\.js)[\'"]/i', $jsContent, $matches);
-        self::assertCount(8, $matches[1], 'Les 8 imports ./modules/*.js doivent être présents dans app-*.js.');
+        self::assertCount($expectedModuleCount, $matches[1], "Les {$expectedModuleCount} imports ./modules/*.js doivent être présents dans app-*.js.");
         foreach ($matches[1] as $relPath) {
             self::assertFileExists(
                 $projectDir . '/public/assets/' . ltrim($relPath, './'),
@@ -781,7 +825,7 @@ final class PortfolioSmokeTest extends WebTestCase
 
         $compiledModules = glob($projectDir . '/public/assets/modules/*.js');
         self::assertIsArray($compiledModules);
-        self::assertCount(8, $compiledModules);
+        self::assertCount($expectedModuleCount, $compiledModules);
 
         $carte = $client->request('GET', '/a-la-carte');
         self::assertSame(1, $carte->filter('[data-filter-status][aria-live="polite"]')->count());
