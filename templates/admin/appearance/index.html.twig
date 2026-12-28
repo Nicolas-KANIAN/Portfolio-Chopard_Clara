@@ -3,124 +3,200 @@
 {% block title %}Apparence et SEO | Administration{% endblock %}
 {% block page_title %}Apparence, sections et SEO{% endblock %}
 
+{% block topbar_actions %}
+    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-expanded="false" data-preview-drawer-open>Aperçu en direct</button>
+{% endblock %}
+
 {% block body %}
-    <form method="post" action="{{ path('app_admin_appearance') }}" data-dirty-form>
-        <input type="hidden" name="_csrf_token" value="{{ csrf_token('appearance_save') }}">
+    <div class="studio-split">
+        <div class="studio-editor">
+            <form method="post" action="{{ path('app_admin_appearance') }}" data-dirty-form data-appearance-form>
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('appearance_save') }}">
 
-        <div class="admin-sticky-save" data-sticky-save>
-            <span class="admin-sticky-save__state" data-dirty-indicator>Tout est enregistré</span>
-            <div class="admin-row__actions">
-                <a href="{{ path('app_home') }}" class="admin-btn admin-btn--sm" target="_blank" rel="noopener noreferrer">Voir le site ↗</a>
-                <button type="submit" class="admin-btn admin-btn--primary admin-btn--sm">Enregistrer</button>
-            </div>
-        </div>
+                <div class="admin-sticky-save" data-sticky-save>
+                    <span class="admin-sticky-save__state" data-dirty-indicator>Tout est enregistré</span>
+                    <div class="admin-row__actions">
+                        <span class="admin-kbd">Ctrl+S</span>
+                        <button type="submit" class="btn-primary admin-btn--sm">Enregistrer</button>
+                    </div>
+                </div>
 
-        <section class="admin-card">
-            <div class="admin-card__head">
-                <h2>Palette du portfolio</h2>
-                <span class="admin-help">Thèmes harmonieux pré-validés (aucun style inline, CSP intacte).</span>
-            </div>
+                <section class="admin-card">
+                    <div class="admin-card__head">
+                        <h2>Palette du portfolio</h2>
+                        <span class="admin-help">Aperçu instantané à droite avant enregistrement.</span>
+                    </div>
 
-            {% set themes = [
-                { key: 'bordeaux', label: 'Maison Bordeaux et Crème', desc: 'Charte signature d’origine', colors: ['#E6DAD0', '#7A1C1C', '#362E25', '#C9A96E'] },
-                { key: 'terracotta', label: 'Terracotta et Lin', desc: 'Chaleureux et lumineux', colors: ['#EADFD3', '#9B432F', '#3A3028', '#C7A36B'] },
-                { key: 'sauge', label: 'Sauge et Ivoire', desc: 'Doux, végétal et contemporain', colors: ['#E3E7DF', '#3B5B4A', '#2D332D', '#B99D6B'] }
-            ] %}
-            <div class="preset-grid">
-                {% for theme in themes %}
-                    <label class="preset-card{% if appearance.theme == theme.key %} is-selected{% endif %}">
-                        <input type="radio" name="theme" value="{{ theme.key }}"{% if appearance.theme == theme.key %} checked{% endif %}>
-                        <div class="preset-card__swatches" aria-hidden="true">
-                            {% for c in theme.colors %}
-                                <span class="swatch-dot swatch-dot--{{ theme.key }}-{{ loop.index }}"></span>
+                    {% set themes = [
+                        { key: 'bordeaux', label: 'Maison Bordeaux et Crème', desc: 'Charte signature d’origine', colors: ['#E6DAD0', '#7A1C1C', '#362E25', '#C9A96E'] },
+                        { key: 'terracotta', label: 'Terracotta et Lin', desc: 'Chaleureux et lumineux', colors: ['#EADFD3', '#9B432F', '#3A3028', '#C7A36B'] },
+                        { key: 'sauge', label: 'Sauge et Ivoire', desc: 'Doux, végétal et contemporain', colors: ['#E3E7DF', '#3B5B4A', '#2D332D', '#B99D6B'] }
+                    ] %}
+                    <div class="preset-grid">
+                        {% for theme in themes %}
+                            <label class="preset-card{% if appearance.theme == theme.key %} is-selected{% endif %}">
+                                <input type="radio" name="theme" value="{{ theme.key }}" class="sr-only-input"{% if appearance.theme == theme.key %} checked{% endif %}>
+                                <span class="card-check-badge" aria-hidden="true">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                </span>
+                                <div class="preset-card__swatches" aria-hidden="true">
+                                    {% for c in theme.colors %}
+                                        <span class="swatch-dot swatch-dot--{{ theme.key }}-{{ loop.index }}"></span>
+                                    {% endfor %}
+                                </div>
+                                <strong>{{ theme.label }}</strong>
+                                <span class="admin-help">{{ theme.desc }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+
+                    <div class="admin-field admin-field--spaced">
+                        <label for="accent">Couleur d’accent optionnelle</label>
+                        <select id="accent" name="accent">
+                            {% for key, label in {
+                                default: 'Par défaut (liée au thème choisi)',
+                                wine: 'Bordeaux profond',
+                                terracotta: 'Terracotta cuit',
+                                sage: 'Vert sauge',
+                                navy: 'Bleu marine éditorial',
+                                espresso: 'Brun café'
+                            } %}
+                                <option value="{{ key }}"{% if appearance.accent == key %} selected{% endif %}>{{ label }}</option>
                             {% endfor %}
+                        </select>
+                    </div>
+                </section>
+
+                <section class="admin-card">
+                    <div class="admin-card__head">
+                        <h2>Présentation et visibilité des sections (Accueil)</h2>
+                    </div>
+
+                    <div class="admin-form-grid">
+                        <div class="admin-field admin-field--full">
+                            <label for="homeProjectsStyle">Style de la section « À la carte » sur l’accueil</label>
+                            <select id="homeProjectsStyle" name="homeProjectsStyle">
+                                <option value="scrollytelling"{% if appearance.homeProjectsStyle == 'scrollytelling' %} selected{% endif %}>Scrollytelling animé au scroll (signature)</option>
+                                <option value="grid"{% if appearance.homeProjectsStyle == 'grid' %} selected{% endif %}>Grille éditoriale classique (3 colonnes)</option>
+                            </select>
                         </div>
-                        <strong>{{ theme.label }}</strong>
-                        <span class="admin-help">{{ theme.desc }}</span>
-                    </label>
-                {% endfor %}
-            </div>
 
-            <div class="admin-field admin-field--spaced">
-                <label for="accent">Couleur d’accent optionnelle</label>
-                <select id="accent" name="accent">
-                    {% for key, label in {
-                        default: 'Par défaut (liée au thème choisi)',
-                        wine: 'Bordeaux profond',
-                        terracotta: 'Terracotta cuit',
-                        sage: 'Vert sauge',
-                        navy: 'Bleu marine éditorial',
-                        espresso: 'Brun café'
-                    } %}
-                        <option value="{{ key }}"{% if appearance.accent == key %} selected{% endif %}>{{ label }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-        </section>
+                        <div class="admin-field">
+                            <label class="toggle-switch">
+                                <input type="checkbox" class="toggle-switch__input" name="showSkillsSection" value="1"{% if appearance.showSkillsSection %} checked{% endif %}>
+                                <span class="toggle-switch__track" aria-hidden="true"><span class="toggle-switch__thumb"></span></span>
+                                <span>Afficher « Les savoir-faire »</span>
+                            </label>
+                        </div>
 
-        <section class="admin-card">
-            <div class="admin-card__head">
-                <h2>Présentation et visibilité des sections (Accueil)</h2>
-            </div>
-
-            <div class="admin-form-grid">
-                <div class="admin-field admin-field--full">
-                    <label for="homeProjectsStyle">Style de la section « À la carte » sur l’accueil</label>
-                    <select id="homeProjectsStyle" name="homeProjectsStyle">
-                        <option value="scrollytelling"{% if appearance.homeProjectsStyle == 'scrollytelling' %} selected{% endif %}>Scrollytelling animé au scroll (signature)</option>
-                        <option value="grid"{% if appearance.homeProjectsStyle == 'grid' %} selected{% endif %}>Grille éditoriale classique (3 colonnes)</option>
-                    </select>
-                </div>
-
-                <div class="admin-field">
-                    <label class="admin-checkbox">
-                        <input type="checkbox" name="showSkillsSection" value="1"{% if appearance.showSkillsSection %} checked{% endif %}>
-                        <span>Afficher la section « Les savoir-faire »</span>
-                    </label>
-                </div>
-
-                <div class="admin-field">
-                    <label class="admin-checkbox">
-                        <input type="checkbox" name="showNextStepsSection" value="1"{% if appearance.showNextStepsSection %} checked{% endif %}>
-                        <span>Afficher la section « Explorer le portfolio »</span>
-                    </label>
-                </div>
-            </div>
-        </section>
-
-        <section class="admin-card">
-            <div class="admin-card__head">
-                <h2>Référencement naturel (SEO) par page</h2>
-                <span class="admin-help">Laissez vide pour conserver les titres et descriptions d’origine.</span>
-            </div>
-
-            <div class="admin-form-grid">
-                {% for key, label in seoPages %}
-                    <div class="admin-field">
-                        <label for="seo_title_{{ key }}">{{ label }} — Titre</label>
-                        <input type="text" id="seo_title_{{ key }}" name="seo_title_{{ key }}" value="{{ appearance.seo[key].title|default('') }}" placeholder="Titre par défaut">
+                        <div class="admin-field">
+                            <label class="toggle-switch">
+                                <input type="checkbox" class="toggle-switch__input" name="showNextStepsSection" value="1"{% if appearance.showNextStepsSection %} checked{% endif %}>
+                                <span class="toggle-switch__track" aria-hidden="true"><span class="toggle-switch__thumb"></span></span>
+                                <span>Afficher « Explorer le portfolio »</span>
+                            </label>
+                        </div>
                     </div>
-                    <div class="admin-field">
-                        <label for="seo_desc_{{ key }}">{{ label }} — Description Google</label>
-                        <input type="text" id="seo_desc_{{ key }}" name="seo_desc_{{ key }}" value="{{ appearance.seo[key].description|default('') }}" placeholder="Description par défaut">
+                </section>
+
+                <section class="admin-card">
+                    <div class="admin-card__head">
+                        <h2>Référencement naturel (SEO) par page</h2>
+                        <span class="admin-help">Cliquez sur une page pour la prévisualiser dans Google à droite.</span>
                     </div>
-                {% endfor %}
+
+                    <div class="admin-list">
+                        {% for key, label in seoPages %}
+                            {% set def = seoDefaults[key] %}
+                            <div
+                                class="seo-group{% if loop.first %} is-active{% endif %}"
+                                data-seo-group="{{ key }}"
+                                data-seo-label="{{ label }}"
+                                data-seo-url="{{ def.urlPath }}"
+                                data-seo-default-title="{{ def.title }}"
+                                data-seo-default-desc="{{ def.description }}"
+                            >
+                                <div class="seo-group__head">
+                                    <span class="seo-group__title">{{ label }}</span>
+                                    <span class="admin-help">{{ def.urlPath }}</span>
+                                </div>
+                                <div class="admin-field">
+                                    <label for="seo_title_{{ key }}" class="label-with-counter">
+                                        <span>Titre Google</span>
+                                        <span class="char-counter" data-counter="title">0 / 60</span>
+                                    </label>
+                                    <input type="text" id="seo_title_{{ key }}" name="seo_title_{{ key }}" value="{{ appearance.seo[key].title|default('') }}" placeholder="{{ def.title }}">
+                                </div>
+                                <div class="admin-field">
+                                    <label for="seo_desc_{{ key }}" class="label-with-counter">
+                                        <span>Description Google</span>
+                                        <span class="char-counter" data-counter="desc">0 / 155</span>
+                                    </label>
+                                    <input type="text" id="seo_desc_{{ key }}" name="seo_desc_{{ key }}" value="{{ appearance.seo[key].description|default('') }}" placeholder="{{ def.description }}">
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <div class="admin-form-actions">
+                    <button type="submit" class="btn-primary">Enregistrer les réglages</button>
+                </div>
+            </form>
+
+            <section class="admin-card">
+                <div class="admin-card__head">
+                    <h2>Revenir à la charte d’origine</h2>
+                </div>
+                <p class="admin-help">Restaure le thème Maison Bordeaux et Crème, le scrollytelling d’origine et réinitialise les surcharges SEO.</p>
+                <div class="admin-form-actions">
+                    <form method="post" action="{{ path('app_admin_appearance_reset') }}" data-confirm="Réinitialiser tous les réglages d’apparence et revenir à la charte d’origine ?">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('appearance_reset') }}">
+                        <button type="submit" class="btn-danger admin-btn--sm">Réinitialiser la charte d’origine</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+
+        <aside class="studio-preview" data-studio-preview aria-label="Aperçu thème et simulateur Google SERP">
+            <div class="studio-preview-card studio-preview-card--compact">
+                <div class="studio-preview__bar">
+                    <div class="studio-preview__title-group">
+                        <span class="studio-preview__dot" aria-hidden="true"></span>
+                        <span class="studio-preview__label">Simulateur Google</span>
+                        <span class="studio-preview__url" data-serp-page-label>Accueil</span>
+                    </div>
+                    <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer l’aperçu">×</button>
+                </div>
+                <div class="studio-preview__body">
+                    <div class="serp-card">
+                        <div class="serp-card__url" data-serp-url>https://portfolio.chopard-clara.fr/</div>
+                        <p class="serp-card__title" data-serp-title>{{ seoDefaults.home.title }}</p>
+                        <p class="serp-card__desc" data-serp-desc>{{ seoDefaults.home.description }}</p>
+                    </div>
+                </div>
             </div>
-        </section>
 
-        <div class="admin-form-actions">
-            <button type="submit" class="admin-btn admin-btn--primary">Enregistrer les réglages</button>
-        </div>
-    </form>
-
-    <section class="admin-card">
-        <div class="admin-card__head">
-            <h2>Revenir à la charte d’origine</h2>
-        </div>
-        <p class="admin-help">Restaure le thème Maison Bordeaux et Crème, le scrollytelling d’origine et réinitialise les surcharges SEO.</p>
-        <form method="post" action="{{ path('app_admin_appearance_reset') }}" data-confirm="Réinitialiser tous les réglages d’apparence et revenir à la charte d’origine ?">
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token('appearance_reset') }}">
-            <button type="submit" class="admin-btn admin-btn--danger admin-btn--sm">Réinitialiser la charte d’origine</button>
-        </form>
-    </section>
+            <div class="studio-preview-card" style="flex: 1;">
+                <div class="studio-preview__bar">
+                    <div class="studio-preview__title-group">
+                        <span class="studio-preview__dot" aria-hidden="true"></span>
+                        <span class="studio-preview__label">Aperçu live</span>
+                        <span class="studio-preview__url" data-preview-url>/</span>
+                    </div>
+                    <div class="studio-preview__tools">
+                        <button type="button" class="btn-ghost admin-btn--sm is-active" data-preview-device="desktop">Desktop</button>
+                        <button type="button" class="btn-ghost admin-btn--sm" data-preview-device="mobile">390px</button>
+                        <button type="button" class="btn-icon" data-preview-refresh title="Actualiser l’aperçu" aria-label="Actualiser l’aperçu">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                        </button>
+                        <a href="{{ path('app_home') }}" class="btn-icon" data-preview-open-tab target="_blank" rel="noopener noreferrer" title="Ouvrir dans un nouvel onglet" aria-label="Ouvrir dans un nouvel onglet">↗</a>
+                    </div>
+                </div>
+                <div class="studio-preview__viewport studio-preview__viewport--short" data-preview-viewport>
+                    <iframe src="{{ path('app_home') }}" title="Aperçu en direct de l’apparence" class="studio-preview__iframe" data-preview-iframe></iframe>
+                </div>
+            </div>
+        </aside>
+    </div>
 {% endblock %}

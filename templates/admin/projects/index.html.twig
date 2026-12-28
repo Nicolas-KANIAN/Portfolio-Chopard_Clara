@@ -3,69 +3,107 @@
 {% block title %}Projets (À la carte) | Administration{% endblock %}
 {% block page_title %}Projets (À la carte){% endblock %}
 
+{% block topbar_actions %}
+    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-expanded="false" data-preview-drawer-open>Aperçu en direct</button>
+{% endblock %}
+
 {% block body %}
-    <section class="admin-card">
-        <div class="admin-card__head">
-            <h2>Liste des réalisations ({{ projects|length }})</h2>
-            <div class="admin-row__actions">
-                <input type="search" class="admin-search" placeholder="Filtrer les projets…" data-client-filter-input="projects-list" aria-label="Filtrer les projets">
-                <a href="{{ path('app_admin_project_new') }}" class="admin-btn admin-btn--primary">+ Nouveau projet</a>
-            </div>
+    {% set firstPublished = null %}
+    {% for p in projects %}
+        {% if firstPublished is null and p.published %}
+            {% set firstPublished = p %}
+        {% endif %}
+    {% endfor %}
+    {% set defaultPreviewUrl = firstPublished ? path('app_project_show', {slug: firstPublished.slug}) : path('app_projects') %}
+
+    <div class="studio-split">
+        <div class="studio-editor">
+            <section class="admin-card">
+                <div class="admin-card__head">
+                    <h2>Liste des réalisations ({{ projects|length }})</h2>
+                    <div class="admin-row__actions">
+                        <input type="search" class="admin-search" placeholder="Filtrer les projets…" data-client-filter-input="projects-list" aria-label="Filtrer les projets">
+                        <a href="{{ path('app_admin_project_new') }}" class="btn-primary admin-btn--sm">+ Nouveau projet</a>
+                    </div>
+                </div>
+
+                {% if projects is empty %}
+                    <p class="admin-empty">Aucun projet enregistré. Cliquez sur « Nouveau projet » pour commencer.</p>
+                {% else %}
+                    <div class="admin-list" data-client-filter-list="projects-list">
+                        {% for project in projects %}
+                            <article class="admin-row{% if not project.published %} is-draft{% endif %}{% if firstPublished and project.id == firstPublished.id %} is-preview-active{% endif %}" data-filter-text="{{ project.title|lower }} {{ project.discipline|lower }} {{ project.category.label|lower }} {{ project.template.label|lower }}">
+                                <img src="{{ media_url(project.cover) }}" alt="{{ project.title }}" class="admin-row__thumb">
+
+                                <div>
+                                    <h3 class="admin-row__title">{{ project.title }}</h3>
+                                    <div class="admin-row__meta">
+                                        <span class="admin-badge admin-badge--wine">{{ project.category.label }}</span>
+                                        <span class="admin-badge{% if project.published %} admin-badge--published{% else %} admin-badge--draft{% endif %}">
+                                            {{ project.published ? 'Publié' : 'Brouillon' }}
+                                        </span>
+                                        <span>{{ project.discipline }}</span>
+                                        <span>·</span>
+                                        <span>{{ project.yearLabel }}</span>
+                                    </div>
+                                </div>
+
+                                <div class="admin-row__actions">
+                                    <form method="post" action="{{ path('app_admin_project_move', {id: project.id, direction: 'up'}) }}" class="admin-inline-form">
+                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_move_' ~ project.id) }}">
+                                        <button type="submit" class="btn-icon" title="Monter" aria-label="Monter {{ project.title }}"{% if loop.first %} disabled{% endif %}>↑</button>
+                                    </form>
+
+                                    <form method="post" action="{{ path('app_admin_project_move', {id: project.id, direction: 'down'}) }}" class="admin-inline-form">
+                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_move_' ~ project.id) }}">
+                                        <button type="submit" class="btn-icon" title="Descendre" aria-label="Descendre {{ project.title }}"{% if loop.last %} disabled{% endif %}>↓</button>
+                                    </form>
+
+                                    <form method="post" action="{{ path('app_admin_project_toggle', {id: project.id}) }}" class="admin-inline-form">
+                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_toggle_' ~ project.id) }}">
+                                        <button type="submit" class="btn-secondary admin-btn--sm">{{ project.published ? 'Masquer' : 'Publier' }}</button>
+                                    </form>
+
+                                    {% if project.published %}
+                                        <button type="button" class="btn-ghost admin-btn--sm" data-preview-load="{{ path('app_project_show', {slug: project.slug}) }}" data-preview-title="{{ project.title }}">Aperçu</button>
+                                    {% endif %}
+
+                                    <a href="{{ path('app_admin_project_edit', {id: project.id}) }}" class="btn-primary admin-btn--sm">Modifier</a>
+
+                                    <form method="post" action="{{ path('app_admin_project_delete', {id: project.id}) }}" class="admin-inline-form" data-confirm="Supprimer définitivement le projet « {{ project.title }} » ?">
+                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_delete_' ~ project.id) }}">
+                                        <button type="submit" class="btn-danger admin-btn--sm">Supprimer</button>
+                                    </form>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </section>
         </div>
 
-        {% if projects is empty %}
-            <p class="admin-empty">Aucun projet enregistré. Cliquez sur « Nouveau projet » pour commencer.</p>
-        {% else %}
-            <div class="admin-list" data-client-filter-list="projects-list">
-                {% for project in projects %}
-                    <article class="admin-row{% if not project.published %} is-draft{% endif %}" data-filter-text="{{ project.title|lower }} {{ project.discipline|lower }} {{ project.category.label|lower }} {{ project.template.label|lower }}">
-                        <img src="{{ media_url(project.cover) }}" alt="{{ project.title }}" class="admin-row__thumb">
-
-                        <div>
-                            <h3 class="admin-row__title">{{ project.title }}</h3>
-                            <div class="admin-row__meta">
-                                <span class="admin-badge admin-badge--wine">{{ project.category.label }}</span>
-                                <span class="admin-badge{% if project.published %} admin-badge--published{% else %} admin-badge--draft{% endif %}">
-                                    {{ project.published ? 'Publié' : 'Brouillon' }}
-                                </span>
-                                <span>{{ project.discipline }}</span>
-                                <span>·</span>
-                                <span>{{ project.yearLabel }}</span>
-                                <span>·</span>
-                                <span>Position {{ project.position }}</span>
-                            </div>
-                        </div>
-
-                        <div class="admin-row__actions">
-                            <form method="post" action="{{ path('app_admin_project_move', {id: project.id, direction: 'up'}) }}" class="admin-inline-form">
-                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_move_' ~ project.id) }}">
-                                <button type="submit" class="admin-btn admin-btn--sm" title="Monter" aria-label="Monter {{ project.title }}"{% if loop.first %} disabled{% endif %}>↑</button>
-                            </form>
-
-                            <form method="post" action="{{ path('app_admin_project_move', {id: project.id, direction: 'down'}) }}" class="admin-inline-form">
-                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_move_' ~ project.id) }}">
-                                <button type="submit" class="admin-btn admin-btn--sm" title="Descendre" aria-label="Descendre {{ project.title }}"{% if loop.last %} disabled{% endif %}>↓</button>
-                            </form>
-
-                            <form method="post" action="{{ path('app_admin_project_toggle', {id: project.id}) }}" class="admin-inline-form">
-                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_toggle_' ~ project.id) }}">
-                                <button type="submit" class="admin-btn admin-btn--sm">{{ project.published ? 'Masquer' : 'Publier' }}</button>
-                            </form>
-
-                            <a href="{{ path('app_admin_project_edit', {id: project.id}) }}" class="admin-btn admin-btn--primary admin-btn--sm">Modifier</a>
-
-                            {% if project.published %}
-                                <a href="{{ path('app_project_show', {slug: project.slug}) }}" class="admin-btn admin-btn--sm" target="_blank" rel="noopener noreferrer">Voir</a>
-                            {% endif %}
-
-                            <form method="post" action="{{ path('app_admin_project_delete', {id: project.id}) }}" class="admin-inline-form" data-confirm="Supprimer définitivement le projet « {{ project.title }} » ?">
-                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_delete_' ~ project.id) }}">
-                                <button type="submit" class="admin-btn admin-btn--danger admin-btn--sm">Supprimer</button>
-                            </form>
-                        </div>
-                    </article>
-                {% endfor %}
+        <aside class="studio-preview" data-studio-preview aria-label="Aperçu du projet sélectionné">
+            <div class="studio-preview-card studio-preview-card--fill">
+                <div class="studio-preview__bar">
+                    <div class="studio-preview__title-group">
+                        <span class="studio-preview__dot" aria-hidden="true"></span>
+                        <span class="studio-preview__label">Aperçu projet</span>
+                        <span class="studio-preview__url" data-preview-url>{{ firstPublished ? firstPublished.title : '/a-la-carte' }}</span>
+                    </div>
+                    <div class="studio-preview__tools">
+                        <button type="button" class="btn-ghost admin-btn--sm is-active" data-preview-device="desktop">Desktop</button>
+                        <button type="button" class="btn-ghost admin-btn--sm" data-preview-device="mobile">390px</button>
+                        <button type="button" class="btn-icon" data-preview-refresh title="Actualiser l’aperçu" aria-label="Actualiser l’aperçu">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                        </button>
+                        <a href="{{ defaultPreviewUrl }}" class="btn-icon" data-preview-open-tab target="_blank" rel="noopener noreferrer" title="Ouvrir dans un nouvel onglet" aria-label="Ouvrir dans un nouvel onglet">↗</a>
+                        <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer l’aperçu">×</button>
+                    </div>
+                </div>
+                <div class="studio-preview__viewport" data-preview-viewport>
+                    <iframe src="{{ defaultPreviewUrl }}" title="Aperçu en direct du projet" class="studio-preview__iframe" data-preview-iframe></iframe>
+                </div>
             </div>
-        {% endif %}
-    </section>
+        </aside>
+    </div>
 {% endblock %}

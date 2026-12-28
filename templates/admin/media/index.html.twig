@@ -3,73 +3,143 @@
 {% block title %}Médiathèque | Administration{% endblock %}
 {% block page_title %}Médiathèque{% endblock %}
 
+{% block topbar_actions %}
+    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-expanded="false" data-preview-drawer-open>Inspecteur</button>
+{% endblock %}
+
 {% block body %}
-    <section class="admin-card">
-        <div class="admin-card__head">
-            <h2>Importer des images</h2>
-            <span class="admin-help">JPG, PNG ou WebP · max 4 Mo par fichier</span>
+    <div class="studio-split studio-split--inspector">
+        <div class="studio-editor">
+            <section class="admin-card">
+                <div class="admin-card__head">
+                    <h2>Importer des images</h2>
+                    <span class="admin-help">JPG, PNG ou WebP · max 4 Mo par fichier</span>
+                </div>
+
+                <form method="post" action="{{ path('app_admin_media_upload') }}" enctype="multipart/form-data">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('media_upload') }}">
+                    <div class="dropzone" data-dropzone>
+                        <input type="file" id="mediaUploadFiles" name="files[]" accept="image/jpeg,image/png,image/webp" multiple class="sr-only-input" required>
+                        <span class="dropzone__icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+                        </span>
+                        <p class="dropzone__title">Glissez vos images ici ou parcourez vos dossiers</p>
+                        <p class="dropzone__hint">Sélection multiple prise en charge avec aperçu instantané</p>
+                        <label for="mediaUploadFiles" class="btn-secondary admin-btn--sm">Parcourir mes fichiers</label>
+                        <div class="dropzone__files" data-dropzone-files hidden></div>
+                    </div>
+
+                    <div class="media-upload-toolbar">
+                        <select name="folder" class="admin-select" aria-label="Dossier de rangement">
+                            <option value="projects">Dossier Projets</option>
+                            <option value="parcours">Dossier Parcours</option>
+                        </select>
+                        <button type="submit" class="btn-primary">Importer dans la médiathèque</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="admin-card">
+                <div class="admin-card__head">
+                    <nav class="admin-tabs admin-tabs--flush" aria-label="Filtrer la médiathèque">
+                        <a href="{{ path('app_admin_medias', {filtre: 'all', q: query}) }}" class="admin-tab{% if scope == 'all' %} is-active{% endif %}" data-media-scope-tab="all">Tout ({{ uploadsCount + siteCount }})</a>
+                        <a href="{{ path('app_admin_medias', {filtre: 'uploads', q: query}) }}" class="admin-tab{% if scope == 'uploads' %} is-active{% endif %}" data-media-scope-tab="uploads">Mes imports ({{ uploadsCount }})</a>
+                        <a href="{{ path('app_admin_medias', {filtre: 'site', q: query}) }}" class="admin-tab{% if scope == 'site' %} is-active{% endif %}" data-media-scope-tab="site">Images d’origine ({{ siteCount }})</a>
+                    </nav>
+
+                    <input type="search" name="q" value="{{ query }}" placeholder="Filtrer par nom…" class="admin-search" data-media-search-input aria-label="Filtrer les images">
+                </div>
+
+                {% if items is empty %}
+                    <p class="admin-empty">Aucune image trouvée pour ce filtre.</p>
+                {% else %}
+                    <div class="admin-media-grid">
+                        {% for item in items %}
+                            <button
+                                type="button"
+                                class="admin-media-card{% if loop.first %} is-selected{% endif %}"
+                                data-media-card
+                                data-scope="{{ item.deletable ? 'uploads' : 'site' }}"
+                                data-filter-text="{{ item.name|lower }} {{ item.folder|lower }}"
+                                data-name="{{ item.name }}"
+                                data-url="{{ item.url }}"
+                                data-path="{{ item.path }}"
+                                data-width="{{ item.width }}"
+                                data-height="{{ item.height }}"
+                                data-size="{{ item.sizeKb }}"
+                                data-folder="{{ item.folder }}"
+                                data-deletable="{{ item.deletable ? '1' : '0' }}"
+                                data-usages="{{ item.usages|json_encode|e('html_attr') }}"
+                            >
+                                <div class="admin-media-card__thumb">
+                                    <img src="{{ item.url }}" alt="{{ item.name }}" loading="lazy">
+                                </div>
+                                <div class="admin-media-card__body">
+                                    <strong class="admin-media-card__name" title="{{ item.path }}">{{ item.name }}</strong>
+                                    <span class="admin-help">{{ item.width }}×{{ item.height }} · {{ item.sizeKb }} Ko</span>
+                                    {% if item.usages|length > 0 %}
+                                        <span class="admin-badge admin-badge--wine">Utilisée ({{ item.usages|length }})</span>
+                                    {% else %}
+                                        <span class="admin-badge admin-badge--draft">Non utilisée</span>
+                                    {% endif %}
+                                </div>
+                            </button>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </section>
         </div>
 
-        <form method="post" action="{{ path('app_admin_media_upload') }}" enctype="multipart/form-data" class="media-dropzone" data-media-dropzone>
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token('media_upload') }}">
-            <p class="media-dropzone__title">Glissez vos images ici ou cliquez pour choisir</p>
-            <div class="admin-row__actions media-dropzone__controls">
-                <select name="folder" aria-label="Dossier de rangement">
-                    <option value="projects">Dossier Projets</option>
-                    <option value="parcours">Dossier Parcours</option>
-                </select>
-                <input type="file" name="files[]" accept="image/jpeg,image/png,image/webp" multiple required>
-                <button type="submit" class="admin-btn admin-btn--primary admin-btn--sm">Envoyer</button>
-            </div>
-        </form>
-    </section>
-
-    <section class="admin-card">
-        <div class="admin-card__head">
-            <nav class="admin-tabs admin-tabs--flush" aria-label="Filtrer la médiathèque">
-                <a href="{{ path('app_admin_medias', {filtre: 'all', q: query}) }}" class="admin-tab{% if scope == 'all' %} is-active{% endif %}">Tout ({{ uploadsCount + siteCount }})</a>
-                <a href="{{ path('app_admin_medias', {filtre: 'uploads', q: query}) }}" class="admin-tab{% if scope == 'uploads' %} is-active{% endif %}">Mes imports ({{ uploadsCount }})</a>
-                <a href="{{ path('app_admin_medias', {filtre: 'site', q: query}) }}" class="admin-tab{% if scope == 'site' %} is-active{% endif %}">Images d’origine ({{ siteCount }})</a>
-            </nav>
-
-            <form method="get" action="{{ path('app_admin_medias') }}" class="admin-row__actions">
-                <input type="hidden" name="filtre" value="{{ scope }}">
-                <input type="search" name="q" value="{{ query }}" placeholder="Filtrer par nom…" class="admin-search" data-client-filter-input="media-grid">
-                <button type="submit" class="admin-btn admin-btn--sm">Chercher</button>
-            </form>
-        </div>
-
-        {% if items is empty %}
-            <p class="admin-empty">Aucune image trouvée pour ce filtre.</p>
-        {% else %}
-            <div class="admin-media-grid" data-client-filter-list="media-grid">
-                {% for item in items %}
-                    <article class="admin-media-card" data-filter-text="{{ item.name|lower }} {{ item.folder|lower }}">
-                        <div class="admin-media-card__thumb">
-                            <img src="{{ item.url }}" alt="{{ item.name }}" loading="lazy">
-                        </div>
-                        <div class="admin-media-card__body">
-                            <strong class="admin-media-card__name" title="{{ item.path }}">{{ item.name }}</strong>
-                            <span class="admin-help">{{ item.width }}×{{ item.height }} px · {{ item.sizeKb }} Ko</span>
-                            <span class="admin-help">{{ item.folder }}</span>
-                            {% if item.usages|length > 0 %}
-                                <span class="admin-badge admin-badge--wine" title="{{ item.usages|join(', ') }}">Utilisée ({{ item.usages|length }})</span>
-                            {% else %}
-                                <span class="admin-badge admin-badge--draft">Non utilisée</span>
-                            {% endif %}
-                        </div>
-                        {% if item.deletable %}
-                            <div class="admin-media-card__actions">
-                                <form method="post" action="{{ path('app_admin_media_delete') }}" data-confirm="{% if item.usages|length > 0 %}Attention : cette image est utilisée ({{ item.usages|join(', ') }}). Confirmer la suppression ?{% else %}Supprimer définitivement « {{ item.name }} » ?{% endif %}">
-                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('media_delete') }}">
-                                    <input type="hidden" name="path" value="{{ item.path }}">
-                                    <button type="submit" class="admin-btn admin-btn--danger admin-btn--sm admin-btn--block">Supprimer</button>
-                                </form>
+        <aside class="studio-preview" data-studio-preview aria-label="Inspecteur d’image">
+            <div class="studio-preview-card">
+                <div class="studio-preview__bar">
+                    <div class="studio-preview__title-group">
+                        <span class="studio-preview__dot" aria-hidden="true"></span>
+                        <span class="studio-preview__label">Inspecteur</span>
+                    </div>
+                    <div class="studio-preview__tools">
+                        <a href="#" class="btn-icon" data-insp-open target="_blank" rel="noopener noreferrer" title="Ouvrir en grand" aria-label="Ouvrir en grand">↗</a>
+                        <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer l’inspecteur">×</button>
+                    </div>
+                </div>
+                <div class="studio-preview__body">
+                    <p class="admin-empty" data-inspector-empty{% if items is not empty %} hidden{% endif %}>Sélectionnez une image pour voir ses détails.</p>
+                    <div data-inspector-body{% if items is empty %} hidden{% endif %}>
+                        <img src="" alt="" class="media-inspector__image" data-insp-img>
+                        <h3 class="admin-row__title" data-insp-name style="word-break: break-all;"></h3>
+                        <div class="status-list media-inspector__meta">
+                            <div class="status-row">
+                                <span class="status-row__label">Dimensions</span>
+                                <span class="status-row__value" data-insp-dims></span>
                             </div>
-                        {% endif %}
-                    </article>
-                {% endfor %}
+                            <div class="status-row">
+                                <span class="status-row__label">Poids</span>
+                                <span class="status-row__value" data-insp-size></span>
+                            </div>
+                            <div class="status-row">
+                                <span class="status-row__label">Dossier</span>
+                                <span class="status-row__value" data-insp-folder></span>
+                            </div>
+                        </div>
+                        <div class="admin-field" style="margin-bottom: 0.9rem;">
+                            <label for="insp-path-field">Chemin interne</label>
+                            <div class="admin-row__actions">
+                                <input type="text" id="insp-path-field" readonly data-insp-path>
+                                <button type="button" class="btn-secondary admin-btn--sm" data-insp-copy>Copier</button>
+                            </div>
+                        </div>
+                        <div data-insp-usages-wrap hidden style="margin-bottom: 1rem;">
+                            <strong style="font-size: 0.82rem;">Utilisée dans :</strong>
+                            <ul class="media-inspector__usages" data-insp-usages></ul>
+                        </div>
+                        <form method="post" action="{{ path('app_admin_media_delete') }}" data-insp-delete-form data-confirm="Supprimer définitivement cette image ?" hidden>
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('media_delete') }}">
+                            <input type="hidden" name="path" value="" data-insp-delete-path>
+                            <button type="submit" class="btn-danger admin-btn--sm admin-btn--block">Supprimer l’image</button>
+                        </form>
+                    </div>
+                </div>
             </div>
-        {% endif %}
-    </section>
+        </aside>
+    </div>
 {% endblock %}
