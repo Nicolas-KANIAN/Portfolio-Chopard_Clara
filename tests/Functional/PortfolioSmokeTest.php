@@ -4,11 +4,18 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Entity\Project;
+use App\Enum\ProjectCategory;
+use App\Enum\ProjectTemplate;
 use App\Repository\ContactMessageRepository;
 use App\Repository\ProjectRepository;
 use App\Service\ContactFormGuard;
 use App\Service\ProjectSeeder;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Twig\Environment;
 
 final class PortfolioSmokeTest extends WebTestCase
 {
@@ -447,6 +454,7 @@ final class PortfolioSmokeTest extends WebTestCase
         foreach ([
             'assets/images/parcours/spa-strasbourg.jpg',
             'assets/images/parcours/jacques-bockel-monswiller.jpg',
+            'assets/images/parcours/team-jpo.jpg',
             'assets/images/parcours/hotel-clapclap.jpg',
             'assets/images/parcours/super-u-poissonnerie.jpg',
             'assets/images/parcours/auchan-marlenheim.jpg',
@@ -735,5 +743,114 @@ final class PortfolioSmokeTest extends WebTestCase
         self::assertSame(6, $forced['updated']);
         self::assertCount(6, $projectRepo->findPublished());
         self::assertCount($messagesBefore, $msgRepo->findAll());
+    }
+
+    public function testProjectWithEmptyGalleryRenders200ForWebAndEditorial(): void
+    {
+        $client = static::createClient();
+        /** @var EntityManagerInterface $em */
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+
+        $created = [];
+        try {
+            foreach ([
+                ['slug' => 'test-galerie-vide-web', 'template' => ProjectTemplate::Web],
+                ['slug' => 'test-galerie-vide-editorial', 'template' => ProjectTemplate::Editorial],
+            ] as $spec) {
+                $project = (new Project())
+                    ->setSlug($spec['slug'])
+                    ->setPosition(99)
+                    ->setNumberLabel('Test')
+                    ->setTitle('Projet galerie vide ' . $spec['template']->value)
+                    ->setSubtitle('Vérification de la garde Twig')
+                    ->setCategory(ProjectCategory::Universitaire)
+                    ->setCategoryLabel(ProjectCategory::Universitaire->label())
+                    ->setDiscipline('Test')
+                    ->setYearLabel('2026')
+                    ->setSummary('Résumé de test sans image de galerie.')
+                    ->setContextShort('Contexte test.')
+                    ->setDeliverablesShort('Livrable test.')
+                    ->setNoteLabel('Test')
+                    ->setNoteText('Galerie vide.')
+                    ->setMockup('editorial')
+                    ->setTemplate($spec['template'])
+                    ->setCover('images/gastronomie/menu-editorial.jpg')
+                    ->setCoverAlt('Aperçu test')
+                    ->setDescription(['Paragraphe de test.'])
+                    ->setIngredients(['Cadre' => 'Test'])
+                    ->setMedia(['gallery' => []])
+                    ->setTools([])
+                    ->setSkills([])
+                    ->setPublished(true);
+                $em->persist($project);
+                $created[] = $project;
+            }
+            $em->flush();
+
+            foreach ($created as $project) {
+                $client->request('GET', '/a-la-carte/' . $project->getSlug());
+                self::assertResponseIsSuccessful('La fiche avec galerie vide doit répondre en HTTP 200.');
+            }
+        } finally {
+            foreach ($created as $project) {
+                $managed = $em->find(Project::class, $project->getId());
+                if ($managed !== null) {
+                    $em->remove($managed);
+                }
+            }
+            $em->flush();
+        }
+    }
+
+    public function testCustomErrorTemplatesAndRobotsTxt(): void
+    {
+        $client = static::createClient(['debug' => false]);
+        $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
+
+        // Réponse HTTP 404 personnalisée réelle (sans fuite technique)
+        $crawler404 = $client->request('GET', '/page-qui-nexiste-pas-du-tout');
+        self::assertResponseStatusCodeSame(404);
+        $html404 = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('Ce plat ne figure plus au menu', $html404);
+        self::assertSame(1, $crawler404->filter('meta[name="robots"][content="noindex, nofollow"]')->count());
+        self::assertStringNotContainsString('Stack trace', $html404);
+        self::assertStringNotContainsString('Symfony\\Component', $html404);
+        self::assertStringNotContainsString('—', $html404);
+
+        // Rendu des 4 templates d'erreur + autonomie totale de error500 et error (zéro dépendance BDD/base.html.twig)
+        /** @var RequestStack $requestStack */
+        $requestStack = self::getContainer()->get('request_stack');
+        $requestStack->push(Request::create('https://portfolio.chopard-clara.fr/erreur-test'));
+        /** @var Environment $twig */
+        $twig = self::getContainer()->get('twig');
+        try {
+            foreach (['error403.html.twig', 'error404.html.twig', 'error500.html.twig', 'error.html.twig'] as $tpl) {
+                $rendered = $twig->render('@Twig/Exception/' . $tpl, ['status_code' => 500, 'status_text' => 'Internal Server Error']);
+                self::assertStringContainsString('<meta name="robots" content="noindex, nofollow">', $rendered, "noindex manquant sur {$tpl}.");
+                self::assertStringNotContainsString('fonts.googleapis.com', $rendered, "CDN externe interdit sur {$tpl}.");
+                self::assertStringNotContainsString('cdn.jsdelivr.net', $rendered, "CDN externe interdit sur {$tpl}.");
+                self::assertStringNotContainsString('—', $rendered, "Tiret cadratin interdit sur {$tpl}.");
+            }
+        } finally {
+            $requestStack->pop();
+        }
+
+        foreach (['error500.html.twig', 'error.html.twig'] as $standaloneTpl) {
+            $raw = (string) file_get_contents($projectDir . '/templates/bundles/TwigBundle/Exception/' . $standaloneTpl);
+            self::assertStringNotContainsString("extends 'base.html.twig'", $raw, "{$standaloneTpl} doit être autonome.");
+            foreach (['site_appearance', 'site_contact_info', 'protected_contact', 'is_granted', 'asset('] as $forbidden) {
+                self::assertStringNotContainsString($forbidden, $raw, "{$standaloneTpl} ne doit pas appeler {$forbidden}.");
+            }
+            $rendered = $twig->render('@Twig/Exception/' . $standaloneTpl);
+            self::assertStringContainsString('Petit imprévu en cuisine', $rendered);
+        }
+
+        // Vérification de public/robots.txt
+        $robotsPath = $projectDir . '/public/robots.txt';
+        self::assertFileExists($robotsPath);
+        $robots = (string) file_get_contents($robotsPath);
+        self::assertStringContainsString('Allow: /', $robots);
+        self::assertStringContainsString('Disallow: /admin', $robots);
+        self::assertStringContainsString('Sitemap: https://portfolio.chopard-clara.fr/sitemap.xml', $robots);
     }
 }

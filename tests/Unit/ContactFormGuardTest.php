@@ -42,4 +42,24 @@ final class ContactFormGuardTest extends TestCase
         self::assertSame('Nom Propre', $guard->sanitizeHeaderValue("  Nom\t\nPropre  "));
         self::assertSame('', $guard->sanitizeHeaderValue(null));
     }
+
+    public function testEmptySecretThrowsRuntimeExceptionOnCreateToken(): void
+    {
+        $guard = new ContactFormGuard('');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('APP_SECRET');
+
+        $guard->createTimestampToken(1000);
+    }
+
+    public function testWhitespaceSecretThrowsRuntimeExceptionOnValidateToken(): void
+    {
+        $guard = new ContactFormGuard('   ');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('APP_SECRET');
+
+        $guard->isValidFillDuration('1000', 'deadbeef', 1010);
+    }
 }

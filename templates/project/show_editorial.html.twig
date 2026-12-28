@@ -98,7 +98,9 @@
                             </div>
                         </div>
                     {% else %}
-                        <p class="project-slide-caption">{{ project.gallery[0].caption }}</p>
+                        {% if project.gallery|length > 0 %}
+                            <p class="project-slide-caption">{{ project.gallery[0].caption }}</p>
+                        {% endif %}
                     {% endif %}
                 </div>
             </div>
