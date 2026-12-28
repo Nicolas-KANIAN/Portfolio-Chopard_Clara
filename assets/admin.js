@@ -3,6 +3,8 @@ import { initMediaLibrary } from './admin/media-library.js';
 import { initBlockBuilder } from './admin/block-builder.js';
 import { initAdminPreview } from './admin/preview.js';
 import { initMessagesInbox } from './admin/messages.js';
+import { initQuickSearch } from './admin/quick-search.js';
+import { initReorderLists } from './admin/reorder.js';
 
 function bootstrapAdminStudio() {
     const tasks = [
@@ -11,6 +13,8 @@ function bootstrapAdminStudio() {
         () => initBlockBuilder(),
         () => initAdminPreview(),
         () => initMessagesInbox(),
+        () => initQuickSearch(),
+        () => initReorderLists(),
     ];
 
     tasks.forEach((task) => {

@@ -4,7 +4,7 @@
 {% block page_title %}Apparence, sections et SEO{% endblock %}
 
 {% block topbar_actions %}
-    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-expanded="false" data-preview-drawer-open>Aperçu en direct</button>
+    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open>Masquer l’aperçu</button>
 {% endblock %}
 
 {% block body %}
@@ -16,6 +16,7 @@
                 <div class="admin-sticky-save" data-sticky-save>
                     <span class="admin-sticky-save__state" data-dirty-indicator>Tout est enregistré</span>
                     <div class="admin-row__actions">
+                        <button type="button" class="btn-ghost admin-btn--sm btn-reset-dirty" data-reset-dirty hidden>Annuler</button>
                         <span class="admin-kbd">Ctrl+S</span>
                         <button type="submit" class="btn-primary admin-btn--sm">Enregistrer</button>
                     </div>
@@ -101,8 +102,8 @@
 
                 <section class="admin-card">
                     <div class="admin-card__head">
-                        <h2>Référencement naturel (SEO) par page</h2>
-                        <span class="admin-help">Cliquez sur une page pour la prévisualiser dans Google à droite.</span>
+                        <h2>Apparence sur Google (titres et résumés)</h2>
+                        <span class="admin-help">Cliquez sur une page pour voir à droite comment elle apparaît dans les résultats Google.</span>
                     </div>
 
                     <div class="admin-list">
@@ -158,6 +159,8 @@
             </section>
         </div>
 
+        <div class="studio-resizer" data-split-resizer aria-hidden="true"></div>
+
         <aside class="studio-preview" data-studio-preview aria-label="Aperçu thème et simulateur Google SERP">
             <div class="studio-preview-card studio-preview-card--compact">
                 <div class="studio-preview__bar">
@@ -185,7 +188,8 @@
                         <span class="studio-preview__url" data-preview-url>/</span>
                     </div>
                     <div class="studio-preview__tools">
-                        <button type="button" class="btn-ghost admin-btn--sm is-active" data-preview-device="desktop">Desktop</button>
+                        <button type="button" class="btn-ghost admin-btn--sm is-active" data-preview-device="desktop">Bureau</button>
+                        <button type="button" class="btn-ghost admin-btn--sm" data-preview-device="tablet">Tablette</button>
                         <button type="button" class="btn-ghost admin-btn--sm" data-preview-device="mobile">390px</button>
                         <button type="button" class="btn-icon" data-preview-refresh title="Actualiser l’aperçu" aria-label="Actualiser l’aperçu">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
@@ -194,7 +198,7 @@
                     </div>
                 </div>
                 <div class="studio-preview__viewport studio-preview__viewport--short" data-preview-viewport>
-                    <iframe src="{{ path('app_home') }}" title="Aperçu en direct de l’apparence" class="studio-preview__iframe" data-preview-iframe></iframe>
+                    <iframe src="{{ path('app_home', {admin_preview: 1}) }}" title="Aperçu en direct de l’apparence" class="studio-preview__iframe" data-preview-iframe></iframe>
                 </div>
             </div>
         </aside>

@@ -26,15 +26,19 @@
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
         {% block structured_data %}{% endblock %}
 
+        {% set isAdminPreview = is_granted('ROLE_ADMIN') and app.request and app.request.query.get('admin_preview') == '1' %}
         <link rel="stylesheet" href="{{ asset('lib/swiper/swiper-bundle.min.css') }}">
         <link rel="stylesheet" href="{{ asset('lib/glightbox/glightbox.min.css') }}">
         <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+        {% if isAdminPreview %}
+            <link rel="stylesheet" href="{{ asset('styles/admin-preview-bridge.css') }}">
+        {% endif %}
         {% block stylesheets %}{% endblock %}
 
         <script src="{{ asset('lib/swiper/swiper-bundle.min.js') }}" defer></script>
         <script src="{{ asset('lib/glightbox/glightbox.min.js') }}" defer></script>
         <script type="module" src="{{ asset('app.js') }}"></script>
-        {% if is_granted('ROLE_ADMIN') %}
+        {% if is_granted('ROLE_ADMIN') and not isAdminPreview %}
             <script type="module" src="{{ asset('edit-mode.js') }}"></script>
         {% endif %}
         {% block javascripts %}{% endblock %}
@@ -47,6 +51,9 @@
     {% if appearance.accent != 'default' %}
         {% set body_classes = body_classes|merge(['accent-' ~ appearance.accent]) %}
     {% endif %}
+    {% if isAdminPreview %}
+        {% set body_classes = body_classes|merge(['is-admin-preview']) %}
+    {% endif %}
     <body{% if body_classes|length > 0 %} class="{{ body_classes|join(' ') }}"{% endif %}>
         <a class="skip-link" href="#main-content">Aller au contenu principal</a>
 
@@ -58,7 +65,7 @@
 
         {% include 'partials/_footer.html.twig' %}
 
-        {% if is_granted('ROLE_ADMIN') %}
+        {% if is_granted('ROLE_ADMIN') and not isAdminPreview %}
             {% include 'partials/_edit_mode_bar.html.twig' %}
         {% endif %}
     </body>

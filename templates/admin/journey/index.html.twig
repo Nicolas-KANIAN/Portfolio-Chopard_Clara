@@ -4,7 +4,7 @@
 {% block page_title %}Le parcours{% endblock %}
 
 {% block topbar_actions %}
-    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-expanded="false" data-preview-drawer-open>Aperçu en direct</button>
+    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open>Masquer l’aperçu</button>
 {% endblock %}
 
 {% block body %}
@@ -31,9 +31,10 @@
                     {% if group.entries is empty %}
                         <p class="admin-empty">Aucune entrée dans cette rubrique.</p>
                     {% else %}
-                        <div class="admin-list">
+                        <div class="admin-list" data-reorder-list data-reorder-url="{{ path('app_admin_journey_reorder') }}" data-reorder-csrf="{{ csrf_token('journey_reorder') }}" data-reorder-section="{{ group.key }}">
                             {% for entry in group.entries %}
-                                <article class="admin-row{% if not entry.image %} admin-row--no-thumb{% endif %}{% if not entry.isPublished %} is-draft{% endif %}">
+                                <article class="admin-row admin-row--draggable{% if not entry.image %} admin-row--no-thumb{% endif %}{% if not entry.isPublished %} is-draft{% endif %}" data-reorder-id="{{ entry.id }}" data-editable-row="journey_{{ entry.id }}">
+                                    <span class="drag-handle" data-drag-handle title="Glisser pour réorganiser" aria-label="Déplacer {{ entry.title }}">⋮⋮</span>
                                     {% if entry.image %}
                                         <img src="{{ media_url(entry.image) }}" alt="{{ entry.imageAlt|default(entry.title) }}" class="admin-row__thumb">
                                     {% endif %}
@@ -80,6 +81,8 @@
             {% endfor %}
         </div>
 
+        <div class="studio-resizer" data-split-resizer aria-hidden="true"></div>
+
         <aside class="studio-preview" data-studio-preview aria-label="Aperçu de la page Le parcours">
             <div class="studio-preview-card studio-preview-card--fill">
                 <div class="studio-preview__bar">
@@ -89,7 +92,9 @@
                         <span class="studio-preview__url" data-preview-url>/le-parcours</span>
                     </div>
                     <div class="studio-preview__tools">
-                        <button type="button" class="btn-ghost admin-btn--sm is-active" data-preview-device="desktop">Desktop</button>
+                        <button type="button" class="btn-secondary admin-btn--sm btn-select-mode is-active" aria-pressed="true" data-preview-select-mode title="Cliquez sur une étape pour la modifier">Pointer</button>
+                        <button type="button" class="btn-ghost admin-btn--sm is-active" data-preview-device="desktop">Bureau</button>
+                        <button type="button" class="btn-ghost admin-btn--sm" data-preview-device="tablet">Tablette</button>
                         <button type="button" class="btn-ghost admin-btn--sm" data-preview-device="mobile">390px</button>
                         <button type="button" class="btn-icon" data-preview-refresh title="Actualiser l’aperçu" aria-label="Actualiser l’aperçu">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
@@ -98,8 +103,12 @@
                         <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer l’aperçu">×</button>
                     </div>
                 </div>
+                <div class="preview-tip" data-preview-tip>
+                    <span>Astuce : glissez-déposez avec ⋮⋮ pour changer l’ordre, ou cliquez une étape à droite.</span>
+                    <button type="button" class="preview-tip__close" data-preview-tip-close aria-label="Masquer l’astuce">×</button>
+                </div>
                 <div class="studio-preview__viewport" data-preview-viewport>
-                    <iframe src="{{ path('app_journey') }}" title="Aperçu en direct de Le parcours" class="studio-preview__iframe" data-preview-iframe></iframe>
+                    <iframe src="{{ path('app_journey', {admin_preview: 1}) }}" title="Aperçu en direct de Le parcours" class="studio-preview__iframe" data-preview-iframe></iframe>
                 </div>
             </div>
         </aside>

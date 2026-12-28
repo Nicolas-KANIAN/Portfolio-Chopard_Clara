@@ -4,7 +4,7 @@
 {% block page_title %}{{ isNew ? 'Nouveau projet' : 'Modifier un projet' }}{% endblock %}
 
 {% block topbar_actions %}
-    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-expanded="false" data-preview-drawer-open>Aperçu en direct</button>
+    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open>Masquer l’aperçu</button>
 {% endblock %}
 
 {% block body %}
@@ -17,6 +17,7 @@
                     <span class="admin-sticky-save__state" data-dirty-indicator>Tout est enregistré</span>
                     <div class="admin-row__actions">
                         <a href="{{ path('app_admin_projects') }}" class="btn-ghost admin-btn--sm">← Liste</a>
+                        <button type="button" class="btn-ghost admin-btn--sm btn-reset-dirty" data-reset-dirty hidden>Annuler</button>
                         <span class="admin-kbd">Ctrl+S</span>
                         <button type="submit" class="btn-primary admin-btn--sm">{{ isNew ? 'Créer' : 'Enregistrer' }}</button>
                     </div>
@@ -73,8 +74,8 @@
                         </div>
 
                         <div class="admin-field">
-                            <label for="slug">Adresse web (slug)</label>
-                            <input type="text" id="slug" name="slug" value="{{ project.slug }}" placeholder="Généré automatiquement si vide">
+                            <label for="slug">Adresse courte de la page</label>
+                            <input type="text" id="slug" name="slug" value="{{ project.slug }}" placeholder="Créée automatiquement si vide">
                             <span class="admin-help">Exemple : affiche-salon-chocolat</span>
                         </div>
 
@@ -266,6 +267,8 @@
             {% endif %}
         </div>
 
+        <div class="studio-resizer" data-split-resizer aria-hidden="true"></div>
+
         <aside class="studio-preview" data-studio-preview aria-label="Aperçu temps réel du projet">
             <div class="studio-preview-card studio-preview-card--fill">
                 <div class="studio-preview__bar">
@@ -309,7 +312,7 @@
                 {% if not isNew and project.published %}
                     <div class="studio-preview__pane" data-preview-pane="page" hidden>
                         <div class="studio-preview__viewport" data-preview-viewport>
-                            <iframe src="{{ path('app_project_show', {slug: project.slug}) }}" title="Page du projet" class="studio-preview__iframe" data-preview-iframe loading="lazy"></iframe>
+                            <iframe src="{{ path('app_project_show', {slug: project.slug, admin_preview: 1}) }}" title="Page du projet" class="studio-preview__iframe" data-preview-iframe loading="lazy"></iframe>
                         </div>
                     </div>
                 {% endif %}

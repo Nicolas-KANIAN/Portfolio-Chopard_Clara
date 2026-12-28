@@ -4,12 +4,19 @@
 {% block page_title %}Tableau de bord{% endblock %}
 
 {% block topbar_actions %}
-    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-expanded="false" data-preview-drawer-open>Aperçu en direct</button>
+    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open>Masquer l’aperçu</button>
 {% endblock %}
 
 {% block body %}
     <div class="studio-split">
         <div class="studio-editor">
+            <section class="admin-card">
+                <div class="quick-search quick-search--wide" data-quick-search>
+                    <input type="search" class="quick-search__input" placeholder="Que voulez-vous modifier ? Essayez « photo », « mail », « CV », « couleurs », « Google » ou le nom d’un projet…" aria-label="Rechercher ce que vous voulez modifier" autocomplete="off" data-quick-search-input>
+                    <div class="quick-search__results" data-quick-search-results hidden></div>
+                </div>
+            </section>
+
             <div class="admin-stats">
                 <div class="admin-stat">
                     <span class="admin-stat__label">Projets publiés</span>
@@ -116,12 +123,14 @@
             </section>
         </div>
 
+        <div class="studio-resizer" data-split-resizer aria-hidden="true"></div>
+
         <aside class="studio-preview" data-studio-preview aria-label="Aperçu du portfolio et état rapide">
             <div class="studio-preview-card studio-preview-card--compact">
                 <div class="studio-preview__bar">
                     <div class="studio-preview__title-group">
                         <span class="studio-preview__dot" aria-hidden="true"></span>
-                        <span class="studio-preview__label">État rapide</span>
+                        <span class="studio-preview__label">Santé du portfolio</span>
                     </div>
                     <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer l’aperçu">×</button>
                 </div>
@@ -129,21 +138,23 @@
                     <div class="status-list">
                         <div class="status-row">
                             <span class="status-row__label">CV PDF en ligne</span>
-                            <span class="status-row__value">
-                                {% if cvExists %}
-                                    {{ cvSizeKb }} Ko{% if cvUpdatedAt %} · {{ cvUpdatedAt|date('d/m/Y') }}{% endif %}
-                                {% else %}
-                                    Absent
-                                {% endif %}
-                            </span>
+                            {% if cvExists %}
+                                <span class="health-pill health-pill--ok">{{ cvSizeKb }} Ko{% if cvUpdatedAt %} · {{ cvUpdatedAt|date('d/m/Y') }}{% endif %}</span>
+                            {% else %}
+                                <span class="health-pill health-pill--warn">Manquant</span>
+                            {% endif %}
                         </div>
                         <div class="status-row">
-                            <span class="status-row__label">Projets visibles</span>
-                            <span class="status-row__value">{{ projectsPublished }} publiés</span>
+                            <span class="status-row__label">Projets publiés</span>
+                            <span class="health-pill {{ projectsPublished > 0 ? 'health-pill--ok' : 'health-pill--warn' }}">{{ projectsPublished }} publiés</span>
                         </div>
                         <div class="status-row">
-                            <span class="status-row__label">Boîte de réception</span>
-                            <span class="status-row__value">{{ unreadCount }} non lu{% if unreadCount > 1 %}s{% endif %}</span>
+                            <span class="status-row__label">Textes d’accueil</span>
+                            <span class="health-pill {{ textsComplete|default(true) ? 'health-pill--ok' : 'health-pill--warn' }}">{{ textsComplete|default(true) ? 'Complétés' : 'À compléter' }}</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-row__label">Messages non lus</span>
+                            <span class="health-pill {{ unreadCount > 0 ? 'health-pill--warn' : 'health-pill--ok' }}">{{ unreadCount }} non lu{% if unreadCount > 1 %}s{% endif %}</span>
                         </div>
                     </div>
                 </div>
@@ -157,7 +168,9 @@
                         <span class="studio-preview__url" data-preview-url>/</span>
                     </div>
                     <div class="studio-preview__tools">
-                        <button type="button" class="btn-ghost admin-btn--sm is-active" data-preview-device="desktop">Desktop</button>
+                        <button type="button" class="btn-secondary admin-btn--sm btn-select-mode is-active" aria-pressed="true" data-preview-select-mode title="Cliquez sur un élément pour le modifier">Pointer</button>
+                        <button type="button" class="btn-ghost admin-btn--sm is-active" data-preview-device="desktop">Bureau</button>
+                        <button type="button" class="btn-ghost admin-btn--sm" data-preview-device="tablet">Tablette</button>
                         <button type="button" class="btn-ghost admin-btn--sm" data-preview-device="mobile">390px</button>
                         <button type="button" class="btn-icon" data-preview-refresh title="Actualiser l’aperçu" aria-label="Actualiser l’aperçu">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
@@ -165,8 +178,12 @@
                         <a href="{{ path('app_home') }}" class="btn-icon" data-preview-open-tab target="_blank" rel="noopener noreferrer" title="Ouvrir dans un nouvel onglet" aria-label="Ouvrir dans un nouvel onglet">↗</a>
                     </div>
                 </div>
+                <div class="preview-tip" data-preview-tip>
+                    <span>Astuce : cliquez directement sur un texte ou une photo dans l’aperçu pour aller le modifier.</span>
+                    <button type="button" class="preview-tip__close" data-preview-tip-close aria-label="Masquer l’astuce">×</button>
+                </div>
                 <div class="studio-preview__viewport studio-preview__viewport--short" data-preview-viewport>
-                    <iframe src="{{ path('app_home') }}" title="Aperçu en direct du portfolio" class="studio-preview__iframe" data-preview-iframe loading="lazy"></iframe>
+                    <iframe src="{{ path('app_home', {admin_preview: 1}) }}" title="Aperçu en direct du portfolio" class="studio-preview__iframe" data-preview-iframe></iframe>
                 </div>
             </div>
         </aside>

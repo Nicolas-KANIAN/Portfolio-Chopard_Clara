@@ -4,14 +4,82 @@ const formatFileSize = (bytes) => {
     return `${(bytes / (1024 * 1024)).toFixed(2).replace('.', ',')} Mo`;
 };
 
+const SIDEBAR_STORAGE_KEY = 'studio_admin_sidebar_collapsed';
+
+export function showAdminToast(message, type = 'success') {
+    let container = document.querySelector('.admin-toasts');
+    if (!container) {
+        container = document.createElement('div');
+        container.className = 'admin-toasts';
+        container.setAttribute('aria-live', 'polite');
+        container.setAttribute('aria-atomic', 'true');
+        document.body.appendChild(container);
+    }
+
+    const toast = document.createElement('div');
+    toast.className = `admin-toast admin-toast--${type === 'error' ? 'error' : 'success'}`;
+    toast.setAttribute('role', 'status');
+
+    const text = document.createElement('span');
+    text.textContent = message;
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'admin-toast__close';
+    closeBtn.setAttribute('aria-label', 'Fermer la notification');
+    closeBtn.textContent = '×';
+
+    const dismiss = () => {
+        if (toast.classList.contains('is-hiding')) return;
+        toast.classList.add('is-hiding');
+        window.setTimeout(() => toast.remove(), 260);
+    };
+    closeBtn.addEventListener('click', dismiss);
+    window.setTimeout(dismiss, 5000);
+
+    toast.appendChild(text);
+    toast.appendChild(closeBtn);
+    container.appendChild(toast);
+}
+
+const getFieldValue = (el) => {
+    if (el.type === 'checkbox' || el.type === 'radio') return el.checked ? '1' : '0';
+    return el.value ?? '';
+};
+
+const setFieldValue = (el, val) => {
+    if (el.type === 'checkbox' || el.type === 'radio') {
+        el.checked = val === '1';
+    } else {
+        el.value = val;
+    }
+};
+
 export function initAdminControls() {
-    // Menu sidebar mobile
+    // Menu sidebar : repli/dépli desktop (mémorisé) + tiroir mobile
+    const shell = document.querySelector('.admin-shell');
     const toggle = document.querySelector('[data-admin-menu-toggle]');
     const sidebar = document.querySelector('[data-admin-sidebar]');
+
+    if (shell && window.innerWidth > 860 && localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1') {
+        shell.classList.add('is-sidebar-collapsed');
+        toggle?.setAttribute('aria-expanded', 'false');
+    }
+
     if (toggle && sidebar) {
         toggle.addEventListener('click', () => {
-            const isOpen = sidebar.classList.toggle('is-open');
-            toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            if (window.innerWidth <= 860) {
+                const isOpen = sidebar.classList.toggle('is-open');
+                toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            } else if (shell) {
+                const collapsed = shell.classList.toggle('is-sidebar-collapsed');
+                toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                try {
+                    localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? '1' : '0');
+                } catch {
+                    // Ignore storage restrictions
+                }
+            }
         });
     }
 
@@ -25,7 +93,7 @@ export function initAdminControls() {
         });
     });
 
-    // Toasts flash (fermeture manuelle + auto-dismiss 6s)
+    // Toasts flash existants (fermeture manuelle + auto-dismiss 6s)
     document.querySelectorAll('[data-admin-toast]').forEach((toast) => {
         const dismiss = () => {
             if (toast.classList.contains('is-hiding')) return;
@@ -156,7 +224,7 @@ export function initAdminControls() {
         });
     });
 
-    // Cartes de sélection radio (thèmes & gabarits) : classe .is-selected immédiate
+    // Cartes de sélection radio (thèmes & gabarits)
     document.querySelectorAll('.preset-card input[type="radio"], .template-card input[type="radio"]').forEach((radio) => {
         radio.addEventListener('change', () => {
             const groupName = radio.name;
@@ -166,31 +234,102 @@ export function initAdminControls() {
         });
     });
 
-    // Barre d'enregistrement sticky + raccourci clavier Ctrl+S / Cmd+S
+    // Filet de sécurité formulaires : compteur exact + bouton Annuler + alerte beforeunload + Ctrl+S
     const dirtyForms = Array.from(document.querySelectorAll('form[data-dirty-form]'));
+    let anyDirty = false;
+    let isSubmitting = false;
+
     dirtyForms.forEach((form) => {
         const bar = form.querySelector('[data-sticky-save]');
         const indicator = form.querySelector('[data-dirty-indicator]');
-        const markDirty = () => {
-            if (!bar || !indicator) return;
-            bar.classList.add('is-dirty');
-            indicator.textContent = 'Modifications non enregistrées';
+        const resetBtn = form.querySelector('[data-reset-dirty]');
+        const trackedFields = Array.from(form.querySelectorAll('input, textarea, select')).filter(
+            (el) => el.name && el.name !== '_csrf_token' && el.type !== 'file' && el.type !== 'button' && el.type !== 'submit'
+        );
+
+        const initialValues = new Map();
+        const initialImages = new Map();
+        trackedFields.forEach((el, idx) => {
+            const key = el.type === 'radio' ? `radio:${el.name}:${el.value}` : `${el.name}:${idx}`;
+            initialValues.set(key, getFieldValue(el));
+        });
+        form.querySelectorAll('[data-media-target-preview]').forEach((img) => {
+            initialImages.set(img, { src: img.getAttribute('src') || '', hidden: img.hidden });
+        });
+
+        const updateDirtyState = () => {
+            let changedCount = 0;
+            const changedRadios = new Set();
+
+            trackedFields.forEach((el, idx) => {
+                const key = el.type === 'radio' ? `radio:${el.name}:${el.value}` : `${el.name}:${idx}`;
+                const initial = initialValues.get(key);
+                if (getFieldValue(el) !== initial) {
+                    if (el.type === 'radio') {
+                        changedRadios.add(el.name);
+                    } else {
+                        changedCount += 1;
+                    }
+                }
+            });
+            changedCount += changedRadios.size;
+
+            const isDirty = changedCount > 0;
+            anyDirty = isDirty;
+
+            if (bar && indicator) {
+                bar.classList.toggle('is-dirty', isDirty);
+                indicator.textContent = isDirty
+                    ? (changedCount === 1 ? '1 modification non enregistrée' : `${changedCount} modifications non enregistrées`)
+                    : 'Tout est enregistré';
+            }
+            if (resetBtn) {
+                resetBtn.hidden = !isDirty;
+            }
         };
-        form.addEventListener('input', markDirty);
-        form.addEventListener('change', markDirty);
+
+        form.addEventListener('input', updateDirtyState);
+        form.addEventListener('change', updateDirtyState);
         form.addEventListener('submit', () => {
+            isSubmitting = true;
+            anyDirty = false;
             if (bar && indicator) {
                 bar.classList.remove('is-dirty');
                 indicator.textContent = 'Enregistrement en cours…';
             }
         });
+
+        resetBtn?.addEventListener('click', () => {
+            trackedFields.forEach((el, idx) => {
+                const key = el.type === 'radio' ? `radio:${el.name}:${el.value}` : `${el.name}:${idx}`;
+                setFieldValue(el, initialValues.get(key));
+            });
+            initialImages.forEach((state, img) => {
+                img.src = state.src;
+                img.hidden = state.hidden;
+            });
+            form.querySelectorAll('.preset-card input[type="radio"], .template-card input[type="radio"]').forEach((radio) => {
+                radio.closest('.preset-card, .template-card')?.classList.toggle('is-selected', radio.checked);
+            });
+            form.dispatchEvent(new Event('input', { bubbles: true }));
+            form.dispatchEvent(new Event('change', { bubbles: true }));
+            showAdminToast('Modifications annulées, valeurs initiales restaurées.');
+        });
     });
 
     if (dirtyForms.length > 0) {
+        window.addEventListener('beforeunload', (event) => {
+            if (anyDirty && !isSubmitting) {
+                event.preventDefault();
+                event.returnValue = '';
+            }
+        });
+
         window.addEventListener('keydown', (event) => {
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
                 event.preventDefault();
                 const targetForm = dirtyForms[0];
+                isSubmitting = true;
                 if (typeof targetForm.requestSubmit === 'function') {
                     targetForm.requestSubmit();
                 } else {

@@ -4,7 +4,7 @@
 {% block page_title %}Médiathèque{% endblock %}
 
 {% block topbar_actions %}
-    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-expanded="false" data-preview-drawer-open>Inspecteur</button>
+    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open>Masquer l’inspecteur</button>
 {% endblock %}
 
 {% block body %}
@@ -89,6 +89,8 @@
                 {% endif %}
             </section>
         </div>
+
+        <div class="studio-resizer" data-split-resizer aria-hidden="true"></div>
 
         <aside class="studio-preview" data-studio-preview aria-label="Inspecteur d’image">
             <div class="studio-preview-card">

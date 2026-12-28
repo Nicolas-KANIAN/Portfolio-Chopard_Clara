@@ -4,7 +4,7 @@
 {% block page_title %}Projets (À la carte){% endblock %}
 
 {% block topbar_actions %}
-    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-expanded="false" data-preview-drawer-open>Aperçu en direct</button>
+    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open>Masquer l’aperçu</button>
 {% endblock %}
 
 {% block body %}
@@ -15,6 +15,7 @@
         {% endif %}
     {% endfor %}
     {% set defaultPreviewUrl = firstPublished ? path('app_project_show', {slug: firstPublished.slug}) : path('app_projects') %}
+    {% set defaultPreviewIframeUrl = firstPublished ? path('app_project_show', {slug: firstPublished.slug, admin_preview: 1}) : path('app_projects', {admin_preview: 1}) %}
 
     <div class="studio-split">
         <div class="studio-editor">
@@ -30,9 +31,10 @@
                 {% if projects is empty %}
                     <p class="admin-empty">Aucun projet enregistré. Cliquez sur « Nouveau projet » pour commencer.</p>
                 {% else %}
-                    <div class="admin-list" data-client-filter-list="projects-list">
+                    <div class="admin-list" data-client-filter-list="projects-list" data-reorder-list data-reorder-url="{{ path('app_admin_project_reorder') }}" data-reorder-csrf="{{ csrf_token('project_reorder') }}">
                         {% for project in projects %}
-                            <article class="admin-row{% if not project.published %} is-draft{% endif %}{% if firstPublished and project.id == firstPublished.id %} is-preview-active{% endif %}" data-filter-text="{{ project.title|lower }} {{ project.discipline|lower }} {{ project.category.label|lower }} {{ project.template.label|lower }}">
+                            <article class="admin-row admin-row--draggable{% if not project.published %} is-draft{% endif %}{% if firstPublished and project.id == firstPublished.id %} is-preview-active{% endif %}" data-reorder-id="{{ project.id }}" data-editable-row="project_{{ project.id }}" data-filter-text="{{ project.title|lower }} {{ project.discipline|lower }} {{ project.category.label|lower }} {{ project.template.label|lower }}">
+                                <span class="drag-handle" data-drag-handle title="Glisser pour réorganiser" aria-label="Déplacer {{ project.title }}">⋮⋮</span>
                                 <img src="{{ media_url(project.cover) }}" alt="{{ project.title }}" class="admin-row__thumb">
 
                                 <div>
@@ -82,6 +84,8 @@
             </section>
         </div>
 
+        <div class="studio-resizer" data-split-resizer aria-hidden="true"></div>
+
         <aside class="studio-preview" data-studio-preview aria-label="Aperçu du projet sélectionné">
             <div class="studio-preview-card studio-preview-card--fill">
                 <div class="studio-preview__bar">
@@ -91,7 +95,9 @@
                         <span class="studio-preview__url" data-preview-url>{{ firstPublished ? firstPublished.title : '/a-la-carte' }}</span>
                     </div>
                     <div class="studio-preview__tools">
-                        <button type="button" class="btn-ghost admin-btn--sm is-active" data-preview-device="desktop">Desktop</button>
+                        <button type="button" class="btn-secondary admin-btn--sm btn-select-mode is-active" aria-pressed="true" data-preview-select-mode title="Cliquez sur un élément pour le modifier">Pointer</button>
+                        <button type="button" class="btn-ghost admin-btn--sm is-active" data-preview-device="desktop">Bureau</button>
+                        <button type="button" class="btn-ghost admin-btn--sm" data-preview-device="tablet">Tablette</button>
                         <button type="button" class="btn-ghost admin-btn--sm" data-preview-device="mobile">390px</button>
                         <button type="button" class="btn-icon" data-preview-refresh title="Actualiser l’aperçu" aria-label="Actualiser l’aperçu">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
@@ -101,7 +107,7 @@
                     </div>
                 </div>
                 <div class="studio-preview__viewport" data-preview-viewport>
-                    <iframe src="{{ defaultPreviewUrl }}" title="Aperçu en direct du projet" class="studio-preview__iframe" data-preview-iframe></iframe>
+                    <iframe src="{{ defaultPreviewIframeUrl }}" title="Aperçu en direct du projet" class="studio-preview__iframe" data-preview-iframe></iframe>
                 </div>
             </div>
         </aside>

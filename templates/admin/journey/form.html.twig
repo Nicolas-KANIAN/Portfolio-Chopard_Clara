@@ -4,7 +4,7 @@
 {% block page_title %}{{ isNew ? 'Ajouter une entrée' : 'Modifier une entrée' }}{% endblock %}
 
 {% block topbar_actions %}
-    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-expanded="false" data-preview-drawer-open>Aperçu en direct</button>
+    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open>Masquer l’aperçu</button>
 {% endblock %}
 
 {% block body %}
@@ -17,6 +17,7 @@
                     <span class="admin-sticky-save__state" data-dirty-indicator>Tout est enregistré</span>
                     <div class="admin-row__actions">
                         <a href="{{ path('app_admin_journey') }}" class="btn-ghost admin-btn--sm">← Parcours</a>
+                        <button type="button" class="btn-ghost admin-btn--sm btn-reset-dirty" data-reset-dirty hidden>Annuler</button>
                         <span class="admin-kbd">Ctrl+S</span>
                         <button type="submit" class="btn-primary admin-btn--sm">{{ isNew ? 'Ajouter' : 'Enregistrer' }}</button>
                     </div>
@@ -128,6 +129,8 @@
             </form>
         </div>
 
+        <div class="studio-resizer" data-split-resizer aria-hidden="true"></div>
+
         <aside class="studio-preview" data-studio-preview aria-label="Aperçu temps réel de l’entrée">
             <div class="studio-preview-card studio-preview-card--fill">
                 <div class="studio-preview__bar">
@@ -164,7 +167,7 @@
                 </div>
                 <div class="studio-preview__pane" data-preview-pane="page" hidden>
                     <div class="studio-preview__viewport" data-preview-viewport>
-                        <iframe src="{{ path('app_journey') }}" title="Page Le parcours" class="studio-preview__iframe" data-preview-iframe loading="lazy"></iframe>
+                        <iframe src="{{ path('app_journey', {admin_preview: 1}) }}" title="Page Le parcours" class="studio-preview__iframe" data-preview-iframe loading="lazy"></iframe>
                     </div>
                 </div>
             </div>

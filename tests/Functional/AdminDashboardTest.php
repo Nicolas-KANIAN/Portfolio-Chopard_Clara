@@ -51,7 +51,7 @@ final class AdminDashboardTest extends WebTestCase
         self::assertStringContainsString("script-src 'self'", (string) $resp->headers->get('Content-Security-Policy'));
         self::assertSame(1, $login->filter('meta[name="robots"][content="noindex, nofollow"]')->count());
 
-        // Public : cadenas fermé présent dans le footer, zéro bandeau Mode édition, zéro data-edit-href
+        // Public : cadenas fermé présent dans le footer, zéro bandeau Mode édition, zéro data-edit-href, zéro admin-preview-bridge
         $home = $client->request('GET', '/');
         self::assertResponseIsSuccessful();
         $homeHtml = (string) $client->getResponse()->getContent();
@@ -61,6 +61,19 @@ final class AdminDashboardTest extends WebTestCase
         self::assertSame(0, $home->filter('.edit-mode-bar')->count());
         self::assertStringNotContainsString('data-edit-href', $homeHtml);
         self::assertStringNotContainsString('edit-mode-', $homeHtml);
+        self::assertStringNotContainsString('admin-preview-bridge', $homeHtml);
+        self::assertGreaterThan(0, $home->filter('[data-editable-key]')->count());
+
+        // ?admin_preview=1 en anonyme ne doit JAMAIS charger le CSS du pont admin
+        $client->request('GET', '/?admin_preview=1');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('admin-preview-bridge', (string) $client->getResponse()->getContent());
+
+        // Routes POST reorder refusées en anonyme
+        $client->request('POST', '/admin/projets/reordonner', [], [], ['CONTENT_TYPE' => 'application/json'], '{"ids":[1]}');
+        self::assertResponseRedirects('/admin/connexion');
+        $client->request('POST', '/admin/parcours/reordonner', [], [], ['CONTENT_TYPE' => 'application/json'], '{"section":"stages","ids":[1]}');
+        self::assertResponseRedirects('/admin/connexion');
 
         // Sitemap ne contient jamais /admin
         $client->request('GET', '/sitemap.xml');
@@ -174,11 +187,17 @@ final class AdminDashboardTest extends WebTestCase
         // Présence des panneaux d'aperçu temps réel et contrôles CSS custom
         $dashCrawler = $client->request('GET', '/admin');
         self::assertSame(1, $dashCrawler->filter('[data-studio-preview]')->count());
+        self::assertSame(1, $dashCrawler->filter('[data-split-resizer]')->count());
+        self::assertSame(1, $dashCrawler->filter('iframe[src="/?admin_preview=1"]')->count());
         self::assertSame(6, $dashCrawler->filter('.admin-shortcut')->count());
+        self::assertGreaterThanOrEqual(1, $dashCrawler->filter('[data-quick-search]')->count());
+        self::assertGreaterThanOrEqual(4, $dashCrawler->filter('.health-pill')->count());
 
         $contentsCrawler = $client->request('GET', '/admin/contenus?onglet=accueil');
         self::assertSame(1, $contentsCrawler->filter('[data-studio-preview]')->count());
         self::assertSame(1, $contentsCrawler->filter('[data-contents-form]')->count());
+        self::assertSame(1, $contentsCrawler->filter('[data-preview-select-mode]')->count());
+        self::assertSame(1, $contentsCrawler->filter('[data-reset-dirty]')->count());
 
         $appearanceCrawler = $client->request('GET', '/admin/apparence');
         self::assertSame(1, $appearanceCrawler->filter('[data-studio-preview]')->count());
@@ -190,14 +209,59 @@ final class AdminDashboardTest extends WebTestCase
         self::assertSame(1, $cvAdminCrawler->filter('[data-dropzone]')->count());
         self::assertSame(1, $cvAdminCrawler->filter('iframe[src="/admin/cv/apercu"]')->count());
 
-        // Vérification compilation AssetMapper de admin.js et de ses 5 modules ./admin/*.js
+        // ?admin_preview=1 en ROLE_ADMIN charge bien admin-preview-bridge.css et masque edit-mode-bar
+        $previewHome = $client->request('GET', '/?admin_preview=1');
+        self::assertResponseIsSuccessful();
+        $previewHomeHtml = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('admin-preview-bridge', $previewHomeHtml);
+        self::assertSame(0, $previewHome->filter('.edit-mode-bar')->count());
+
+        // Vérification présence data-editable-key sur les pages publiques clés
+        foreach (['/', '/en-cuisine', '/a-la-carte', '/le-parcours', '/la-reservation'] as $editablePage) {
+            $ec = $client->request('GET', $editablePage);
+            self::assertResponseIsSuccessful();
+            self::assertGreaterThan(0, $ec->filter('[data-editable-key]')->count(), "data-editable-key manquant sur {$editablePage}.");
+        }
+
+        // Vérification routes POST drag & drop reorder (CSRF invalide -> 403, CSRF valide -> 200 OK)
+        $projectsAdmin = $client->request('GET', '/admin/projets');
+        $projReorderList = $projectsAdmin->filter('[data-reorder-list]');
+        $projCsrf = (string) $projReorderList->attr('data-reorder-csrf');
+        $projIds = $projReorderList->filter('[data-reorder-id]')->each(static fn ($n) => (int) $n->attr('data-reorder-id'));
+        self::assertNotEmpty($projIds);
+
+        $client->request('POST', '/admin/projets/reordonner', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(['_csrf_token' => 'invalide', 'ids' => $projIds], JSON_THROW_ON_ERROR));
+        self::assertResponseStatusCodeSame(403);
+
+        $client->request('POST', '/admin/projets/reordonner', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(['_csrf_token' => $projCsrf, 'ids' => $projIds], JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+        self::assertSame(['ok' => true], json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR));
+
+        $journeyAdmin = $client->request('GET', '/admin/parcours');
+        $stageReorderList = $journeyAdmin->filter('[data-reorder-section="stages"]');
+        $journeyCsrf = (string) $stageReorderList->attr('data-reorder-csrf');
+        $stageIds = $stageReorderList->filter('[data-reorder-id]')->each(static fn ($n) => (int) $n->attr('data-reorder-id'));
+        self::assertNotEmpty($stageIds);
+
+        $client->request('POST', '/admin/parcours/reordonner', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(['_csrf_token' => 'invalide', 'section' => 'stages', 'ids' => $stageIds], JSON_THROW_ON_ERROR));
+        self::assertResponseStatusCodeSame(403);
+
+        $client->request('POST', '/admin/parcours/reordonner', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(['_csrf_token' => $journeyCsrf, 'section' => 'stages', 'ids' => $stageIds], JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+        self::assertSame(['ok' => true], json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR));
+
+        // Vérification compilation AssetMapper de admin.js et de tous ses modules ./admin/*.js
         $projectDir = self::getContainer()->getParameter('kernel.project_dir');
+        $sourceAdminModules = glob($projectDir . '/assets/admin/*.js');
+        self::assertIsArray($sourceAdminModules);
+        $expectedAdminCount = count($sourceAdminModules);
+        self::assertGreaterThanOrEqual(7, $expectedAdminCount);
         $compiledAdminJs = glob($projectDir . '/public/assets/admin-*.js');
         self::assertIsArray($compiledAdminJs);
         self::assertNotEmpty($compiledAdminJs);
         $adminJsContent = (string) file_get_contents($compiledAdminJs[0]);
         preg_match_all('/from\s+[\'"](\.\/admin\/[a-z0-9_-]+\.js)[\'"]/i', $adminJsContent, $adminMatches);
-        self::assertCount(5, $adminMatches[1], 'Les 5 imports ./admin/*.js doivent être présents dans admin-*.js.');
+        self::assertCount($expectedAdminCount, $adminMatches[1], "Les {$expectedAdminCount} imports ./admin/*.js doivent être présents dans admin-*.js.");
         foreach ($adminMatches[1] as $relPath) {
             self::assertFileExists($projectDir . '/public/assets/' . ltrim($relPath, './'));
         }
