@@ -27,33 +27,40 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
         $response = $event->getResponse();
         $headers = $response->headers;
 
-        // Tous les scripts (app.js, Swiper, GLightbox) et polices WOFF2 sont hébergés localement en 'self'.
+        $path = $request->getPathInfo();
+        $isAdmin = $path === '/admin' || str_starts_with($path, '/admin/');
+
+        // Tous les scripts (app.js, admin.js, Swiper, GLightbox) et polices WOFF2 sont hébergés localement en 'self'.
         // 'unsafe-inline' est conservé sur style-src pour Swiper/GLightbox et les styles dynamiques JS du scrollytelling.
-        $csp = implode('; ', [
+        // X-Frame-Options: SAMEORIGIN et frame-ancestors 'self' bloquent le clickjacking externe tout en autorisant l'aperçu temps réel /admin.
+        $directives = [
             "default-src 'self'",
             "script-src 'self'",
             "style-src 'self' 'unsafe-inline'",
             "font-src 'self' data:",
-            "img-src 'self' data:",
+            $isAdmin ? "img-src 'self' data: blob:" : "img-src 'self' data:",
             "media-src 'self'",
             "connect-src 'self'",
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'",
-            "frame-ancestors 'none'",
-        ]);
+            "frame-ancestors 'self'",
+        ];
 
-        $headers->set('Content-Security-Policy', $csp);
+        if ($isAdmin) {
+            $directives[] = "frame-src 'self' blob:";
+        }
+
+        $headers->set('Content-Security-Policy', implode('; ', $directives));
         $headers->set('X-Content-Type-Options', 'nosniff');
-        $headers->set('X-Frame-Options', 'DENY');
+        $headers->set('X-Frame-Options', 'SAMEORIGIN');
         $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
         $headers->set('Cross-Origin-Opener-Policy', 'same-origin');
         $headers->set('Cross-Origin-Resource-Policy', 'same-origin');
         $headers->remove('X-Powered-By');
 
-        $path = $request->getPathInfo();
-        if ($path === '/admin' || str_starts_with($path, '/admin/') || $response->getStatusCode() >= 400) {
+        if ($isAdmin || $response->getStatusCode() >= 400) {
             $headers->set('X-Robots-Tag', 'noindex, nofollow');
         }
 

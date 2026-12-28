@@ -37,6 +37,7 @@ final class AdminDashboardTest extends WebTestCase
             '/admin/apparence',
             '/admin/messages',
             '/admin/cv',
+            '/admin/cv/apercu',
         ] as $protectedUrl) {
             $client->request('GET', $protectedUrl);
             self::assertResponseRedirects('/admin/connexion', 302, "La route {$protectedUrl} doit rediriger vers /admin/connexion.");
@@ -149,8 +150,56 @@ final class AdminDashboardTest extends WebTestCase
             $client->request('GET', $adminUrl);
             self::assertResponseIsSuccessful("La route admin {$adminUrl} doit répondre 200 OK.");
             $resp = $client->getResponse();
+            $csp = (string) $resp->headers->get('Content-Security-Policy');
             self::assertSame('noindex, nofollow', $resp->headers->get('X-Robots-Tag'));
-            self::assertStringContainsString("script-src 'self'", (string) $resp->headers->get('Content-Security-Policy'));
+            self::assertSame('SAMEORIGIN', $resp->headers->get('X-Frame-Options'));
+            self::assertStringContainsString("script-src 'self'", $csp);
+            self::assertStringContainsString("frame-ancestors 'self'", $csp);
+            self::assertStringContainsString("frame-src 'self' blob:", $csp);
+            self::assertStringContainsString("img-src 'self' data: blob:", $csp);
+            $html = (string) $resp->getContent();
+            self::assertStringNotContainsString('onclick=', $html, "Handler inline onclick détecté sur {$adminUrl}.");
+            self::assertStringNotContainsString('onchange=', $html, "Handler inline onchange détecté sur {$adminUrl}.");
+        }
+
+        // Aperçu inline du CV PDF réservé à ROLE_ADMIN
+        $client->request('GET', '/admin/cv/apercu');
+        self::assertResponseIsSuccessful();
+        $cvPreviewResp = $client->getResponse();
+        self::assertSame('application/pdf', $cvPreviewResp->headers->get('Content-Type'));
+        self::assertStringContainsString('inline', (string) $cvPreviewResp->headers->get('Content-Disposition'));
+        self::assertSame('SAMEORIGIN', $cvPreviewResp->headers->get('X-Frame-Options'));
+        self::assertStringContainsString('no-store', (string) $cvPreviewResp->headers->get('Cache-Control'));
+
+        // Présence des panneaux d'aperçu temps réel et contrôles CSS custom
+        $dashCrawler = $client->request('GET', '/admin');
+        self::assertSame(1, $dashCrawler->filter('[data-studio-preview]')->count());
+        self::assertSame(6, $dashCrawler->filter('.admin-shortcut')->count());
+
+        $contentsCrawler = $client->request('GET', '/admin/contenus?onglet=accueil');
+        self::assertSame(1, $contentsCrawler->filter('[data-studio-preview]')->count());
+        self::assertSame(1, $contentsCrawler->filter('[data-contents-form]')->count());
+
+        $appearanceCrawler = $client->request('GET', '/admin/apparence');
+        self::assertSame(1, $appearanceCrawler->filter('[data-studio-preview]')->count());
+        self::assertSame(1, $appearanceCrawler->filter('.serp-card [data-serp-title]')->count());
+        self::assertGreaterThanOrEqual(2, $appearanceCrawler->filter('.toggle-switch')->count());
+
+        $cvAdminCrawler = $client->request('GET', '/admin/cv');
+        self::assertSame(1, $cvAdminCrawler->filter('[data-studio-preview]')->count());
+        self::assertSame(1, $cvAdminCrawler->filter('[data-dropzone]')->count());
+        self::assertSame(1, $cvAdminCrawler->filter('iframe[src="/admin/cv/apercu"]')->count());
+
+        // Vérification compilation AssetMapper de admin.js et de ses 5 modules ./admin/*.js
+        $projectDir = self::getContainer()->getParameter('kernel.project_dir');
+        $compiledAdminJs = glob($projectDir . '/public/assets/admin-*.js');
+        self::assertIsArray($compiledAdminJs);
+        self::assertNotEmpty($compiledAdminJs);
+        $adminJsContent = (string) file_get_contents($compiledAdminJs[0]);
+        preg_match_all('/from\s+[\'"](\.\/admin\/[a-z0-9_-]+\.js)[\'"]/i', $adminJsContent, $adminMatches);
+        self::assertCount(5, $adminMatches[1], 'Les 5 imports ./admin/*.js doivent être présents dans admin-*.js.');
+        foreach ($adminMatches[1] as $relPath) {
+            self::assertFileExists($projectDir . '/public/assets/' . ltrim($relPath, './'));
         }
 
         // Endpoint JSON médiathèque

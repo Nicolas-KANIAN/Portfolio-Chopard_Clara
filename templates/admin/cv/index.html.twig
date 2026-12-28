@@ -3,48 +3,106 @@
 {% block title %}Mon CV (PDF) | Administration{% endblock %}
 {% block page_title %}Mon CV (PDF){% endblock %}
 
+{% block topbar_actions %}
+    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-expanded="false" data-preview-drawer-open>Aperçu du PDF</button>
+{% endblock %}
+
 {% block body %}
-    <section class="admin-card">
-        <div class="admin-card__head">
-            <h2>Fichier actuellement en ligne</h2>
-            {% if cvExists %}
-                <a href="{{ path('app_download_cv') }}" class="admin-btn admin-btn--sm">Télécharger le CV actuel</a>
-            {% endif %}
-        </div>
+    <div class="studio-split studio-split--wide-preview">
+        <div class="studio-editor">
+            <section class="admin-card">
+                <div class="admin-card__head">
+                    <h2>Fichier actuellement en ligne</h2>
+                    {% if cvExists %}
+                        <a href="{{ path('app_download_cv') }}" class="btn-secondary admin-btn--sm">Télécharger</a>
+                    {% endif %}
+                </div>
 
-        {% if cvExists %}
-            <div class="admin-row__meta">
-                <span class="admin-badge admin-badge--published">Disponible</span>
-                <span><strong>CV-Clara-Chopard.pdf</strong></span>
-                <span>·</span>
-                <span>{{ cvSizeKb }} Ko</span>
-                {% if cvUpdatedAt %}
-                    <span>·</span>
-                    <span>Mis à jour le {{ cvUpdatedAt|date('d/m/Y à H:i') }}</span>
+                {% if cvExists %}
+                    <div class="status-list">
+                        <div class="status-row">
+                            <span class="status-row__label">Statut</span>
+                            <span class="admin-badge admin-badge--published">Disponible en ligne</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-row__label">Nom du fichier</span>
+                            <span class="status-row__value">CV-Clara-Chopard.pdf</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-row__label">Poids</span>
+                            <span class="status-row__value">{{ cvSizeKb }} Ko</span>
+                        </div>
+                        {% if cvUpdatedAt %}
+                            <div class="status-row">
+                                <span class="status-row__label">Dernière mise à jour</span>
+                                <span class="status-row__value">{{ cvUpdatedAt|date('d/m/Y à H:i') }}</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <p class="admin-empty">Aucun fichier CV PDF n’est actuellement présent.</p>
                 {% endif %}
-            </div>
-        {% else %}
-            <p class="admin-empty">Aucun fichier CV PDF n’est actuellement présent.</p>
-        {% endif %}
-    </section>
+            </section>
 
-    <section class="admin-card">
-        <div class="admin-card__head">
-            <h2>Remplacer le CV</h2>
+            <section class="admin-card">
+                <div class="admin-card__head">
+                    <h2>Remplacer le CV</h2>
+                </div>
+
+                <form method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_cv_upload') }}">
+
+                    <div class="dropzone" data-dropzone>
+                        <input type="file" id="cvFile" name="cvFile" accept="application/pdf" class="sr-only-input" data-cv-file-input required>
+                        <span class="dropzone__icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+                        </span>
+                        <p class="dropzone__title">Glissez votre nouveau CV PDF ici</p>
+                        <p class="dropzone__hint">Format PDF uniquement · max 5 Mo · Aperçu immédiat à droite avant publication</p>
+                        <label for="cvFile" class="btn-secondary admin-btn--sm">Parcourir mes fichiers</label>
+                        <div class="dropzone__files" data-dropzone-files hidden></div>
+                    </div>
+
+                    <p class="admin-help" style="margin-top: 0.75rem;">Une fois publié, le nouveau PDF remplace immédiatement celui proposé au téléchargement sur La réservation.</p>
+
+                    <div class="admin-form-actions">
+                        <button type="submit" class="btn-primary">Envoyer et publier le CV</button>
+                    </div>
+                </form>
+            </section>
         </div>
 
-        <form method="post" enctype="multipart/form-data">
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_cv_upload') }}">
+        <aside class="studio-preview" data-studio-preview aria-label="Visionneuse PDF du CV">
+            <div class="studio-preview-card studio-preview-card--fill">
+                <div class="studio-preview__bar">
+                    <div class="studio-preview__title-group">
+                        <span class="studio-preview__dot" data-preview-dot aria-hidden="true"></span>
+                        <span class="studio-preview__label">Visionneuse PDF</span>
+                        <span class="studio-preview__url" data-preview-url>CV-Clara-Chopard.pdf</span>
+                    </div>
+                    <div class="studio-preview__tools">
+                        {% if cvExists %}
+                            <a href="{{ path('app_admin_cv_preview') }}" class="btn-secondary admin-btn--sm" data-preview-open-tab target="_blank" rel="noopener noreferrer">Ouvrir le PDF ↗</a>
+                        {% endif %}
+                        <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer l’aperçu">×</button>
+                    </div>
+                </div>
 
-            <div class="admin-field">
-                <label for="cvFile">Nouveau fichier CV (PDF uniquement, max 5 Mo)</label>
-                <input type="file" id="cvFile" name="cvFile" accept="application/pdf" required>
-                <span class="admin-help">Le fichier remplacera immédiatement le PDF téléchargeable sur la page La réservation.</span>
-            </div>
+                <div class="studio-preview__banner" data-cv-preview-banner hidden>
+                    <span>Aperçu du nouveau fichier — cliquez sur « Envoyer et publier le CV » pour remplacer le PDF en ligne.</span>
+                    <button type="button" class="btn-secondary admin-btn--sm" data-cv-reset-preview>Annuler</button>
+                </div>
 
-            <div class="admin-form-actions">
-                <button type="submit" class="admin-btn admin-btn--primary">Envoyer et publier le CV</button>
+                <div class="studio-preview__viewport studio-preview__viewport--pdf" data-preview-viewport>
+                    {% if cvExists %}
+                        <iframe src="{{ path('app_admin_cv_preview') }}" data-original-src="{{ path('app_admin_cv_preview') }}" title="Aperçu du CV PDF de Clara Chopard" class="studio-preview__iframe" data-preview-iframe></iframe>
+                    {% else %}
+                        <div class="admin-empty-state">
+                            <p>Aucun CV PDF en ligne. Déposez un fichier à gauche pour le prévisualiser.</p>
+                        </div>
+                    {% endif %}
+                </div>
             </div>
-        </form>
-    </section>
+        </aside>
+    </div>
 {% endblock %}

@@ -8,9 +8,11 @@ use App\Repository\ContactMessageRepository;
 use App\Service\MediaUploader;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -55,5 +57,24 @@ final class AdminCvController extends AbstractController
             'cvUpdatedAt' => $exists ? (new \DateTimeImmutable())->setTimestamp((int) filemtime($cvPath)) : null,
             'unreadCount' => $messageRepository->countUnread(),
         ]);
+    }
+
+    #[Route('/apercu', name: 'app_admin_cv_preview', methods: ['GET'])]
+    public function preview(#[Autowire('%kernel.project_dir%')] string $projectDir): BinaryFileResponse
+    {
+        $cvPath = $projectDir . '/public/documents/CV-Clara-Chopard.pdf';
+        if (!is_file($cvPath)) {
+            throw $this->createNotFoundException('Le CV demandé est introuvable.');
+        }
+
+        $response = new BinaryFileResponse($cvPath);
+        $response->headers->set('Content-Type', 'application/pdf');
+        $response->headers->set('Cache-Control', 'no-store, private');
+        $response->setContentDisposition(
+            ResponseHeaderBag::DISPOSITION_INLINE,
+            'CV-Clara-Chopard.pdf'
+        );
+
+        return $response;
     }
 }

@@ -55,9 +55,9 @@ final class PortfolioSmokeTest extends WebTestCase
             self::assertStringContainsString("media-src 'self'", $csp, "CSP media-src 'self' manquante sur {$uri}.");
             self::assertStringNotContainsString('fonts.googleapis.com', $csp, "Domaine Google Fonts résiduel dans la CSP sur {$uri}.");
             self::assertStringNotContainsString('fonts.gstatic.com', $csp, "Domaine fonts.gstatic.com résiduel dans la CSP sur {$uri}.");
-            self::assertStringContainsString("frame-ancestors 'none'", $csp, "frame-ancestors manquant sur {$uri}.");
+            self::assertStringContainsString("frame-ancestors 'self'", $csp, "frame-ancestors 'self' manquant sur {$uri}.");
             self::assertSame('nosniff', $response->headers->get('X-Content-Type-Options'), "X-Content-Type-Options manquant sur {$uri}.");
-            self::assertSame('DENY', $response->headers->get('X-Frame-Options'), "X-Frame-Options manquant sur {$uri}.");
+            self::assertSame('SAMEORIGIN', $response->headers->get('X-Frame-Options'), "X-Frame-Options SAMEORIGIN manquant sur {$uri}.");
             self::assertSame('strict-origin-when-cross-origin', $response->headers->get('Referrer-Policy'), "Referrer-Policy manquant sur {$uri}.");
             self::assertSame('same-origin', $response->headers->get('Cross-Origin-Opener-Policy'), "COOP manquant sur {$uri}.");
             self::assertSame('same-origin', $response->headers->get('Cross-Origin-Resource-Policy'), "CORP manquant sur {$uri}.");
@@ -561,7 +561,7 @@ final class PortfolioSmokeTest extends WebTestCase
         self::assertStringContainsString("script-src 'self'", (string) $errResp->headers->get('Content-Security-Policy'));
         self::assertSame('same-origin', $errResp->headers->get('Cross-Origin-Opener-Policy'));
         self::assertSame('same-origin', $errResp->headers->get('Cross-Origin-Resource-Policy'));
-        self::assertSame('DENY', $errResp->headers->get('X-Frame-Options'));
+        self::assertSame('SAMEORIGIN', $errResp->headers->get('X-Frame-Options'));
 
         $client->request('GET', '/a-la-carte/..%2F..%2Fetc%2Fpasswd');
         self::assertResponseStatusCodeSame(404);

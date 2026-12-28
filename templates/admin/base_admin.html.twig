@@ -23,8 +23,6 @@
                     </span>
                 </a>
 
-                <a href="{{ path('app_home') }}" class="admin-btn admin-btn--gold-outline admin-btn--sm admin-btn--block">Voir le site ↗</a>
-
                 <nav class="admin-nav" aria-label="Navigation administration">
                     <a href="{{ path('app_admin_dashboard') }}" class="admin-nav__link{% if current_route == 'app_admin_dashboard' %} is-active{% endif %}">
                         <span class="admin-nav__item">
@@ -93,29 +91,41 @@
             <div class="admin-main">
                 <header class="admin-topbar">
                     <div class="admin-topbar__left">
-                        <button type="button" class="admin-menu-btn" aria-expanded="false" aria-controls="admin-sidebar" data-admin-menu-toggle>Menu</button>
+                        <button type="button" class="btn-secondary admin-btn--sm admin-menu-btn" aria-expanded="false" aria-controls="admin-sidebar" data-admin-menu-toggle>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                            <span>Menu</span>
+                        </button>
                         <h1 class="admin-topbar__title">{% block page_title %}Tableau de bord{% endblock %}</h1>
                     </div>
-                    <div class="admin-row__actions">
+                    <div class="admin-topbar__actions">
+                        {% block topbar_actions %}{% endblock %}
                         {% if back_url starts with '/' and not (back_url starts with '//') %}
-                            <a href="{{ back_url }}" class="admin-btn admin-btn--sm">← Revenir à la page</a>
+                            <a href="{{ back_url }}" class="btn-ghost admin-btn--sm">← Revenir à la page</a>
                         {% endif %}
-                        <a href="{{ path('app_home') }}" class="admin-btn admin-btn--sm">Voir le site ↗</a>
+                        <a href="{{ path('app_home') }}" class="admin-btn admin-btn--gold-outline admin-btn--sm" target="_blank" rel="noopener noreferrer">
+                            <span>Voir le site ↗</span>
+                        </a>
                     </div>
                 </header>
 
                 <main class="admin-content">
-                    {% for label, messages in app.flashes %}
-                        {% for message in messages %}
-                            <div class="admin-flash admin-flash--{{ label == 'error' ? 'error' : 'success' }}" role="status">
-                                {{ message }}
-                            </div>
-                        {% endfor %}
-                    {% endfor %}
-
                     {% block body %}{% endblock %}
                 </main>
             </div>
+        </div>
+
+        <div class="studio-preview-backdrop" data-preview-backdrop></div>
+
+        {# Notifications flash en toasts discrets #}
+        <div class="admin-toasts" aria-live="polite" aria-atomic="true">
+            {% for label, messages in app.flashes %}
+                {% for message in messages %}
+                    <div class="admin-toast admin-toast--{{ label == 'error' ? 'error' : 'success' }}" role="status" data-admin-toast>
+                        <span>{{ message }}</span>
+                        <button type="button" class="admin-toast__close" data-toast-close aria-label="Fermer la notification">×</button>
+                    </div>
+                {% endfor %}
+            {% endfor %}
         </div>
 
         {# Modale partagée : Sélecteur de média (100 % CSP 'self') #}
@@ -124,13 +134,13 @@
             <div class="admin-modal__panel">
                 <div class="admin-modal__head">
                     <h2 id="media-modal-title">Choisir une image dans la médiathèque</h2>
-                    <button type="button" class="admin-btn admin-btn--sm" data-media-modal-close aria-label="Fermer la médiathèque">Fermer</button>
+                    <button type="button" class="btn-secondary admin-btn--sm" data-media-modal-close aria-label="Fermer la médiathèque">Fermer</button>
                 </div>
                 <div class="admin-modal__toolbar">
                     <input type="search" class="admin-search" placeholder="Rechercher par nom de fichier…" data-media-modal-search>
-                    <label class="admin-btn admin-btn--primary admin-btn--sm">
+                    <label class="btn-primary admin-btn--sm">
                         <span>+ Importer</span>
-                        <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden data-media-modal-upload>
+                        <input type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only-input" data-media-modal-upload>
                     </label>
                 </div>
                 <div class="admin-modal__status" data-media-modal-status></div>
