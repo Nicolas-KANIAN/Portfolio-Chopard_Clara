@@ -89,6 +89,10 @@ class Project
     #[ORM\Column(type: Types::JSON)]
     private array $tools = [];
 
+    /** @var list<string> */
+    #[ORM\Column(name: 'skills', type: Types::JSON)]
+    private array $skills = [];
+
     /** @var list<array<string, mixed>> */
     #[ORM\Column(name: 'content_blocks', type: Types::JSON)]
     private array $contentBlocks = [];
@@ -382,6 +386,20 @@ class Project
         return $this;
     }
 
+    /** @return list<string> */
+    public function getSkills(): array
+    {
+        return $this->skills;
+    }
+
+    /** @param list<string> $skills */
+    public function setSkills(array $skills): self
+    {
+        $this->skills = array_values(array_filter(array_map('trim', $skills), static fn (string $v): bool => $v !== ''));
+
+        return $this;
+    }
+
     /** @return list<array<string, mixed>> */
     public function getContentBlocks(): array
     {
@@ -484,6 +502,7 @@ class Project
             'audioDuration' => $this->media['audioDuration'] ?? null,
             'audiovisualSpecs' => $this->media['audiovisualSpecs'] ?? null,
             'tools' => $this->tools,
+            'skills' => $this->skills,
             'contentBlocks' => $this->contentBlocks,
             'externalUrl' => $this->externalUrl,
             'externalLabel' => $this->externalLabel,

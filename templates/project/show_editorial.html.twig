@@ -46,7 +46,7 @@
                     </dl>
                 </article>
 
-                <div class="gallery-card" data-project-gallery>
+                <div class="gallery-card" data-project-gallery tabindex="0" aria-label="Galerie de visuels du projet">
                     <div class="gallery-card__heading">
                         <h2>Visuels et livrables{% if project.gallery|length > 1 %} ({{ project.gallery|length }} planches){% endif %}</h2>
                         <span class="gallery-card__hint">
@@ -55,11 +55,11 @@
                         </span>
                     </div>
 
-                    <div class="swiper project-main-swiper project-main-swiper--book" data-project-main-swiper>
+                    <div class="project-main-swiper project-main-swiper--book" data-project-main-swiper>
                         <div class="swiper-wrapper">
                             {% for item in project.gallery %}
                                 {% set itemDim = image_dimensions(item.src) %}
-                                <div class="swiper-slide" data-caption="{{ item.caption }}">
+                                <div class="swiper-slide{% if loop.first %} is-active{% endif %}" data-caption="{{ item.caption }}" aria-hidden="{{ loop.first ? 'false' : 'true' }}">
                                     <a class="glightbox"
                                        href="{{ media_url(item.src) }}"
                                        data-gallery="project-{{ project.slug }}"
@@ -83,13 +83,17 @@
                             </button>
                         </div>
 
-                        <div class="swiper project-thumbs-swiper" data-project-thumbs-swiper>
+                        <div class="project-thumbs-swiper" data-project-thumbs-swiper>
                             <div class="swiper-wrapper">
                                 {% for item in project.gallery %}
                                     {% set thumbDim = image_dimensions(item.src) %}
-                                    <div class="swiper-slide">
+                                    <button type="button"
+                                            class="swiper-slide project-thumb-btn{% if loop.first %} swiper-slide-thumb-active is-active{% endif %}"
+                                            data-project-thumb="{{ loop.index0 }}"
+                                            aria-label="Afficher la planche {{ loop.index }} : {{ item.alt }}"
+                                            aria-current="{{ loop.first ? 'true' : 'false' }}">
                                         <img src="{{ media_url(item.src) }}" alt="Miniature : {{ item.alt }}"{% if thumbDim %} width="{{ thumbDim.width }}" height="{{ thumbDim.height }}"{% endif %} loading="lazy" decoding="async">
-                                    </div>
+                                    </button>
                                 {% endfor %}
                             </div>
                         </div>

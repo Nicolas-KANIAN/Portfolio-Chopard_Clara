@@ -35,6 +35,8 @@ final class ProjectSeeder
         private readonly string $granolaUrl,
         #[Autowire('%app.granola_live%')]
         private readonly bool $granolaLive,
+        #[Autowire('%app.linkedin_url%')]
+        private readonly string $linkedinUrl,
         #[Autowire('%kernel.project_dir%')]
         private readonly string $projectDir,
     ) {
@@ -48,7 +50,7 @@ final class ProjectSeeder
         $caudalieVideoRel = 'uploads/projets/pub-caudalie.mp4';
         $caudalieExists = is_file($this->projectDir . '/public/' . $caudalieVideoRel);
 
-        $trailerVideoRel = 'uploads/projets/bande-annonce-babysitting.mp4';
+        $trailerVideoRel = 'uploads/projets/babysitting-bande-annonce.mp4';
         $trailerExists = is_file($this->projectDir . '/public/' . $trailerVideoRel);
 
         $trailerAudioRel = 'uploads/projets/bande-annonce-babysitting.mp3';
@@ -65,7 +67,7 @@ final class ProjectSeeder
                 'category' => 'universitaire',
                 'categoryLabel' => 'Projet universitaire',
                 'discipline' => 'Édition culinaire',
-                'yearLabel' => '2025-2026',
+                'yearLabel' => '2026',
                 'summary' => 'Création complète d’un livre de recettes italiennes de 8 pages, pensé comme un carnet de famille chaleureux et facile à lire.',
                 'contextShort' => 'Concevoir un livre de recettes italiennes fidèle à l’esprit d’un cahier de famille.',
                 'deliverablesShort' => 'Livre de 8 pages consultable en flipbook interactif et illustrations vectorielles.',
@@ -158,6 +160,14 @@ final class ProjectSeeder
                     ['type' => 'ai', 'label' => 'Illustrator'],
                     ['type' => 'id', 'label' => 'InDesign'],
                 ],
+                'skills' => [
+                    'Direction artistique',
+                    'Mise en page éditoriale',
+                    'Design graphique',
+                    'Identité visuelle',
+                    'Typographie',
+                    'Création de contenu',
+                ],
             ],
 
             // 2. Spot publicitaire Caudalie (Cosmétique et audiovisuel)
@@ -171,71 +181,80 @@ final class ProjectSeeder
                 'categoryLabel' => 'Projet universitaire',
                 'discipline' => 'Audiovisuel et publicité',
                 'yearLabel' => '2026',
-                'summary' => 'Réalisation d’un spot publicitaire de 28 secondes pour la marque de cosmétique naturelle Caudalie, avec une image lumineuse et posée.',
-                'contextShort' => 'Mettre en images l’univers soin et raisin de Caudalie dans un format court de 28 secondes.',
-                'deliverablesShort' => 'Film publicitaire HD 16:9 monté sur Premiere Pro et prêt à la diffusion.',
+                'summary' => 'Réalisation d’un spot publicitaire de 28 secondes pour la marque de cosmétique naturelle Caudalie lors d’une semaine vidéo dédiée à la promotion de marque.',
+                'contextShort' => 'Promouvoir une marque lors d’une semaine vidéo en choisissant l’univers naturel et sensoriel de Caudalie.',
+                'deliverablesShort' => 'Film publicitaire HD 16:9 monté sur Premiere Pro, visible ici et sur LinkedIn.',
                 'noteLabel' => 'Film HD · 28 s',
-                'noteText' => 'Spot publicitaire consultable directement en ligne.',
+                'noteText' => 'Spot publicitaire visible ici et sur mon profil LinkedIn.',
                 'mockup' => 'cinema',
                 'template' => 'audiovisual',
                 'cover' => 'images/projets/caudalie-poster.jpg',
                 'coverAlt' => 'Image extraite du spot publicitaire Caudalie réalisé par Clara Chopard',
                 'description' => [
-                    'Ce projet reprend les codes d’un film publicitaire pour une marque de soins naturels. L’objectif était de montrer en moins de trente secondes la douceur des textures et l’origine botanique des produits Caudalie.',
-                    'J’ai choisi un montage calme, des transitions douces et une lumière claire pour rester fidèle à l’image visuelle de la marque.',
+                    'Ce spot a été réalisé lors d’une semaine vidéo dont la consigne était de promouvoir une marque. J’ai choisi Caudalie pour son univers de cosmétiques naturels, son positionnement sensoriel et écoresponsable ainsi que la cohérence de son identité visuelle.',
+                    'Le tournage et la retouche ont été réalisés avec les réglages natifs d’un smartphone avant un montage posé sous Premiere Pro, avec des transitions douces et une lumière claire fidèles à la marque.',
                 ],
                 'ingredients' => [
-                    'Problématique' => 'Réaliser un spot court qui respecte l’image de soin naturel de Caudalie.',
+                    'Problématique' => 'Promouvoir une marque en moins de 30 secondes dans le cadre d’une semaine vidéo, tout en respectant l’identité de Caudalie.',
                     'Cible' => 'Personnes intéressées par les soins du visage et les cosmétiques d’origine naturelle.',
-                    'Parti pris créatif' => 'Une lumière claire, des plans serrés sur les produits et un rythme lent.',
-                    'Livrables' => 'Film publicitaire monté et exporté en HD 16:9 (28 secondes), lisible juste au-dessus.',
-                    'Rôle' => 'Direction artistique vidéo, tournage, montage et habillage.',
-                    'Cadre' => 'Étude de cas publicitaire réalisée en BUT Information-Communication.',
+                    'Parti pris créatif' => 'Une lumière claire, des plans serrés sur les produits et un rythme lent pour valoriser le côté sensoriel et naturel.',
+                    'Livrables' => 'Film publicitaire monté et exporté en HD 16:9 (28 secondes), consultable ici et sur mon profil LinkedIn.',
+                    'Rôle' => 'Conception-rédaction, tournage smartphone, cadrage, lumière et montage vidéo.',
+                    'Cadre' => 'Semaine vidéo réalisée en BUT Information-Communication.',
                 ],
                 'media' => [
                     'videoPath' => $caudalieExists ? $caudalieVideoRel : null,
                     'videoNote' => $caudalieExists
-                        ? 'Film publicitaire en HD (28 secondes). Pensez à activer le son pour le regarder dans de bonnes conditions.'
-                        : 'Export vidéo indisponible pour le moment.',
+                        ? 'Film publicitaire en HD (28 secondes), également disponible sur mon profil LinkedIn. Pensez à activer le son pour le regarder dans de bonnes conditions.'
+                        : 'Spot publicitaire disponible sur mon profil LinkedIn.',
                     'audiovisualSpecs' => null,
                 ],
                 'tools' => [
                     ['type' => 'pr', 'label' => 'Premiere Pro'],
-                    ['type' => 'ps', 'label' => 'Photoshop'],
-                    ['type' => 'strategy', 'label' => 'Direction artistique'],
+                    ['type' => 'camera', 'label' => 'Smartphone (réglages caméra et retouche)'],
                 ],
+                'skills' => [
+                    'Direction artistique',
+                    'Conception-rédaction publicitaire',
+                    'Tournage vidéo',
+                    'Cadrage & lumière',
+                    'Montage vidéo',
+                    'Storytelling de marque',
+                ],
+                'externalUrl' => $this->linkedinUrl,
+                'externalLabel' => 'Voir aussi sur LinkedIn',
             ],
 
-            // 3. Magazine Vogue France (Édition mode, sans jargon culinaire)
+            // 3. Magazine Vogue France (Édition mode, couverture seule sans page accessoires)
             [
                 'position' => 3,
                 'slug' => 'magazine-vogue-france',
                 'numberLabel' => 'Projet n° 03',
                 'title' => 'Magazine Vogue France',
-                'subtitle' => 'Maquette de couverture et page éditoriale dédiée aux accessoires',
+                'subtitle' => 'Maquette de couverture inspirée des codes de la presse mode',
                 'category' => 'universitaire',
                 'categoryLabel' => 'Projet universitaire',
                 'discipline' => 'Édition mode',
                 'yearLabel' => '2026',
-                'summary' => 'Création d’une couverture de presse mode (Vogue France, août 2026, n° 1067) accompagnée d’une page consacrée aux accessoires.',
-                'contextShort' => 'Reprendre les codes graphiques et typographiques de la presse mode.',
-                'deliverablesShort' => 'Couverture haute définition et planche Focus Accessoires sur le XXL Day bag.',
+                'summary' => 'Création d’une couverture de presse mode (Vogue France, août 2026, n° 1067) respectant la charte éditoriale du magazine.',
+                'contextShort' => 'Reprendre les codes graphiques et typographiques d’une couverture de presse mode.',
+                'deliverablesShort' => 'Maquette de couverture haute définition au format magazine.',
                 'noteLabel' => 'Édition mode',
-                'noteText' => 'Couverture n° 1067 et page accessoires.',
+                'noteText' => 'Couverture n° 1067, août 2026.',
                 'mockup' => 'magazine',
                 'template' => 'web',
                 'cover' => 'images/projets/vogue-clara.jpg',
                 'coverAlt' => 'Maquette de couverture Vogue France août 2026 numéro 1067 réalisée par Clara Chopard',
                 'description' => [
-                    'Ce projet m’a permis de travailler les codes de la presse mode, avec la hiérarchie des titres, le placement du logo derrière le portrait et l’équilibre des espaces blancs.',
-                    'La couverture d’août 2026 (n° 1067) fonctionne en duo avec la page Focus Accessoires consacrée au XXL Day bag. Le jeu noir et blanc du logo met en avant la forme du sac.',
+                    'Ce projet m’a permis de travailler les codes de la presse mode : la hiérarchie des titres, l’insertion du logo derrière le portrait et l’équilibre des espaces blancs autour de la photographie.',
+                    'La couverture d’août 2026 (n° 1067) associe un portrait en lumière naturelle à une composition typographique sobre, fidèle à la charte éditoriale de Vogue France.',
                 ],
                 'ingredients' => [
-                    'Problématique' => 'Respecter la mise en page de Vogue France tout en créant une couverture originale.',
+                    'Problématique' => 'Respecter la charte éditoriale de Vogue France tout en créant une couverture originale.',
                     'Cible' => 'Lecteurs de presse mode et professionnels de l’édition visuelle.',
-                    'Parti pris créatif' => 'Une typographie sobre, un portrait en lumière naturelle et un cadrage serré pour la page accessoires.',
-                    'Livrables' => 'Maquette de couverture haute définition et planche éditoriale Focus Accessoires.',
-                    'Rôle' => 'Mise en page, retouche photo et composition typographique.',
+                    'Parti pris créatif' => 'Une typographie sobre, un portrait en lumière naturelle et un placement équilibré des accroches.',
+                    'Livrables' => 'Maquette de couverture haute définition (août 2026, n° 1067).',
+                    'Rôle' => 'Direction artistique, mise en page éditoriale, retouche photo et composition typographique.',
                     'Cadre' => 'Étude de cas éditoriale réalisée en BUT Information-Communication.',
                 ],
                 'media' => [
@@ -245,17 +264,18 @@ final class ProjectSeeder
                             'alt' => 'Couverture originale Vogue France août 2026 n° 1067, Clara Chopard au naturel',
                             'caption' => 'Couverture Vogue France août 2026, n° 1067 (Esprit d’équipe, Clara Chopard au naturel).',
                         ],
-                        [
-                            'src' => 'images/projets/vogue-accessoires.jpg',
-                            'alt' => 'Planche Focus Accessoires XXL Day bag posé sur le logo Vogue Paris',
-                            'caption' => 'Planche éditoriale Focus Accessoires dédiée au XXL Day bag sur le logo Vogue Paris.',
-                        ],
                     ],
                 ],
                 'tools' => [
                     ['type' => 'ps', 'label' => 'Photoshop'],
                     ['type' => 'id', 'label' => 'InDesign'],
-                    ['type' => 'ai', 'label' => 'Illustrator'],
+                ],
+                'skills' => [
+                    'Direction artistique',
+                    'Mise en page éditoriale',
+                    'Retouche photo',
+                    'Hiérarchie typographique',
+                    'Respect d’une charte éditoriale',
                 ],
             ],
 
@@ -306,9 +326,15 @@ final class ProjectSeeder
                     ],
                 ],
                 'tools' => [
-                    ['type' => 'web', 'label' => 'Webdesign et UI'],
                     ['type' => 'wp', 'label' => 'WordPress'],
-                    ['type' => 'strategy', 'label' => 'Contenu et stratégie'],
+                    ['type' => 'canva', 'label' => 'Canva (maquettes)'],
+                ],
+                'skills' => [
+                    'Webdesign',
+                    'Maquettage UI/UX',
+                    'Intégration WordPress',
+                    'Respect d’une charte de marque',
+                    'Architecture de l’information',
                 ],
                 'externalUrl' => $this->granolaLive ? $this->granolaUrl : null,
                 'externalLabel' => 'Visiter le site Granola',
@@ -378,8 +404,14 @@ final class ProjectSeeder
                 ],
                 'tools' => [
                     ['type' => 'pr', 'label' => 'Premiere Pro'],
-                    ['type' => 'audio', 'label' => 'Sound design'],
-                    ['type' => 'strategy', 'label' => 'Montage et rythme'],
+                ],
+                'skills' => [
+                    'Montage vidéo',
+                    'Détournement de genre (recut)',
+                    'Rythme narratif',
+                    'Sound design & mixage audio',
+                    'Étalonnage noir et blanc',
+                    'Habillage graphique & titrage',
                 ],
             ],
 
@@ -389,29 +421,29 @@ final class ProjectSeeder
                 'slug' => 'communication-digitale-spa',
                 'numberLabel' => 'Projet n° 06',
                 'title' => 'Communication digitale, SPA de Strasbourg',
-                'subtitle' => 'Réseaux sociaux, vidéos courtes et sensibilisation à l’adoption',
+                'subtitle' => 'Lancement TikTok, interview, diaporamas écoles et charte graphique Canva',
                 'category' => 'entreprise',
                 'categoryLabel' => 'Projet en entreprise',
                 'discipline' => 'Réseaux sociaux',
                 'yearLabel' => '2026',
-                'summary' => 'Stage d’un mois à la SPA de Strasbourg consacré au compte TikTok officiel, aux vidéos YouTube et au calendrier de publications pour encourager l’adoption.',
-                'contextShort' => 'Communiquer avec justesse sur les réseaux sociaux pour aider les animaux du refuge à trouver une famille.',
-                'deliverablesShort' => 'Calendrier éditorial, vidéos courtes sur le compte TikTok officiel et contenus YouTube.',
+                'summary' => 'Stage d’un mois à la SPA de Strasbourg : lancement du compte TikTok officiel, interview d’un candidat aux élections municipales, refonte des diaporamas écoles et création de la charte graphique sur Canva.',
+                'contextShort' => 'Accompagner la communication du refuge à travers des contenus digitaux, print et vidéo pour sensibiliser à l’adoption.',
+                'deliverablesShort' => 'Compte TikTok lancé avec vidéos dynamiques, interview municipale, diaporamas écoles refondus et charte graphique Canva.',
                 'noteLabel' => 'Stage de 1 mois',
-                'noteText' => 'TikTok officiel, YouTube et planning de publications.',
+                'noteText' => 'TikTok, interview, diaporamas et charte Canva.',
                 'mockup' => 'editorial',
                 'template' => 'editorial',
                 'cover' => 'images/parcours/spa-strasbourg.jpg',
                 'coverAlt' => 'Clara Chopard au refuge de la SPA de Strasbourg avec un chien lors d’un tournage',
                 'description' => [
-                    'Pendant ce stage à la SPA de Strasbourg, j’ai utilisé les réseaux sociaux pour une cause concrète. L’objectif était de montrer les animaux du refuge avec respect et de donner envie aux visiteurs locaux de venir les rencontrer pour une adoption.',
-                    'Ce mois en refuge s’est poursuivi à l’IUT par une étude de campagne pour la SPA de Saverne. Ces deux travaux m’ont appris à publier régulièrement et à garder un ton honnête.',
+                    'Pendant ce stage à la SPA de Strasbourg, j’ai mené plusieurs missions concrètes pour faire connaître le refuge : lancement du compte TikTok officiel avec des vidéos dynamiques, réalisation d’une interview avec un candidat aux élections municipales et création d’une charte graphique complète sur Canva.',
+                    'J’ai également refondu et mis à jour l’ensemble des diaporamas destinés aux présentations dans les écoles, en actualisant les contenus et en modernisant le design pour mieux sensibiliser le jeune public.',
                 ],
                 'ingredients' => [
-                    'Problématique' => 'Augmenter la visibilité locale du refuge de Strasbourg et encourager l’adoption responsable grâce aux formats courts.',
-                    'Cible' => 'Habitants du secteur présents sur TikTok et YouTube, familles et futurs adoptants.',
-                    'Parti pris créatif' => 'Des vidéos simples et chaleureuses, tournées directement dans le quotidien du refuge.',
-                    'Livrables' => 'Animation du compte TikTok officiel, participation aux vidéos YouTube et tenue du calendrier éditorial.',
+                    'Problématique' => 'Structurer et dynamiser la communication locale du refuge de Strasbourg pour sensibiliser à l’adoption responsable.',
+                    'Cible' => 'Habitants du secteur présents sur TikTok, établissements scolaires, familles et futurs adoptants.',
+                    'Parti pris créatif' => 'Des vidéos dynamiques tournées au refuge et une charte graphique Canva lisible et cohérente sur tous les supports.',
+                    'Livrables' => 'Interview avec un candidat aux élections municipales, lancement du compte TikTok, refonte complète des diaporamas écoles et charte graphique sur Canva.',
                     'Rôle' => 'Stagiaire en communication digitale pendant un mois.',
                     'Cadre' => 'Stage en entreprise à la SPA de Strasbourg (2026).',
                 ],
@@ -422,17 +454,20 @@ final class ProjectSeeder
                             'alt' => 'Clara Chopard équipée d’un micro-cravate avec un chien au refuge de la SPA de Strasbourg',
                             'caption' => 'Tournage au refuge de la SPA de Strasbourg pour présenter les animaux à adopter.',
                         ],
-                        [
-                            'src' => 'images/clara-strasbourg.jpg',
-                            'alt' => 'Clara Chopard sur un pont de Strasbourg, devant la cathédrale',
-                            'caption' => 'Stage effectué à Strasbourg en 2026 autour du tournage et du calendrier éditorial.',
-                        ],
                     ],
                 ],
                 'tools' => [
+                    ['type' => 'canva', 'label' => 'Canva'],
+                    ['type' => 'web', 'label' => 'TikTok'],
                     ['type' => 'strategy', 'label' => 'Planning éditorial'],
-                    ['type' => 'web', 'label' => 'TikTok et YouTube'],
-                    ['type' => 'ps', 'label' => 'Création visuelle'],
+                ],
+                'skills' => [
+                    'Créativité',
+                    'Gestion d’événements',
+                    'Tournage de vidéos',
+                    'Marketing sur les réseaux sociaux',
+                    'Photographie',
+                    'Communication',
                 ],
             ],
         ];
@@ -480,6 +515,7 @@ final class ProjectSeeder
                 ->setIngredients($data['ingredients'])
                 ->setMedia($data['media'])
                 ->setTools($data['tools'])
+                ->setSkills($data['skills'] ?? [])
                 ->setExternalUrl($data['externalUrl'] ?? null)
                 ->setExternalLabel($data['externalLabel'] ?? null)
                 ->setExternalNote($data['externalNote'] ?? null)
@@ -526,6 +562,7 @@ final class ProjectSeeder
         $sections = [
             JourneyEntry::SECTION_STAGES => $journey['internships'],
             JourneyEntry::SECTION_EXPERIENCES => $journey['experiences'],
+            JourneyEntry::SECTION_BENEVOLAT => $journey['volunteering'],
             JourneyEntry::SECTION_FORMATIONS => $journey['education'],
         ];
 

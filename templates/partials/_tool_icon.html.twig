@@ -27,6 +27,21 @@
                 <path d="M3 9h18M9 9v11"/>
             </svg>
         </span>
+    {% elseif tool.type == 'canva' %}
+        <span class="tool-icon tool-icon--canva" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M15.2 9.4a4.2 4.2 0 1 0 0 5.2"/>
+            </svg>
+        </span>
+    {% elseif tool.type == 'camera' %}
+        <span class="tool-icon tool-icon--neutral" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="6" y="3" width="12" height="18" rx="2.5"/>
+                <circle cx="12" cy="10" r="2.6"/>
+                <path d="M10 17.5h4"/>
+            </svg>
+        </span>
     {% elseif tool.type == 'strategy' %}
         <span class="tool-icon tool-icon--neutral" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">

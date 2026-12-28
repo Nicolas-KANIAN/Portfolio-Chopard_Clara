@@ -34,6 +34,7 @@ final class AdminJourneyController extends AbstractController
         return $this->render('admin/journey/index.html.twig', [
             'stages' => $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_STAGES),
             'experiences' => $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_EXPERIENCES),
+            'benevolat' => $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_BENEVOLAT),
             'formations' => $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_FORMATIONS),
             'unreadCount' => $this->messageRepository->countUnread(),
         ]);

@@ -265,16 +265,32 @@ final class PortfolioSmokeTest extends WebTestCase
             self::assertGreaterThanOrEqual(1200, $size[0], "Le visuel {$rel} doit mesurer au moins 1200px de large (actuel : {$size[0]}px).");
         }
 
-        // Vogue France : édition mode & luxe pure (AUCUNE mention culinaire/épicerie fine dans le body de l'étude)
+        // Vogue France : édition mode pure (1 seule couverture, sans page accessoires)
         $vogue = $client->request('GET', '/a-la-carte/magazine-vogue-france');
         self::assertResponseIsSuccessful();
         $vogueBody = $vogue->filter('main')->text();
         self::assertStringNotContainsStringIgnoringCase('épicerie', $vogueBody);
         self::assertStringNotContainsStringIgnoringCase('gastronomie', $vogueBody);
         self::assertStringNotContainsStringIgnoringCase('billiotte', $vogueBody);
-        self::assertSame(2, $vogue->filter('[data-project-main-swiper] .swiper-slide')->count());
+        self::assertStringNotContainsStringIgnoringCase('accessoires', $vogueBody);
+        self::assertStringNotContainsStringIgnoringCase('vogue-accessoires', (string) $client->getResponse()->getContent());
+        self::assertSame(1, $vogue->filter('[data-project-main-swiper] .swiper-slide')->count());
+        self::assertSame(0, $vogue->filter('[data-project-prev]')->count());
+        self::assertSame(0, $vogue->filter('[data-project-thumb]')->count());
+        self::assertSame(2, $vogue->filter('.tool-badge')->count());
+        self::assertStringContainsString('Hiérarchie typographique', $vogueBody);
 
-        // Caudalie : lecteur vidéo HTML5 <video> présent et pointant vers le vrai MP4 compressé
+        // Granola : carrousel natif (2 slides, flèches < / > et miniatures cliquables) + outils & compétences
+        $granola = $client->request('GET', '/a-la-carte/ecosysteme-digital-granola');
+        self::assertResponseIsSuccessful();
+        self::assertSame(2, $granola->filter('[data-project-main-swiper] .swiper-slide')->count());
+        self::assertSame(1, $granola->filter('[data-project-prev]')->count());
+        self::assertSame(1, $granola->filter('[data-project-next]')->count());
+        self::assertSame(2, $granola->filter('button[data-project-thumb]')->count());
+        self::assertStringContainsString('Canva (maquettes)', $granola->filter('main')->text());
+        self::assertStringContainsString('Maquettage UI/UX', $granola->filter('main')->text());
+
+        // Caudalie : lecteur vidéo HTML5 <video> conservé + mention LinkedIn + semaine vidéo
         $projectDir = self::getContainer()->getParameter('kernel.project_dir');
         $videoPath = $projectDir . '/public/uploads/projets/pub-caudalie.mp4';
         self::assertFileExists($videoPath);
@@ -287,21 +303,53 @@ final class PortfolioSmokeTest extends WebTestCase
         $videoSource = $caudalie->filter('video source[type="video/mp4"]');
         self::assertSame(1, $videoSource->count());
         self::assertStringStartsWith('/uploads/projets/pub-caudalie', (string) $videoSource->attr('src'));
-        self::assertStringNotContainsStringIgnoringCase('gastronomie', $caudalie->filter('main')->text());
+        $caudalieBody = $caudalie->filter('main')->text();
+        self::assertStringNotContainsStringIgnoringCase('gastronomie', $caudalieBody);
+        self::assertStringContainsString('semaine vidéo', $caudalieBody);
+        self::assertStringContainsString('LinkedIn', $caudalieBody);
+        self::assertStringContainsString('Smartphone (réglages caméra et retouche)', $caudalieBody);
+        self::assertStringContainsString('Conception-rédaction publicitaire', $caudalieBody);
+        self::assertStringNotContainsString('Photoshop', $caudalie->filter('.tools-grid')->text());
+        self::assertStringNotContainsString('Direction artistique', $caudalie->filter('.tools-grid')->text());
 
-        // Flipbook Comme la Nonna (4 feuillets = 8 faces + variante vichy)
+        // Flipbook Comme la Nonna (4 feuillets = 8 faces + variante vichy + date 2026 + compétences)
         $nonna = $client->request('GET', '/a-la-carte/couverture-comme-la-nonna');
         self::assertResponseIsSuccessful();
         self::assertSame(1, $nonna->filter('[data-flipbook]')->count());
         self::assertSame(4, $nonna->filter('.flipbook-sheet')->count());
         self::assertSame(8, $nonna->filter('.flipbook-mobile__page')->count());
         self::assertSame(1, $nonna->filter('.variant-card')->count());
+        self::assertStringContainsString('2026', $nonna->filter('.book-page-header__meta')->text());
+        self::assertStringNotContainsString('2025-2026', $nonna->filter('.book-page-header__meta')->text());
+        self::assertStringContainsString('Typographie', $nonna->filter('main')->text());
 
-        // Babysitting : gabarit audiovisuel sans jargon culinaire
+        // Babysitting : vidéo MP4 intégrée + Premiere Pro uniquement + compétences
+        $babysittingVideo = $projectDir . '/public/uploads/projets/babysitting-bande-annonce.mp4';
+        self::assertFileExists($babysittingVideo);
+        self::assertLessThan(20 * 1024 * 1024, filesize($babysittingVideo), 'La vidéo Babysitting compressée devrait rester sous 20 Mo.');
         $trailer = $client->request('GET', '/a-la-carte/bande-annonce-babysitting');
         self::assertResponseIsSuccessful();
+        $trailerSource = $trailer->filter('video source[type="video/mp4"]');
+        self::assertSame(1, $trailerSource->count());
+        self::assertStringStartsWith('/uploads/projets/babysitting-bande-annonce', (string) $trailerSource->attr('src'));
         self::assertGreaterThanOrEqual(7, $trailer->filter('.audio-track')->count());
+        self::assertSame(1, $trailer->filter('.tool-badge')->count());
+        self::assertStringContainsString('Premiere Pro', $trailer->filter('.tools-grid')->text());
+        self::assertStringContainsString('Détournement de genre (recut)', $trailer->filter('main')->text());
         self::assertStringNotContainsStringIgnoringCase('gastronomie', $trailer->filter('main')->text());
+
+        // SPA de Strasbourg : 1 seul visuel, zéro YouTube, 4 missions réelles + compétences
+        $spa = $client->request('GET', '/a-la-carte/communication-digitale-spa');
+        self::assertResponseIsSuccessful();
+        $spaBody = $spa->filter('main')->text();
+        self::assertStringNotContainsStringIgnoringCase('youtube', $spaBody);
+        self::assertSame(1, $spa->filter('[data-project-main-swiper] .swiper-slide')->count());
+        self::assertSame(0, $spa->filter('[data-project-thumb]')->count());
+        self::assertStringContainsString('élections municipales', $spaBody);
+        self::assertStringContainsString('TikTok', $spaBody);
+        self::assertStringContainsString('diaporamas', $spaBody);
+        self::assertStringContainsString('Canva', $spaBody);
+        self::assertStringContainsString('Marketing sur les réseaux sociaux', $spaBody);
     }
 
     public function testTraditionalMockupVisualElementsAndFilters(): void
@@ -314,6 +362,8 @@ final class PortfolioSmokeTest extends WebTestCase
         self::assertSame(1, $about->filter('[data-anim="hats-grid"]')->count());
         self::assertSame(1, $about->filter('[data-anim="shelf-showcase"]')->count());
         self::assertStringContainsString('septembre 2027', (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('Niveau B2', $about->filter('.language-list')->text());
+        self::assertStringContainsString('Niveau B1', $about->filter('.language-list')->text());
 
         // /a-la-carte : les 6 fiches sont présentes dans le DOM pour le filtrage fluide sans rechargement,
         // et seules les fiches correspondant au filtre actif sont visibles (sans attribut hidden).
@@ -363,19 +413,28 @@ final class PortfolioSmokeTest extends WebTestCase
         $journey = $client->request('GET', '/le-parcours');
         self::assertSame(2, $journey->filter('.quote-mark')->count());
         self::assertSame(4, $journey->filter('.glance-step')->count());
-        self::assertSame(3, $journey->filter('[data-timeline-track]')->count());
+        self::assertSame(4, $journey->filter('[data-timeline-track]')->count());
         self::assertSame(1, $journey->filter('[data-anim="highlight-exp"]')->count());
         self::assertSame(1, $journey->filter('[data-anim="glance-band"]')->count());
         $journeyHtml = (string) $client->getResponse()->getContent();
+        self::assertStringNotContainsStringIgnoringCase('youtube', $journeyHtml);
+        self::assertStringContainsString('Stage en communication', $journeyHtml);
+        self::assertStringContainsString('Bénévolat', $journeyHtml);
+        self::assertStringContainsString('Bénévole JPO', $journeyHtml);
+        self::assertStringContainsString('Bénévole SPA', $journeyHtml);
+        self::assertStringContainsString('Team JPO', $journeyHtml);
+        self::assertStringContainsString('Septembre 2026 – Septembre 2027', $journeyHtml);
         self::assertStringContainsString('Jacques Bockel', $journeyHtml);
         self::assertStringContainsString('Stage à venir · 2027', $journeyHtml);
         self::assertSame(1, $journey->filter('.highlight-collage__main')->count());
         self::assertSame(0, $journey->filter('.highlight-collage__sub')->count());
         self::assertStringContainsString('Super U', $journeyHtml);
         self::assertStringContainsString('Truchtersheim', $journeyHtml);
-        self::assertStringContainsString('Vendeuse en poissonnerie', $journeyHtml);
+        self::assertStringContainsString('Extra en poissonnerie', $journeyHtml);
+        self::assertStringContainsString('Août 2026', $journeyHtml);
+        self::assertStringContainsString('Étés 2025 – 2026', $journeyHtml);
         self::assertStringContainsString('Sept. 2027', $journeyHtml);
-        self::assertSame(5, $journey->filter('.journey-entry__skill')->count());
+        self::assertSame(25, $journey->filter('.journey-entry__skill')->count());
         self::assertSame(1, $journey->filter('.badge--upcoming')->count());
 
         $contact = $client->request('GET', '/la-reservation');
@@ -542,6 +601,12 @@ final class PortfolioSmokeTest extends WebTestCase
         $client->submit($form);
         self::assertResponseRedirects('/la-reservation');
         self::assertEmailCount(1);
+
+        $email = self::getMailerMessage();
+        self::assertNotNull($email);
+        self::assertSame('no-reply@chopard-clara.fr', $email->getFrom()[0]->getAddress());
+        self::assertSame('chopardclara@gmail.com', $email->getTo()[0]->getAddress());
+        self::assertSame('camille@maison-exemple.fr', $email->getReplyTo()[0]->getAddress());
 
         $messages = $msgRepo->findAll();
         self::assertCount($before + 1, $messages);

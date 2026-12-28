@@ -11,6 +11,7 @@
 # Médias bruts ignorés, mais médias finaux optimisés et règles de sécurité versionnés
 /public/uploads/projets/*
 !/public/uploads/projets/pub-caudalie.mp4
+!/public/uploads/projets/babysitting-bande-annonce.mp4
 !/public/uploads/projets/*.mp3
 /public/uploads/projects/*
 !/public/uploads/projects/.gitkeep

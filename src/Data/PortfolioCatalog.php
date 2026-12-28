@@ -85,8 +85,8 @@ final class PortfolioCatalog
                 'Croquis préparatoires, maquettes et relation client',
             ],
             'languages' => [
-                ['name' => 'Anglais', 'level' => 'Niveau B1'],
-                ['name' => 'Allemand', 'level' => 'Notions (A2)'],
+                ['name' => 'Anglais', 'level' => 'Niveau B2'],
+                ['name' => 'Allemand', 'level' => 'Niveau B1'],
             ],
         ];
     }
@@ -101,8 +101,8 @@ final class PortfolioCatalog
                 'badge' => 'Expérience marquante',
                 'title' => 'Stage en communication, SPA de Strasbourg',
                 'period' => '2026 · 1 mois',
-                'quote' => '« Gérer le compte TikTok officiel d’un refuge m’a appris à trouver le bon ton, à tenir un rythme de publication régulier et à créer des vidéos utiles pour faire adopter les animaux. »',
-                'description' => 'Pendant un mois à la SPA de Strasbourg, j’ai tourné, monté et publié des vidéos courtes sur le compte TikTok officiel. J’ai aussi participé aux contenus YouTube et tenu le calendrier éditorial pour présenter les animaux à adopter.',
+                'quote' => '« Lancer le compte TikTok officiel d’un refuge et créer sa charte graphique m’a appris à trouver le bon ton, à tenir un rythme de publication régulier et à créer des contenus utiles pour faire adopter les animaux. »',
+                'description' => 'Pendant un mois à la SPA de Strasbourg, j’ai lancé le compte TikTok officiel, réalisé l’interview d’un candidat aux élections municipales, refondu les diaporamas destinés aux écoles et créé la charte graphique sur Canva.',
                 'image' => 'images/parcours/spa-strasbourg.jpg',
                 'imageAlt' => 'Clara Chopard au refuge de la SPA de Strasbourg avec un chien lors d’un tournage',
             ],
@@ -130,16 +130,41 @@ final class PortfolioCatalog
                     'image' => 'images/parcours/spa-strasbourg.jpg',
                     'imageAlt' => 'Clara Chopard lors de son stage en communication à la SPA de Strasbourg',
                     'bullets' => [
-                        'Animation quotidienne du compte TikTok officiel du refuge.',
-                        'Tournage, montage et publication de vidéos courtes pour présenter les animaux à adopter.',
-                        'Participation à la création de vidéos pour la chaîne YouTube.',
-                        'Suivi et mise à jour du calendrier de publications.',
+                        'Réalisation d’une interview avec un candidat aux élections municipales.',
+                        'Lancement du compte TikTok de la SPA de Strasbourg avec la création de vidéos dynamiques.',
+                        'Refonte et mise à jour de l’ensemble des diaporamas destinés aux présentations dans les écoles (actualisation des contenus et refonte du design).',
+                        'Création d’une charte graphique pour la SPA de Strasbourg sur Canva.',
+                    ],
+                    'skills' => [
+                        'Créativité',
+                        'Gestion d’événements',
+                        'Tournage de vidéos',
+                        'Marketing sur les réseaux sociaux',
+                        'Photographie',
+                        'Communication',
                     ],
                 ],
             ],
             'experiences' => [
                 [
-                    'role' => 'Vendeuse en poissonnerie (extra)',
+                    'role' => 'Graphiste',
+                    'org' => 'Team JPO',
+                    'period' => 'Septembre 2026 – Septembre 2027',
+                    'bullets' => [
+                        'Diaporamas de présentation pour les lycées.',
+                        'Création de la charte graphique.',
+                        'Présence sur les salons (Studyrama, Salon de l’Étudiant).',
+                        'Création d’étiquettes pour les salons.',
+                        'Création d’une affiche pour rechercher des bénévoles pour la JPO de janvier.',
+                    ],
+                    'skills' => [
+                        'Communication organisationnelle',
+                        'Organisation d’événements',
+                        'Communication interne',
+                    ],
+                ],
+                [
+                    'role' => 'Extra en poissonnerie',
                     'org' => 'Supermarché Super U, Truchtersheim (Grand Est, sur site)',
                     'period' => 'Décembre 2026 · 1 mois',
                     'image' => 'images/parcours/super-u-poissonnerie.jpg',
@@ -160,7 +185,7 @@ final class PortfolioCatalog
                 [
                     'role' => 'Extra en restauration',
                     'org' => 'Hôtel ClapClap, Strasbourg',
-                    'period' => '2026',
+                    'period' => 'Août 2026',
                     'image' => 'images/parcours/hotel-clapclap.jpg',
                     'imageAlt' => 'Salon et bar de l’Hôtel ClapClap à Strasbourg',
                     'bullets' => [
@@ -168,17 +193,31 @@ final class PortfolioCatalog
                         'Préparation des cocktails et des boissons.',
                         'Mise en place des tables, débarrassage et coordination avec l’équipe.',
                     ],
+                    'skills' => [
+                        'Anglais',
+                        'Service de bar',
+                        'Serveuse',
+                        'Esprit d’équipe',
+                        'Adaptabilité',
+                    ],
                 ],
                 [
                     'role' => 'Hôtesse de caisse (3 mois sur 2 ans)',
                     'org' => 'Auchan, Marlenheim',
-                    'period' => '2025-2026',
+                    'period' => 'Étés 2025 – 2026',
                     'image' => 'images/parcours/auchan-marlenheim.jpg',
                     'imageAlt' => 'Ligne de caisses et tapis d’encaissement en supermarché',
                     'bullets' => [
                         'Tenue de caisse et encaissement en autonomie.',
                         'Accueil et renseignement des clients en magasin.',
                         'Gestion du rythme aux heures d’affluence avec l’équipe de caisse.',
+                    ],
+                    'skills' => [
+                        'Responsabilité',
+                        'Sens de l’organisation',
+                        'Patience',
+                        'Empathie',
+                        'Anglais',
                     ],
                 ],
                 [
@@ -191,6 +230,32 @@ final class PortfolioCatalog
                         'Garde d’enfants le week-end en veillant à leur sécurité.',
                         'Ateliers créatifs, jeux calmes et aide aux devoirs.',
                         'Gestion des imprévus et lien régulier avec les parents.',
+                    ],
+                    'skills' => [
+                        'Garde d’enfants',
+                    ],
+                ],
+            ],
+            'volunteering' => [
+                [
+                    'role' => 'Bénévole JPO',
+                    'org' => 'IUT de Besançon-Vesoul, Besançon',
+                    'period' => 'Janvier 2026',
+                    'bullets' => [
+                        'Accueil des futurs étudiants et de leurs familles.',
+                        'Visite guidée de l’IUT et présentation de la formation.',
+                        'Réponse aux questions sur les études et la vie étudiante.',
+                        'Partage de mon expérience étudiante lors des JPO.',
+                    ],
+                ],
+                [
+                    'role' => 'Bénévole SPA',
+                    'org' => 'SPA de Strasbourg',
+                    'period' => '1 an à partir d’avril 2026',
+                    'bullets' => [
+                        'Promenade des chiens.',
+                        'Nourrissage.',
+                        'Nettoyage.',
                     ],
                 ],
             ],

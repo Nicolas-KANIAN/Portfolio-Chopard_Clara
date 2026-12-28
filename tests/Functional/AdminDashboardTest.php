@@ -224,6 +224,7 @@ final class AdminDashboardTest extends WebTestCase
         $newProjForm['discipline'] = 'Design éditorial';
         $newProjForm['yearLabel'] = '2026';
         $newProjForm['summary'] = 'Résumé du projet bento de test.';
+        $newProjForm['skills'] = 'Direction artistique, Maquettage UI/UX';
         $newProjForm['contentBlocksJson'] = $blocksPayload;
         $newProjForm['published'] = '1';
         $client->submit($newProjForm);
@@ -233,6 +234,7 @@ final class AdminDashboardTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $bentoHtml = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('bento-hero-grid', $bentoHtml);
+        self::assertStringContainsString('Maquettage UI/UX', $bentoHtml);
         self::assertStringContainsString('+45 %', $bentoHtml);
         // Vérification anti-XSS stricte : balise <script> échappée et href="javascript:" absent
         self::assertStringNotContainsString('<script>alert(1)</script>', $bentoHtml);

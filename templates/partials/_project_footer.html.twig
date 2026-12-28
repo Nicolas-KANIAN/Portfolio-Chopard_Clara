@@ -14,6 +14,17 @@
             {% endfor %}
         </div>
 
+        {% if project.skills is defined and project.skills|length > 0 %}
+            <div class="project-skills-block">
+                <h3 class="project-skills-block__title">Compétences mobilisées</h3>
+                <ul class="project-skills-list" aria-label="Compétences mobilisées">
+                    {% for skill in project.skills %}
+                        <li class="project-skills-list__item">{{ skill }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
         <nav class="project-pager" aria-label="Navigation entre les réalisations">
             {% if prevProject is defined and prevProject %}
                 <a class="project-pager__link project-pager__link--prev" href="{{ path('app_project_show', {slug: prevProject.slug}) }}">

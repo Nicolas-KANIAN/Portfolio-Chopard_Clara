@@ -14,11 +14,13 @@ class JourneyEntry
 {
     public const SECTION_STAGES = 'stages';
     public const SECTION_EXPERIENCES = 'experiences';
+    public const SECTION_BENEVOLAT = 'benevolat';
     public const SECTION_FORMATIONS = 'formations';
 
     public const SECTIONS = [
-        self::SECTION_STAGES => 'Stages',
+        self::SECTION_STAGES => 'Stage en communication',
         self::SECTION_EXPERIENCES => 'Expériences professionnelles',
+        self::SECTION_BENEVOLAT => 'Bénévolat',
         self::SECTION_FORMATIONS => 'Formations',
     ];
 
