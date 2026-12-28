@@ -8,7 +8,7 @@
     <section class="page-hero">
         <div class="container">
             <h1 class="page-hero__title">En cuisine</h1>
-            <p class="page-hero__subtitle">{{ about.subtitle|default('Derrière les fourneaux de la création') }}</p>
+            <p class="page-hero__subtitle" data-editable-key="about_subtitle" data-editable-label="Sous-titre En cuisine" data-editable-target="contents:cuisine">{{ about.subtitle|default('Derrière les fourneaux de la création') }}</p>
             <hr class="divider-gold" aria-hidden="true">
         </div>
     </section>
@@ -19,10 +19,10 @@
             {% set introPhoto = about.introPhoto|default('images/clara-strasbourg.jpg') %}
             {% set introDim = image_dimensions(introPhoto) %}
             <div class="about-intro">
-                <figure class="about-intro__photo">
+                <figure class="about-intro__photo" data-editable-key="about-intro-photo" data-editable-label="Photo portrait En cuisine" data-editable-target="contents:cuisine">
                     <img src="{{ media_url(introPhoto) }}" alt="{{ about.introPhotoAlt|default('Clara Chopard sur un pont de Strasbourg devant la cathédrale') }}"{% if introDim %} width="{{ introDim.width }}" height="{{ introDim.height }}"{% endif %}>
                 </figure>
-                <div class="about-intro__panel">
+                <div class="about-intro__panel" data-editable-key="about_presentation" data-editable-label="Présentation En cuisine" data-editable-target="contents:cuisine">
                     <h2 id="about-presentation-title">Ma présentation</h2>
                     <hr class="divider-gold divider-gold--left" aria-hidden="true">
                     {% for paragraph in about.presentationParagraphs %}
@@ -45,10 +45,10 @@
                 {% for hat in about.hats %}
                     {% set hatDim = image_dimensions(hat.image) %}
                     <article class="hat-card">
-                        <div class="hat-card__media">
+                        <div class="hat-card__media" data-editable-key="hat-img-{{ loop.index0 }}" data-editable-label="Photo casquette {{ loop.index }}" data-editable-target="contents:cuisine">
                             <img src="{{ media_url(hat.image) }}" alt="{{ hat.alt }}"{% if hatDim %} width="{{ hatDim.width }}" height="{{ hatDim.height }}"{% endif %} loading="lazy" decoding="async">
                         </div>
-                        <div class="hat-card__body">
+                        <div class="hat-card__body" data-editable-key="hat_title_{{ loop.index0 }}" data-editable-label="Casquette {{ loop.index }}" data-editable-target="contents:cuisine">
                             <h3>{{ hat.title }}</h3>
                             <p>{{ hat.text }}</p>
                         </div>
@@ -93,7 +93,7 @@
                             </svg>
                         </div>
                         <h3>Mes passions</h3>
-                        <ul class="pillar-card__list">
+                        <ul class="pillar-card__list" data-editable-key="passions" data-editable-label="Mes passions" data-editable-target="contents:cuisine">
                             {% for passion in about.passions %}
                                 <li>{{ passion }}</li>
                             {% endfor %}
@@ -121,7 +121,7 @@
                             </svg>
                         </div>
                         <h3>Mes qualités</h3>
-                        <ul class="tag-list tag-list--centered">
+                        <ul class="tag-list tag-list--centered" data-editable-key="qualities" data-editable-label="Mes qualités" data-editable-target="contents:cuisine">
                             {% for quality in about.qualities %}
                                 <li class="tag-item">{{ quality }}</li>
                             {% endfor %}
@@ -151,7 +151,7 @@
                             </svg>
                         </div>
                         <h3>Mes valeurs</h3>
-                        <ul class="pillar-card__list">
+                        <ul class="pillar-card__list" data-editable-key="values" data-editable-label="Mes valeurs" data-editable-target="contents:cuisine">
                             {% for value in about.values %}
                                 <li>{{ value }}</li>
                             {% endfor %}
@@ -169,7 +169,7 @@
             <div class="expertise-band" data-anim="fade-up">
                 <div class="expertise-box">
                     <h3>Compétences et outils</h3>
-                    <ul class="pillar-card__list">
+                    <ul class="pillar-card__list" data-editable-key="technical_skills" data-editable-label="Compétences et outils" data-editable-target="contents:cuisine">
                         {% for skill in about.technicalSkills %}
                             <li>{{ skill }}</li>
                         {% endfor %}
@@ -178,7 +178,7 @@
 
                 <div class="expertise-box">
                     <h3>Langues parlées</h3>
-                    <ul class="language-list">
+                    <ul class="language-list" data-editable-key="languages" data-editable-label="Langues parlées" data-editable-target="contents:cuisine">
                         {% for lang in about.languages %}
                             <li>
                                 <strong>{{ lang.name }}</strong>

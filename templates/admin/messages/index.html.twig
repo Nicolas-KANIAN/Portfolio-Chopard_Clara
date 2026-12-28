@@ -5,7 +5,7 @@
 
 {% block topbar_actions %}
     {% if messages is not empty %}
-        <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-expanded="false" data-preview-drawer-open>Lire le message</button>
+        <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open>Masquer la lecture</button>
     {% endif %}
 {% endblock %}
 
@@ -52,6 +52,8 @@
                     </div>
                 </section>
             </div>
+
+            <div class="studio-resizer" data-split-resizer aria-hidden="true"></div>
 
             <aside class="studio-preview" data-studio-preview aria-label="Lecture du message">
                 <div class="studio-preview-card studio-preview-card--fill">

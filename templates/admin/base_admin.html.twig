@@ -10,7 +10,24 @@
         <link rel="stylesheet" href="{{ asset('styles/admin.css') }}">
         <script type="module" src="{{ asset('admin.js') }}"></script>
     </head>
-    <body data-media-list-url="{{ path('app_admin_media_list') }}" data-media-upload-url="{{ path('app_admin_media_upload') }}" data-media-csrf="{{ csrf_token('media_upload') }}">
+    {% set adminUrls = {
+        contents: path('app_admin_contents'),
+        appearance: path('app_admin_appearance'),
+        projects: path('app_admin_projects'),
+        projectEdit: path('app_admin_project_edit', {id: 0})|replace({'/0/': '/__ID__/'}),
+        journey: path('app_admin_journey'),
+        journeyEdit: path('app_admin_journey_edit', {id: 0})|replace({'/0/': '/__ID__/'}),
+        medias: path('app_admin_medias'),
+        messages: path('app_admin_messages'),
+        cv: path('app_admin_cv')
+    } %}
+    <body
+        data-media-list-url="{{ path('app_admin_media_list') }}"
+        data-media-upload-url="{{ path('app_admin_media_upload') }}"
+        data-media-csrf="{{ csrf_token('media_upload') }}"
+        data-admin-urls="{{ adminUrls|json_encode|e('html_attr') }}"
+        {% if projectsQuickList is defined %}data-admin-projects="{{ projectsQuickList|json_encode|e('html_attr') }}"{% endif %}
+    >
         {% set current_route = app.request.attributes.get('_route') ?? '' %}
         {% set back_url = app.request.query.get('retour', '') %}
         <div class="admin-shell">
@@ -96,6 +113,10 @@
                             <span>Menu</span>
                         </button>
                         <h1 class="admin-topbar__title">{% block page_title %}Tableau de bord{% endblock %}</h1>
+                    </div>
+                    <div class="quick-search quick-search--topbar" data-quick-search>
+                        <input type="search" class="quick-search__input" placeholder="Que voulez-vous modifier ? (photo, mail, CV…)" aria-label="Rechercher un réglage ou un contenu" autocomplete="off" data-quick-search-input>
+                        <div class="quick-search__results" data-quick-search-results hidden></div>
                     </div>
                     <div class="admin-topbar__actions">
                         {% block topbar_actions %}{% endblock %}

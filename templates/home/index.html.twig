@@ -53,10 +53,10 @@
     <section class="hero"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_contents', {onglet: 'accueil'}) }}" data-edit-label="Modifier l’en-tête"{% endif %}>
         <div class="container">
             <div class="hero__inner">
-                <p class="hero__eyebrow">{{ hero.eyebrow }}</p>
-                <h1 class="hero__title">{{ hero.title }}</h1>
-                <p class="hero__subtitle">{{ hero.subtitle }}</p>
-                <p class="hero__lead">{{ hero.lead }}</p>
+                <p class="hero__eyebrow" data-editable-key="hero_eyebrow" data-editable-label="Mention d’en-tête" data-editable-target="contents:accueil">{{ hero.eyebrow }}</p>
+                <h1 class="hero__title" data-editable-key="hero_title" data-editable-label="Accroche principale" data-editable-target="contents:accueil">{{ hero.title }}</h1>
+                <p class="hero__subtitle" data-editable-key="hero_subtitle" data-editable-label="Sous-titre principal" data-editable-target="contents:accueil">{{ hero.subtitle }}</p>
+                <p class="hero__lead" data-editable-key="hero_lead" data-editable-label="Texte de présentation" data-editable-target="contents:accueil">{{ hero.lead }}</p>
                 <div class="hero__actions">
                     <a class="btn btn--primary" href="{{ path('app_projects') }}">
                         <span>Découvrir mes projets</span>
@@ -64,7 +64,7 @@
                     </a>
                     <a class="btn btn--outline" href="{{ path('app_contact') }}">Me contacter</a>
                 </div>
-                <p class="hero__meta">{{ alternanceStatus.heroMeta }}</p>
+                <p class="hero__meta" data-editable-key="status_hero_meta" data-editable-label="Statut d’alternance" data-editable-target="contents:accueil">{{ alternanceStatus.heroMeta }}</p>
                 <a class="hero__scroll-cue" href="#a-la-carte-showcase" aria-label="Aller à la sélection À la carte">
                     <span>Explorer la sélection</span>
                     <span class="hero__scroll-cue-line" aria-hidden="true"></span>
@@ -87,13 +87,13 @@
             {% set spicesDim = image_dimensions(spicesSrc) %}
             <div class="bio-grid">
                 <div class="bio-mosaic" data-anim="bio-mosaic">
-                    <figure class="bio-mosaic__frame bio-mosaic__frame--dish" data-bio-parallax="-8">
+                    <figure class="bio-mosaic__frame bio-mosaic__frame--dish" data-bio-parallax="-8" data-editable-key="bio-img-dish" data-editable-label="Photo assiette" data-editable-target="contents:accueil">
                         <img src="{{ media_url(dishSrc) }}" alt="Dressage gastronomique de Saint-Jacques snackées, tuile dentelle et émulsion safranée"{% if dishDim %} width="{{ dishDim.width }}" height="{{ dishDim.height }}"{% endif %}>
                     </figure>
-                    <figure class="bio-mosaic__frame bio-mosaic__frame--portrait" data-bio-parallax="4">
+                    <figure class="bio-mosaic__frame bio-mosaic__frame--portrait" data-bio-parallax="4" data-editable-key="bio-img-portrait" data-editable-label="Photo portrait" data-editable-target="contents:accueil">
                         <img src="{{ media_url(portraitSrc) }}" alt="Portrait de Clara Chopard"{% if portraitDim %} width="{{ portraitDim.width }}" height="{{ portraitDim.height }}"{% endif %}>
                     </figure>
-                    <figure class="bio-mosaic__frame bio-mosaic__frame--spices" data-bio-parallax="8">
+                    <figure class="bio-mosaic__frame bio-mosaic__frame--spices" data-bio-parallax="8" data-editable-key="bio-img-spices" data-editable-label="Photo nature morte" data-editable-target="contents:accueil">
                         <img src="{{ media_url(spicesSrc) }}" alt="Nature morte culinaire sur travertin : figues, tomates anciennes, romarin, baies roses et huile d’olive"{% if spicesDim %} width="{{ spicesDim.width }}" height="{{ spicesDim.height }}"{% endif %}>
                     </figure>
                 </div>
@@ -101,8 +101,8 @@
                 <div class="bio-divider" data-anim="divider-v" aria-hidden="true"></div>
 
                 <div class="bio-content" data-anim="fade-up">
-                    <h2 id="bio-title" class="bio-content__title">{{ bio.title }}</h2>
-                    <div class="bio-content__card">
+                    <h2 id="bio-title" class="bio-content__title" data-editable-key="bio_title" data-editable-label="Titre de présentation" data-editable-target="contents:accueil">{{ bio.title }}</h2>
+                    <div class="bio-content__card" data-editable-key="bio_paragraphs" data-editable-label="Texte de présentation" data-editable-target="contents:accueil">
                         {% for paragraph in bio.paragraphs %}
                             <p>{{ paragraph }}</p>
                         {% endfor %}
@@ -168,7 +168,7 @@
                 <div class="carte-grid">
                     {% for project in projects %}
                         {% set coverDim = image_dimensions(project.cover) %}
-                        <article class="carte-grid-card home-project-card">
+                        <article class="carte-grid-card home-project-card" data-editable-key="project_{{ project.id }}" data-editable-label="{{ project.title }}" data-editable-target="project:{{ project.id }}">
                             <a class="carte-grid-card__media" href="{{ path('app_project_show', {slug: project.slug}) }}">
                                 <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %} loading="lazy" decoding="async">
                             </a>
@@ -222,6 +222,9 @@
                                          data-glow-rgb="{{ theme.glowRgb }}"
                                          data-accent-rgb="{{ theme.accentRgb }}"
                                          data-short-title="{{ theme.short }}"
+                                         data-editable-key="project_{{ project.id }}"
+                                         data-editable-label="{{ project.title }}"
+                                         data-editable-target="project:{{ project.id }}"
                                          aria-hidden="{{ loop.first ? 'false' : 'true' }}">
                                     <span class="carte-story__index" data-stagger="1" aria-hidden="true">{{ '%02d'|format(loop.index) }}</span>
                                     <div class="carte-story__meta recipe-row__meta" data-stagger="2">
@@ -370,7 +373,7 @@
     <hr class="divider-dotted" aria-hidden="true">
 
     {# --- LES SAVOIR-FAIRE --- #}
-    <section class="section" aria-labelledby="skills-title"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_contents', {onglet: 'accueil'}) }}" data-edit-label="Modifier les savoir-faire"{% endif %}>
+    <section class="section" data-editable-section="skills" aria-labelledby="skills-title"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_contents', {onglet: 'accueil'}) }}" data-edit-label="Modifier les savoir-faire"{% endif %}>
         <div class="container">
             <div class="section-heading">
                 <span class="section-heading__eyebrow">Ingrédients et méthode</span>
@@ -380,7 +383,7 @@
 
             <div class="skills-columns" data-anim="skills-grid">
                 {% for columnTitle, items in skillsColumns %}
-                    <div class="skills-card">
+                    <div class="skills-card" data-editable-key="skill_title_{{ loop.index0 }}" data-editable-label="Savoir-faire : {{ columnTitle }}" data-editable-target="contents:accueil">
                         <h3 class="skills-card__title">{{ columnTitle }}</h3>
                         <ul class="skills-list">
                             {% for item in items %}
@@ -406,7 +409,7 @@
     <hr class="divider-dotted" aria-hidden="true">
 
     {# --- POURSUIVRE LA VISITE (Navigation éditoriale de bas de page) --- #}
-    <section class="section section--sand-light next-steps" aria-labelledby="next-steps-title">
+    <section class="section section--sand-light next-steps" data-editable-section="next-steps" aria-labelledby="next-steps-title">
         <div class="container">
             <div class="section-heading">
                 <span class="section-heading__eyebrow">Poursuivre la visite</span>

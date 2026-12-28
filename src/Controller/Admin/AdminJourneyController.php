@@ -11,6 +11,7 @@ use App\Service\MediaUploader;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -116,6 +117,58 @@ final class AdminJourneyController extends AbstractController
         }
 
         return $this->redirectToRoute('app_admin_journey');
+    }
+
+    #[Route('/reordonner', name: 'app_admin_journey_reorder', methods: ['POST'])]
+    public function reorder(Request $request): JsonResponse
+    {
+        $payload = json_decode((string) $request->getContent(), true);
+        if (!is_array($payload)) {
+            return new JsonResponse(['error' => 'Requête JSON invalide.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        if (!$this->isCsrfTokenValid('journey_reorder', (string) ($payload['_csrf_token'] ?? ''))) {
+            return new JsonResponse(['error' => 'Jeton CSRF invalide.'], Response::HTTP_FORBIDDEN);
+        }
+
+        $section = (string) ($payload['section'] ?? '');
+        if (!array_key_exists($section, JourneyEntry::SECTIONS)) {
+            return new JsonResponse(['error' => 'Rubrique invalide.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $rawIds = $payload['ids'] ?? [];
+        if (!is_array($rawIds) || $rawIds === []) {
+            return new JsonResponse(['error' => 'Aucun identifiant fourni.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $items = $this->journeyRepository->findAllBySection($section);
+        $byId = [];
+        foreach ($items as $item) {
+            $id = $item->getId();
+            if ($id !== null) {
+                $byId[$id] = $item;
+            }
+        }
+
+        $ordered = [];
+        foreach ($rawIds as $rawId) {
+            $id = (int) $rawId;
+            if (isset($byId[$id])) {
+                $ordered[$id] = $byId[$id];
+                unset($byId[$id]);
+            }
+        }
+        foreach ($byId as $id => $remaining) {
+            $ordered[$id] = $remaining;
+        }
+
+        $pos = 1;
+        foreach ($ordered as $item) {
+            $item->setPosition($pos++);
+        }
+        $this->entityManager->flush();
+
+        return new JsonResponse(['ok' => true]);
     }
 
     #[Route('/{id}/supprimer', name: 'app_admin_journey_delete', requirements: ['id' => '\d+'], methods: ['POST'])]

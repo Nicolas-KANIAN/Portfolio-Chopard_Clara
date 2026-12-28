@@ -1,3 +1,29 @@
+const PREVIEW_COLLAPSED_KEY = 'studio_admin_preview_collapsed';
+const PREVIEW_SPLIT_KEY = 'studio_admin_split_percent';
+const PREVIEW_TIP_KEY = 'studio_admin_preview_tip_hidden';
+
+const withAdminPreviewParam = (rawUrl) => {
+    if (!rawUrl || rawUrl.startsWith('blob:') || rawUrl.includes('/admin/cv/apercu')) return rawUrl;
+    try {
+        const u = new URL(rawUrl, window.location.origin);
+        u.searchParams.set('admin_preview', '1');
+        return `${u.pathname}${u.search}${u.hash}`;
+    } catch {
+        return rawUrl;
+    }
+};
+
+const stripAdminPreviewParam = (rawUrl) => {
+    if (!rawUrl || rawUrl.startsWith('blob:')) return rawUrl;
+    try {
+        const u = new URL(rawUrl, window.location.origin);
+        u.searchParams.delete('admin_preview');
+        return `${u.pathname}${u.search}${u.hash}`;
+    } catch {
+        return rawUrl;
+    }
+};
+
 const setIframeText = (doc, selector, text) => {
     const el = doc?.querySelector(selector);
     if (el) el.textContent = text;
@@ -32,12 +58,6 @@ const setIframeList = (doc, selector, rawText, itemClass = '') => {
     });
 };
 
-const hideEditChromeInIframe = (doc) => {
-    if (!doc) return;
-    doc.querySelector('.edit-mode-bar')?.remove();
-    doc.body?.classList.remove('has-edit-bar');
-};
-
 const setCounterState = (counterEl, len, max) => {
     if (!counterEl) return;
     counterEl.textContent = `${len} / ${max}`;
@@ -52,46 +72,215 @@ const setCounterState = (counterEl, len, max) => {
     }
 };
 
+const parseAdminUrls = () => {
+    try {
+        return JSON.parse(document.body.getAttribute('data-admin-urls') || '{}');
+    } catch {
+        return {};
+    }
+};
+
+const highlightAndFocusField = (fieldEl) => {
+    if (!fieldEl) return false;
+    fieldEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const container = fieldEl.closest('.admin-field, .admin-photo-card, .seo-group, .admin-row') || fieldEl;
+    container.classList.remove('studio-field-highlight');
+    void container.offsetWidth;
+    container.classList.add('studio-field-highlight');
+    if (typeof fieldEl.focus === 'function' && fieldEl.type !== 'hidden') {
+        window.setTimeout(() => fieldEl.focus({ preventScroll: true }), 180);
+    }
+    window.setTimeout(() => container.classList.remove('studio-field-highlight'), 2200);
+    return true;
+};
+
+const resolveFieldByKey = (key) => {
+    if (!key) return null;
+    return document.getElementById(key)
+        || document.querySelector(`[name="${key}"]`)
+        || document.querySelector(`[data-editable-row="${key}"]`)
+        || document.querySelector(`[data-seo-group="${key}"]`);
+};
+
 export function initAdminPreview() {
+    const split = document.querySelector('.studio-split');
     const panel = document.querySelector('[data-studio-preview]');
-    const openDrawerBtn = document.querySelector('[data-preview-drawer-open]');
+    const toggleBtn = document.querySelector('[data-preview-drawer-open]');
     const closeDrawerBtn = document.querySelector('[data-preview-drawer-close]');
     const backdrop = document.querySelector('[data-preview-backdrop]');
+    const adminUrls = parseAdminUrls();
 
-    const toggleDrawer = (open) => {
+    const syncToggleButtonUI = (isVisibleDesktop) => {
+        if (!toggleBtn) return;
+        const isDesktop = window.innerWidth >= 1280;
+        if (isDesktop) {
+            toggleBtn.setAttribute('aria-pressed', isVisibleDesktop ? 'true' : 'false');
+            toggleBtn.setAttribute('aria-expanded', isVisibleDesktop ? 'true' : 'false');
+            toggleBtn.textContent = isVisibleDesktop ? 'Masquer l’aperçu' : 'Aperçu en direct';
+        }
+    };
+
+    const toggleDrawerMobile = (open) => {
         if (!panel) return;
         panel.classList.toggle('is-open', open);
         backdrop?.classList.toggle('is-open', open);
-        openDrawerBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggleBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
     };
 
-    openDrawerBtn?.addEventListener('click', () => toggleDrawer(true));
-    closeDrawerBtn?.addEventListener('click', () => toggleDrawer(false));
-    backdrop?.addEventListener('click', () => toggleDrawer(false));
+    // État initial desktop (replié/déplié mémorisé dans localStorage)
+    if (split && panel && window.innerWidth >= 1280) {
+        const savedCollapsed = localStorage.getItem(PREVIEW_COLLAPSED_KEY) === '1';
+        split.classList.toggle('is-preview-collapsed', savedCollapsed);
+        syncToggleButtonUI(!savedCollapsed);
+    }
+
+    toggleBtn?.addEventListener('click', () => {
+        if (window.innerWidth >= 1280 && split && panel) {
+            const collapsed = split.classList.toggle('is-preview-collapsed');
+            syncToggleButtonUI(!collapsed);
+            try {
+                localStorage.setItem(PREVIEW_COLLAPSED_KEY, collapsed ? '1' : '0');
+            } catch {
+                // Ignore storage errors
+            }
+        } else {
+            const currentlyOpen = panel?.classList.contains('is-open');
+            toggleDrawerMobile(!currentlyOpen);
+        }
+    });
+
+    closeDrawerBtn?.addEventListener('click', () => toggleDrawerMobile(false));
+    backdrop?.addEventListener('click', () => toggleDrawerMobile(false));
+
+    // Focus automatique au chargement via ?focus=<key>
+    const focusParam = new URLSearchParams(window.location.search).get('focus');
+    if (focusParam) {
+        const target = resolveFieldByKey(focusParam);
+        if (target) {
+            window.setTimeout(() => highlightAndFocusField(target), 220);
+        }
+    }
 
     if (!panel) return;
+
+    // Bandeau d'astuce fermable mémorisé
+    const tip = panel.querySelector('[data-preview-tip]');
+    const tipClose = panel.querySelector('[data-preview-tip-close]');
+    if (tip) {
+        if (localStorage.getItem(PREVIEW_TIP_KEY) === '1') {
+            tip.hidden = true;
+        }
+        tipClose?.addEventListener('click', () => {
+            tip.hidden = true;
+            try {
+                localStorage.setItem(PREVIEW_TIP_KEY, '1');
+            } catch {
+                // Ignore storage errors
+            }
+        });
+    }
+
+    // Séparateur central redimensionnable (desktop >= 1280px)
+    const resizer = split?.querySelector('[data-split-resizer]');
+    if (split && resizer) {
+        const savedPct = Number(localStorage.getItem(PREVIEW_SPLIT_KEY));
+        if (!Number.isNaN(savedPct) && savedPct >= 34 && savedPct <= 72) {
+            split.style.setProperty('--split-left', `${savedPct}%`);
+        }
+
+        let isDragging = false;
+        resizer.addEventListener('pointerdown', (event) => {
+            if (window.innerWidth < 1280 || split.classList.contains('is-preview-collapsed')) return;
+            isDragging = true;
+            resizer.classList.add('is-dragging');
+            resizer.setPointerCapture(event.pointerId);
+            split.classList.add('is-resizing');
+        });
+        resizer.addEventListener('pointermove', (event) => {
+            if (!isDragging) return;
+            const rect = split.getBoundingClientRect();
+            if (rect.width <= 0) return;
+            const pct = Math.min(72, Math.max(34, ((event.clientX - rect.left) / rect.width) * 100));
+            split.style.setProperty('--split-left', `${pct.toFixed(1)}%`);
+        });
+        const stopDrag = () => {
+            if (!isDragging) return;
+            isDragging = false;
+            resizer.classList.remove('is-dragging');
+            split.classList.remove('is-resizing');
+            const current = parseFloat(split.style.getPropertyValue('--split-left'));
+            if (!Number.isNaN(current)) {
+                try {
+                    localStorage.setItem(PREVIEW_SPLIT_KEY, String(current.toFixed(1)));
+                } catch {
+                    // Ignore storage errors
+                }
+            }
+        };
+        resizer.addEventListener('pointerup', stopDrag);
+        resizer.addEventListener('pointercancel', stopDrag);
+    }
 
     const iframe = panel.querySelector('[data-preview-iframe]');
     const viewport = panel.querySelector('[data-preview-viewport]');
     const urlLabel = panel.querySelector('[data-preview-url]');
     const externalLink = panel.querySelector('[data-preview-open-tab]');
     const refreshBtn = panel.querySelector('[data-preview-refresh]');
+    const selectModeBtn = panel.querySelector('[data-preview-select-mode]');
 
-    // Switch Desktop / Mobile (390px)
+    let selectModeActive = Boolean(selectModeBtn && selectModeBtn.getAttribute('aria-pressed') !== 'false');
+    let currentDevice = 'desktop';
+    let lastSpotKey = null;
+
+    // Mise à l'échelle réaliste des vues Bureau (1280px), Tablette (768px) et Mobile (390px)
+    const applyViewportScale = () => {
+        if (!viewport || !iframe) return;
+        if (viewport.classList.contains('studio-preview__viewport--pdf')) return;
+        const containerWidth = viewport.clientWidth;
+        const containerHeight = viewport.clientHeight;
+        if (containerWidth <= 0 || containerHeight <= 0) return;
+
+        let targetWidth = 0;
+        if (currentDevice === 'desktop') targetWidth = 1280;
+        else if (currentDevice === 'tablet') targetWidth = 768;
+        else targetWidth = 390;
+
+        viewport.classList.toggle('is-desktop-scaled', currentDevice === 'desktop');
+        viewport.classList.toggle('is-tablet-scaled', currentDevice === 'tablet');
+        viewport.classList.toggle('is-mobile', currentDevice === 'mobile');
+
+        if (containerWidth < targetWidth) {
+            const scale = containerWidth / targetWidth;
+            iframe.style.width = `${targetWidth}px`;
+            iframe.style.height = `${Math.ceil(containerHeight / scale)}px`;
+            iframe.style.transform = `scale(${scale.toFixed(4)})`;
+            iframe.style.transformOrigin = 'top left';
+        } else {
+            iframe.style.width = currentDevice === 'mobile' ? '390px' : (currentDevice === 'tablet' ? '768px' : '100%');
+            iframe.style.height = '100%';
+            iframe.style.transform = 'none';
+            iframe.style.transformOrigin = 'top center';
+        }
+    };
+
+    if (viewport && iframe && typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(applyViewportScale);
+        ro.observe(viewport);
+    }
+
     panel.querySelectorAll('[data-preview-device]').forEach((btn) => {
         btn.addEventListener('click', () => {
-            const isMobile = btn.getAttribute('data-preview-device') === 'mobile';
-            viewport?.classList.toggle('is-mobile', isMobile);
+            currentDevice = btn.getAttribute('data-preview-device') || 'desktop';
             panel.querySelectorAll('[data-preview-device]').forEach((b) => b.classList.toggle('is-active', b === btn));
+            applyViewportScale();
         });
     });
 
-    // Changement d'URL de l'iframe via onglets ou boutons « Aperçu » dans les listes
     const loadPreviewUrl = (url, label = '') => {
         if (!iframe || !url) return;
-        iframe.src = url;
-        if (urlLabel) urlLabel.textContent = label || url;
-        if (externalLink) externalLink.href = url;
+        iframe.src = withAdminPreviewParam(url);
+        if (urlLabel) urlLabel.textContent = label || stripAdminPreviewParam(url);
+        if (externalLink) externalLink.href = stripAdminPreviewParam(url);
     };
 
     panel.querySelectorAll('[data-preview-src]').forEach((btn) => {
@@ -102,7 +291,6 @@ export function initAdminPreview() {
         });
     });
 
-    // Bascule entre volets (ex. Carte live / Page réelle)
     panel.querySelectorAll('[data-preview-pane-toggle]').forEach((btn) => {
         btn.addEventListener('click', () => {
             const target = btn.getAttribute('data-preview-pane-toggle');
@@ -110,6 +298,9 @@ export function initAdminPreview() {
                 pane.hidden = pane.getAttribute('data-preview-pane') !== target;
             });
             panel.querySelectorAll('[data-preview-pane-toggle]').forEach((b) => b.classList.toggle('is-active', b === btn));
+            if (target === 'page') {
+                window.setTimeout(applyViewportScale, 40);
+            }
         });
     });
 
@@ -122,19 +313,16 @@ export function initAdminPreview() {
         }
     });
 
-    // Clic sur « Aperçu » dans les listes Projets / Le parcours
-    document.querySelectorAll('[data-preview-load]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const url = btn.getAttribute('data-preview-load') || '';
-            const title = btn.getAttribute('data-preview-title') || url;
-            loadPreviewUrl(url, title);
-            document.querySelectorAll('.admin-row.is-preview-active').forEach((r) => r.classList.remove('is-preview-active'));
-            btn.closest('.admin-row')?.classList.add('is-preview-active');
-            toggleDrawer(true);
-        });
-    });
+    // Exposition pour reorder.js
+    window.__portfolioRefreshPreview = () => {
+        if (!iframe) return;
+        try {
+            iframe.contentWindow?.location.reload();
+        } catch {
+            iframe.src = iframe.src;
+        }
+    };
 
-    // Pont DOM same-origin sur chargement de l'iframe
     const getIframeDoc = () => {
         try {
             return iframe?.contentDocument || null;
@@ -142,6 +330,131 @@ export function initAdminPreview() {
             return null;
         }
     };
+
+    // Spotlight animé Gauche -> Droite
+    const spotlightInIframe = (key, flash = true) => {
+        const doc = getIframeDoc();
+        if (!doc || !key) return;
+        doc.querySelectorAll('.studio-spotlight').forEach((el) => {
+            el.classList.remove('studio-spotlight', 'studio-spotlight--flash');
+        });
+        const target = doc.querySelector(`[data-editable-key="${key}"]`);
+        if (!target) return;
+
+        lastSpotKey = key;
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.classList.add('studio-spotlight');
+        if (flash) {
+            void target.offsetWidth;
+            target.classList.add('studio-spotlight--flash');
+        }
+    };
+
+    // Bouton Mode sélection (Droite -> Gauche)
+    const applySelectModeToIframe = () => {
+        const doc = getIframeDoc();
+        if (!doc?.body) return;
+        doc.body.classList.toggle('studio-select-mode', selectModeActive);
+    };
+
+    selectModeBtn?.addEventListener('click', () => {
+        selectModeActive = !selectModeActive;
+        selectModeBtn.setAttribute('aria-pressed', selectModeActive ? 'true' : 'false');
+        selectModeBtn.classList.toggle('is-active', selectModeActive);
+        applySelectModeToIframe();
+    });
+
+    const navigateToEditable = (key, targetSpec) => {
+        if (!targetSpec) return;
+        const [type, value] = targetSpec.split(':');
+        if (type === 'contents' && adminUrls.contents) {
+            window.location.href = `${adminUrls.contents}?onglet=${encodeURIComponent(value || 'accueil')}&focus=${encodeURIComponent(key)}`;
+        } else if (type === 'project' && adminUrls.projectEdit && value) {
+            window.location.href = adminUrls.projectEdit.replace('__ID__', encodeURIComponent(value));
+        } else if (type === 'journey' && adminUrls.journeyEdit && value) {
+            window.location.href = adminUrls.journeyEdit.replace('__ID__', encodeURIComponent(value));
+        } else if (type === 'appearance' && adminUrls.appearance) {
+            window.location.href = `${adminUrls.appearance}?focus=${encodeURIComponent(key)}`;
+        }
+    };
+
+    const bindIframeInteractiveClick = (doc) => {
+        if (!doc || doc.body?.dataset.studioBound === '1') return;
+        if (doc.body) doc.body.dataset.studioBound = '1';
+
+        doc.addEventListener('submit', (event) => {
+            if (selectModeActive) {
+                event.preventDefault();
+            }
+        });
+
+        doc.addEventListener('click', (event) => {
+            if (!selectModeActive) return;
+            const editable = event.target.closest('[data-editable-key]');
+            if (!editable) return;
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            const key = editable.getAttribute('data-editable-key') || '';
+            const targetSpec = editable.getAttribute('data-editable-target') || '';
+
+            const localTarget = resolveFieldByKey(key);
+            if (localTarget) {
+                if (localTarget.matches('[data-editable-row]')) {
+                    document.querySelectorAll('.admin-row.is-preview-active').forEach((r) => r.classList.remove('is-preview-active'));
+                    localTarget.classList.add('is-preview-active');
+                    localTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    spotlightInIframe(key, true);
+                } else {
+                    highlightAndFocusField(localTarget);
+                    spotlightInIframe(key, true);
+                }
+                if (window.innerWidth < 1280) {
+                    toggleDrawerMobile(false);
+                }
+                return;
+            }
+
+            navigateToEditable(key, targetSpec);
+        }, true);
+
+        doc.addEventListener('dblclick', (event) => {
+            if (!selectModeActive) return;
+            const editable = event.target.closest('[data-editable-key]');
+            if (!editable) return;
+            event.preventDefault();
+            const key = editable.getAttribute('data-editable-key') || '';
+            const targetSpec = editable.getAttribute('data-editable-target') || '';
+            navigateToEditable(key, targetSpec);
+        }, true);
+    };
+
+    // Clic & survol sur les lignes des listes Projets / Le parcours
+    document.querySelectorAll('[data-preview-load]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const url = btn.getAttribute('data-preview-load') || '';
+            const title = btn.getAttribute('data-preview-title') || url;
+            const row = btn.closest('.admin-row');
+            const rowKey = row?.getAttribute('data-editable-row') || '';
+            loadPreviewUrl(url, title);
+            document.querySelectorAll('.admin-row.is-preview-active').forEach((r) => r.classList.remove('is-preview-active'));
+            row?.classList.add('is-preview-active');
+            if (rowKey) {
+                lastSpotKey = rowKey;
+            }
+            if (window.innerWidth < 1280) {
+                toggleDrawerMobile(true);
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-editable-row]').forEach((row) => {
+        row.addEventListener('mouseenter', () => {
+            const key = row.getAttribute('data-editable-row') || '';
+            if (key) spotlightInIframe(key, false);
+        });
+    });
 
     const syncAppearanceToIframe = () => {
         const form = document.querySelector('[data-appearance-form]');
@@ -161,11 +474,11 @@ export function initAdminPreview() {
         if (theme !== 'bordeaux') doc.body.classList.add(`theme-${theme}`);
         if (accent !== 'default') doc.body.classList.add(`accent-${accent}`);
 
-        const skillsSection = doc.querySelector('#skills-title')?.closest('section');
-        if (skillsSection) skillsSection.style.display = showSkills ? '' : 'none';
+        const skillsSection = doc.querySelector('[data-editable-section="skills"]') || doc.querySelector('#skills-title')?.closest('section');
+        if (skillsSection) skillsSection.hidden = !showSkills;
 
-        const nextStepsSection = doc.querySelector('section.next-steps');
-        if (nextStepsSection) nextStepsSection.style.display = showNextSteps ? '' : 'none';
+        const nextStepsSection = doc.querySelector('[data-editable-section="next-steps"]') || doc.querySelector('section.next-steps');
+        if (nextStepsSection) nextStepsSection.hidden = !showNextSteps;
     };
 
     const syncContentsToIframe = () => {
@@ -227,19 +540,17 @@ export function initAdminPreview() {
                 if (img && path) img.src = path.startsWith('uploads/') ? `/${path}` : `/assets/${path}`;
             });
 
-            const pillarLists = doc.querySelectorAll('.pillar-card__list');
-            if (pillarLists[0]) setIframeList(doc, '.pillar-card:nth-child(1) .pillar-card__list', val('passions'));
-            if (doc.querySelector('.tag-list--centered')) setIframeList(doc, '.tag-list--centered', val('qualities'), 'tag-item');
-            if (pillarLists[1]) setIframeList(doc, '.pillar-card:nth-child(3) .pillar-card__list', val('values'));
-            const techList = doc.querySelector('.expertise-box .pillar-card__list');
-            if (techList) setIframeList(doc, '.expertise-box .pillar-card__list', val('technical_skills'));
+            if (doc.querySelector('[data-editable-key="passions"]')) setIframeList(doc, '[data-editable-key="passions"]', val('passions'));
+            if (doc.querySelector('[data-editable-key="qualities"]')) setIframeList(doc, '[data-editable-key="qualities"]', val('qualities'), 'tag-item');
+            if (doc.querySelector('[data-editable-key="values"]')) setIframeList(doc, '[data-editable-key="values"]', val('values'));
+            if (doc.querySelector('[data-editable-key="technical_skills"]')) setIframeList(doc, '[data-editable-key="technical_skills"]', val('technical_skills'));
         } else if (tab === 'coordonnees') {
             setIframeText(doc, '#highlight-exp-title', val('hl_title'));
             setIframeText(doc, '.highlight-exp__quote', val('hl_quote'));
-            const desc = doc.querySelector('.highlight-exp__text > p');
-            if (desc) desc.textContent = val('hl_description');
-            const badge = doc.querySelector('.highlight-exp .badge--terra');
-            if (badge) badge.textContent = `${val('hl_badge')} · ${val('hl_period')}`;
+            setIframeText(doc, '[data-editable-key="hl_description"]', val('hl_description'));
+            setIframeText(doc, '[data-editable-key="hl_badge"]', `${val('hl_badge')} · ${val('hl_period')}`);
+            setIframeText(doc, '[data-editable-key="contact_city"]', val('contact_city'));
+            setIframeText(doc, '[data-editable-key="contact_mobility"]', val('contact_mobility'));
             const hlImg = doc.querySelector('.highlight-collage__main img');
             const hlPath = val('hl_image');
             if (hlImg && hlPath) hlImg.src = hlPath.startsWith('uploads/') ? `/${hlPath}` : `/assets/${hlPath}`;
@@ -248,13 +559,36 @@ export function initAdminPreview() {
 
     iframe?.addEventListener('load', () => {
         const doc = getIframeDoc();
+        applyViewportScale();
         if (!doc) return;
-        hideEditChromeInIframe(doc);
+        applySelectModeToIframe();
+        bindIframeInteractiveClick(doc);
         syncAppearanceToIframe();
         syncContentsToIframe();
+        if (lastSpotKey) {
+            spotlightInIframe(lastSpotKey, false);
+        } else if (focusParam) {
+            spotlightInIframe(focusParam, true);
+        }
     });
 
-    // Liaisons en direct formulaire -> iframe
+    // Liaisons temps réel + Spotlight clignotant Gauche -> Droite
+    const bindSpotlightFields = (form) => {
+        if (!form) return;
+        form.addEventListener('focusin', (event) => {
+            const key = event.target.getAttribute('name') || event.target.id || '';
+            if (key) spotlightInIframe(key, true);
+        });
+        form.addEventListener('input', (event) => {
+            const key = event.target.getAttribute('name') || event.target.id || '';
+            if (key) spotlightInIframe(key, true);
+        });
+        form.addEventListener('change', (event) => {
+            const key = event.target.getAttribute('name') || event.target.id || '';
+            if (key) spotlightInIframe(key, true);
+        });
+    };
+
     const appearanceForm = document.querySelector('[data-appearance-form]');
     if (appearanceForm) {
         appearanceForm.addEventListener('input', syncAppearanceToIframe);
@@ -265,6 +599,7 @@ export function initAdminPreview() {
     if (contentsForm) {
         contentsForm.addEventListener('input', syncContentsToIframe);
         contentsForm.addEventListener('change', syncContentsToIframe);
+        bindSpotlightFields(contentsForm);
     }
 
     // Simulateur Google SERP temps réel (/admin/apparence)
@@ -399,4 +734,6 @@ export function initAdminPreview() {
         liveForm.addEventListener('change', updateLiveCard);
         updateLiveCard();
     }
+
+    applyViewportScale();
 }

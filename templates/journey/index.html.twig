@@ -18,19 +18,19 @@
             {# --- 1 EXPÉRIENCE MARQUANTE avec grands guillemets terracotta --- #}
             <article class="highlight-exp" data-anim="highlight-exp" aria-labelledby="highlight-exp-title"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_contents', {onglet: 'coordonnees'}) }}" data-edit-label="Modifier l’expérience marquante"{% endif %}>
                 <div class="highlight-exp__text">
-                    <span class="badge badge--terra">{{ journey.highlight.badge }} · {{ journey.highlight.period }}</span>
-                    <h2 id="highlight-exp-title">{{ journey.highlight.title }}</h2>
-                    <div class="quote-frame">
+                    <span class="badge badge--terra" data-editable-key="hl_badge" data-editable-label="Badge expérience marquante" data-editable-target="contents:coordonnees">{{ journey.highlight.badge }} · {{ journey.highlight.period }}</span>
+                    <h2 id="highlight-exp-title" data-editable-key="hl_title" data-editable-label="Titre expérience marquante" data-editable-target="contents:coordonnees">{{ journey.highlight.title }}</h2>
+                    <div class="quote-frame" data-editable-key="hl_quote" data-editable-label="Citation marquante" data-editable-target="contents:coordonnees">
                         <span class="quote-mark quote-mark--open" aria-hidden="true">“</span>
                         <blockquote class="highlight-exp__quote">{{ journey.highlight.quote|trim('« »') }}</blockquote>
                         <span class="quote-mark quote-mark--close" aria-hidden="true">”</span>
                     </div>
-                    <p>{{ journey.highlight.description }}</p>
+                    <p data-editable-key="hl_description" data-editable-label="Texte expérience marquante" data-editable-target="contents:coordonnees">{{ journey.highlight.description }}</p>
                 </div>
 
                 <div class="highlight-collage">
                     {% set highlightDim = image_dimensions(journey.highlight.image) %}
-                    <figure class="highlight-collage__main">
+                    <figure class="highlight-collage__main" data-editable-key="hl-image" data-editable-label="Photo expérience marquante" data-editable-target="contents:coordonnees">
                         <img src="{{ media_url(journey.highlight.image) }}" alt="{{ journey.highlight.imageAlt }}"{% if highlightDim %} width="{{ highlightDim.width }}" height="{{ highlightDim.height }}"{% endif %} loading="lazy" decoding="async">
                     </figure>
                 </div>
@@ -42,7 +42,7 @@
                 <div class="journey-timeline" data-timeline-track>
                     {% for item in journey.internships %}
                         {% set itemDim = item.image ? image_dimensions(item.image) : null %}
-                        <article class="journey-entry{% if item.upcoming|default(false) %} journey-entry--upcoming{% endif %}{% if not item.image %} journey-entry--no-thumb{% endif %}" data-anim="timeline-entry">
+                        <article class="journey-entry{% if item.upcoming|default(false) %} journey-entry--upcoming{% endif %}{% if not item.image %} journey-entry--no-thumb{% endif %}" data-anim="timeline-entry"{% if item.id is defined and item.id %} data-editable-key="journey_{{ item.id }}" data-editable-label="{{ item.role }}" data-editable-target="journey:{{ item.id }}"{% endif %}>
                             {% if item.image %}
                                 <div class="journey-entry__thumb{% if item.portrait|default(false) %} journey-entry__thumb--portrait{% endif %}">
                                     <img src="{{ media_url(item.image) }}" alt="{{ item.imageAlt }}"{% if itemDim %} width="{{ itemDim.width }}" height="{{ itemDim.height }}"{% endif %} loading="lazy" decoding="async">
@@ -82,7 +82,7 @@
                 <div class="journey-timeline" data-timeline-track>
                     {% for item in journey.experiences %}
                         {% set itemDim = item.image ? image_dimensions(item.image) : null %}
-                        <article class="journey-entry{% if not item.image %} journey-entry--no-thumb{% endif %}" data-anim="timeline-entry">
+                        <article class="journey-entry{% if not item.image %} journey-entry--no-thumb{% endif %}" data-anim="timeline-entry"{% if item.id is defined and item.id %} data-editable-key="journey_{{ item.id }}" data-editable-label="{{ item.role }}" data-editable-target="journey:{{ item.id }}"{% endif %}>
                             {% if item.image %}
                                 <div class="journey-entry__thumb">
                                     <img src="{{ media_url(item.image) }}" alt="{{ item.imageAlt }}"{% if itemDim %} width="{{ itemDim.width }}" height="{{ itemDim.height }}"{% endif %} loading="lazy" decoding="async">
@@ -118,7 +118,7 @@
                     <h2 class="timeline-group__title">Bénévolat</h2>
                     <div class="journey-timeline journey-timeline--compact" data-timeline-track>
                         {% for item in journey.volunteering %}
-                            <article class="journey-entry journey-entry--no-thumb" data-anim="timeline-entry">
+                            <article class="journey-entry journey-entry--no-thumb" data-anim="timeline-entry"{% if item.id is defined and item.id %} data-editable-key="journey_{{ item.id }}" data-editable-label="{{ item.role }}" data-editable-target="journey:{{ item.id }}"{% endif %}>
                                 <div class="journey-entry__dot" aria-hidden="true"></div>
                                 <div class="journey-entry__card">
                                     <div class="timeline-item__head">
@@ -149,7 +149,7 @@
                 <h2 class="timeline-group__title">Formations</h2>
                 <div class="journey-timeline journey-timeline--compact" data-timeline-track>
                     {% for item in journey.education %}
-                        <article class="journey-entry journey-entry--no-thumb" data-anim="timeline-entry">
+                        <article class="journey-entry journey-entry--no-thumb" data-anim="timeline-entry"{% if item.id is defined and item.id %} data-editable-key="journey_{{ item.id }}" data-editable-label="{{ item.role }}" data-editable-target="journey:{{ item.id }}"{% endif %}>
                             <div class="journey-entry__dot" aria-hidden="true"></div>
                             <div class="journey-entry__card">
                                 <div class="timeline-item__head">

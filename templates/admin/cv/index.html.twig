@@ -4,7 +4,7 @@
 {% block page_title %}Mon CV (PDF){% endblock %}
 
 {% block topbar_actions %}
-    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-expanded="false" data-preview-drawer-open>Aperçu du PDF</button>
+    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open>Masquer l’aperçu</button>
 {% endblock %}
 
 {% block body %}
@@ -71,6 +71,8 @@
                 </form>
             </section>
         </div>
+
+        <div class="studio-resizer" data-split-resizer aria-hidden="true"></div>
 
         <aside class="studio-preview" data-studio-preview aria-label="Visionneuse PDF du CV">
             <div class="studio-preview-card studio-preview-card--fill">

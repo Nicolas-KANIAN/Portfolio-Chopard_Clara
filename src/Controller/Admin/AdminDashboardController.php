@@ -30,6 +30,14 @@ final class AdminDashboardController extends AbstractController
         $unreadCount = $messageRepository->countUnread();
         $cvPath = $projectDir . '/public/documents/CV-Clara-Chopard.pdf';
         $cvExists = is_file($cvPath);
+        $hero = $contentProvider->getHomeHero();
+        $bio = $contentProvider->getHomeBio();
+        $textsComplete = trim((string) ($hero['title'] ?? '')) !== ''
+            && count($bio['paragraphs'] ?? []) > 0;
+        $projectsQuickList = array_map(static fn ($p): array => [
+            'id' => $p->getId(),
+            'title' => $p->getTitle(),
+        ], $allProjects);
 
         return $this->render('admin/dashboard.html.twig', [
             'projectsPublished' => $publishedProjects,
@@ -43,6 +51,8 @@ final class AdminDashboardController extends AbstractController
             'cvExists' => $cvExists,
             'cvSizeKb' => $cvExists ? round((int) filesize($cvPath) / 1024, 1) : 0,
             'cvUpdatedAt' => $cvExists ? (new \DateTimeImmutable())->setTimestamp((int) filemtime($cvPath)) : null,
+            'textsComplete' => $textsComplete,
+            'projectsQuickList' => $projectsQuickList,
         ]);
     }
 }

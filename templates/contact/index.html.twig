@@ -46,7 +46,7 @@
                             </span>
                             <div>
                                 <span class="contact-list__label">Localisation</span>
-                                <span>{{ contactInfo.city }}</span>
+                                <span data-editable-key="contact_city" data-editable-label="Ville et localisation" data-editable-target="contents:coordonnees">{{ contactInfo.city }}</span>
                             </div>
                         </li>
                         <li class="contact-list__item">
@@ -82,12 +82,12 @@
                             </span>
                             <div>
                                 <span class="contact-list__label">Mobilité</span>
-                                <span>{{ contactInfo.mobility }}</span>
+                                <span data-editable-key="contact_mobility" data-editable-label="Mobilité" data-editable-target="contents:coordonnees">{{ contactInfo.mobility }}</span>
                             </div>
                         </li>
                     </ul>
 
-                    <div class="contact-availability">
+                    <div class="contact-availability" data-editable-key="status_contact_text" data-editable-label="Disponibilité et alternance" data-editable-target="contents:accueil">
                         <strong>{{ altStatus.contactTitle }} :</strong> {{ altStatus.contactText }}
                     </div>
 
