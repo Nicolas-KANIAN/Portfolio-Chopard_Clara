@@ -5,6 +5,7 @@ import { initFlipbook } from './modules/flipbook.js';
 import { initScrollytelling } from './modules/scrollytelling.js';
 import { initEditorialAnimations } from './modules/animations.js';
 import { initProjectFilters } from './modules/filters.js';
+import { initContactForm } from './modules/contact-form.js';
 
 function bootstrapPortfolio() {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,6 +30,7 @@ function bootstrapPortfolio() {
         () => initScrollytelling(getHeaderHeight),
         () => initEditorialAnimations(prefersReducedMotion),
         () => initProjectFilters(prefersReducedMotion),
+        () => initContactForm(prefersReducedMotion),
     ];
 
     tasks.forEach((task) => {

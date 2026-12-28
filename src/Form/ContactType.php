@@ -44,7 +44,7 @@ final class ContactType extends AbstractType
             ->add('subject', TextType::class, [
                 'label' => 'Objet du message *',
                 'attr' => [
-                    'placeholder' => 'Ex. Alternance septembre 2027, projet ou collaboration',
+                    'placeholder' => 'Ex. Alternance communication, collaboration…',
                 ],
             ])
             ->add('message', TextareaType::class, [
@@ -55,7 +55,7 @@ final class ContactType extends AbstractType
                 ],
             ])
             ->add('rgpdConsent', CheckboxType::class, [
-                'label' => 'J’accepte que les informations saisies soient utilisées exclusivement par Clara Chopard afin de répondre à ma demande. *',
+                'label' => 'J’accepte que les informations saisies soient utilisées exclusivement par Clara Chopard afin de répondre à ma demande.',
             ])
             // Piège anti-bot (honeypot) invisible pour les utilisateurs humains
             ->add('website', TextType::class, [

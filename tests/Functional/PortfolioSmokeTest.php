@@ -479,15 +479,41 @@ final class PortfolioSmokeTest extends WebTestCase
     {
         $client = static::createClient();
 
-        $home = $client->request('GET', '/');
+        $home = $client->request('GET', '/', [], [], [
+            'HTTPS' => 'on',
+            'HTTP_HOST' => 'portfolio.chopard-clara.fr',
+        ]);
         self::assertSame(1, $home->filter('meta[property="og:title"]')->count());
         self::assertSame(1, $home->filter('meta[property="og:image"]')->count());
         self::assertSame(1, $home->filter('meta[name="twitter:card"]')->count());
 
         $homeJsonLd = $home->filter('script[type="application/ld+json"]');
         self::assertSame(1, $homeJsonLd->count());
-        $personData = json_decode($homeJsonLd->text(), true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame('Person', $personData['@type']);
+        $graphData = json_decode($homeJsonLd->text(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame('https://schema.org', $graphData['@context']);
+        self::assertArrayHasKey('@graph', $graphData);
+
+        $schemasByType = [];
+        foreach ($graphData['@graph'] as $node) {
+            $schemasByType[$node['@type']] = $node;
+        }
+        self::assertArrayHasKey('WebSite', $schemasByType);
+        self::assertArrayHasKey('Person', $schemasByType);
+
+        $websiteData = $schemasByType['WebSite'];
+        self::assertSame('Portfolio Clara Chopard', $websiteData['name']);
+        self::assertSame(['Chopard Clara', 'Portfolio Chopard Clara'], $websiteData['alternateName']);
+        self::assertSame('https://portfolio.chopard-clara.fr/', $websiteData['url']);
+        self::assertSame('fr-FR', $websiteData['inLanguage']);
+
+        $personData = $schemasByType['Person'];
+        self::assertSame('Clara Chopard', $personData['name']);
+        self::assertSame('Chopard Clara', $personData['alternateName']);
+        self::assertSame('https://portfolio.chopard-clara.fr/', $personData['url']);
+        self::assertContains('https://www.linkedin.com/in/clara-chopard/', $personData['sameAs']);
+        self::assertNotEmpty($personData['jobTitle']);
+        self::assertSame('Besançon / Strasbourg', $personData['address']['addressLocality']);
+        self::assertSame('FR', $personData['address']['addressCountry']);
         self::assertArrayNotHasKey('email', $personData);
         self::assertArrayNotHasKey('telephone', $personData);
 
@@ -497,12 +523,25 @@ final class PortfolioSmokeTest extends WebTestCase
         $workData = json_decode($bookJsonLd->text(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame('CreativeWork', $workData['@type']);
 
-        $client->request('GET', '/sitemap.xml');
+        $client->request('GET', '/sitemap.xml', [], [], [
+            'HTTPS' => 'on',
+            'HTTP_HOST' => 'portfolio.chopard-clara.fr',
+        ]);
         $response = $client->getResponse();
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('application/xml', (string) $response->headers->get('Content-Type'));
         $xml = (string) $response->getContent();
         self::assertStringContainsString('<lastmod>', $xml);
+
+        $parsedSitemap = simplexml_load_string($xml);
+        self::assertNotFalse($parsedSitemap, 'sitemap.xml doit être un XML valide.');
+        self::assertCount(12, $parsedSitemap->url);
+        foreach ($parsedSitemap->url as $urlEntry) {
+            $loc = (string) $urlEntry->loc;
+            self::assertStringStartsWith('https://portfolio.chopard-clara.fr/', $loc);
+            self::assertStringNotContainsString('/admin', $loc);
+        }
+
         foreach (['/en-cuisine', '/a-la-carte', '/le-parcours', '/la-reservation', '/mentions-legales', 'couverture-comme-la-nonna', 'pub-caudalie', 'magazine-vogue-france', 'ecosysteme-digital-granola', 'bande-annonce-babysitting', 'communication-digitale-spa'] as $needle) {
             self::assertStringContainsString($needle, $xml, "Entrée manquante dans sitemap.xml : {$needle}");
         }
@@ -557,6 +596,13 @@ final class PortfolioSmokeTest extends WebTestCase
         $client = static::createClient([], ['REMOTE_ADDR' => '10.3.0.11']);
         $crawler = $client->request('GET', '/la-reservation');
 
+        self::assertSame(1, $crawler->filter('form[data-contact-form]')->count());
+        self::assertSame(1, $crawler->filter('[data-rgpd-box]:not(.is-error)')->count());
+        self::assertSame(1, $crawler->filter('[data-rgpd-error][hidden]')->count());
+        $subjectField = $crawler->filter('#contact_subject');
+        self::assertSame(1, $subjectField->closest('.form-field--full')->count(), 'Le champ Objet du message doit être pleine largeur.');
+        self::assertStringNotContainsString('—', (string) $subjectField->attr('placeholder'));
+
         $instant = $crawler->selectButton('Envoyer la réservation')->form([
             'contact[fullName]' => 'Camille Laurent',
             'contact[email]' => 'camille@maison-exemple.fr',
@@ -580,8 +626,13 @@ final class PortfolioSmokeTest extends WebTestCase
             'contact[issuedAt]' => $past['ts'],
             'contact[issuedSig]' => $past['sig'],
         ]);
-        $client->submit($noRgpd);
+        $crawlerAfter = $client->submit($noRgpd);
         self::assertResponseStatusCodeSame(422);
+        self::assertEmailCount(0);
+        self::assertSame(1, $crawlerAfter->filter('.rgpd-box.is-error')->count());
+        self::assertSame(1, $crawlerAfter->filter('[data-rgpd-checkbox][aria-invalid="true"]')->count());
+        self::assertSame(1, $crawlerAfter->filter('[data-rgpd-error]:not([hidden])')->count());
+        self::assertStringContainsString('Veuillez cocher cette case pour accepter', $crawlerAfter->filter('[data-rgpd-error]')->text());
     }
 
     public function testContactFormPersistsMessageInDatabaseAndSendsEmail(): void
@@ -617,6 +668,30 @@ final class PortfolioSmokeTest extends WebTestCase
         self::assertSame('no-reply@chopard-clara.fr', $email->getFrom()[0]->getAddress());
         self::assertSame('chopardclara@gmail.com', $email->getTo()[0]->getAddress());
         self::assertSame('camille@maison-exemple.fr', $email->getReplyTo()[0]->getAddress());
+        self::assertSame('Prise de Contact - Collaboration direction artistique', $email->getSubject());
+
+        $htmlBody = (string) $email->getHtmlBody();
+        self::assertStringContainsString('role="presentation"', $htmlBody);
+        self::assertStringContainsString('bgcolor="#EFE6DE"', $htmlBody);
+        self::assertStringContainsString('bgcolor="#FFFFFF"', $htmlBody);
+        self::assertStringContainsString('bgcolor="#7A1C1C"', $htmlBody);
+        self::assertStringContainsString('Camille Laurent', $htmlBody);
+        self::assertStringContainsString('mailto:camille@maison-exemple.fr', $htmlBody);
+        self::assertStringContainsString('Studio Exemple', $htmlBody);
+        self::assertStringContainsString('Collaboration direction artistique', $htmlBody);
+        self::assertStringContainsString('collaboration éditoriale.', $htmlBody);
+        self::assertStringContainsString('mailto:camille@maison-exemple.fr?subject=Re%3A%20Prise%20de%20Contact%20-%20Collaboration%20direction%20artistique', $htmlBody);
+        self::assertStringContainsString('RGPD', $htmlBody);
+        self::assertStringContainsString('/admin/messages', $htmlBody);
+
+        $textBody = (string) $email->getTextBody();
+        self::assertStringContainsString('Camille Laurent', $textBody);
+        self::assertStringContainsString('camille@maison-exemple.fr', $textBody);
+        self::assertStringContainsString('Studio Exemple', $textBody);
+        self::assertStringContainsString('Collaboration direction artistique', $textBody);
+        self::assertStringContainsString('collaboration éditoriale.', $textBody);
+        self::assertStringContainsString('RGPD', $textBody);
+        self::assertStringContainsString('/admin/messages', $textBody);
 
         $messages = $msgRepo->findAll();
         self::assertCount($before + 1, $messages);
@@ -626,6 +701,39 @@ final class PortfolioSmokeTest extends WebTestCase
 
         $after = $client->followRedirect();
         self::assertStringContainsString('bien été enregistré', $after->filter('.flash--success')->text());
+    }
+
+    public function testContactEmailEscapesXssAndPreservesLineBreaks(): void
+    {
+        $client = static::createClient([], ['REMOTE_ADDR' => '10.3.0.16']);
+        $crawler = $client->request('GET', '/la-reservation');
+
+        /** @var ContactFormGuard $guard */
+        $guard = self::getContainer()->get(ContactFormGuard::class);
+        $past = $guard->createTimestampToken(time() - 10);
+
+        $form = $crawler->selectButton('Envoyer la réservation')->form([
+            'contact[fullName]' => 'Lucie Martin',
+            'contact[email]' => 'lucie@maison-exemple.fr',
+            'contact[subject]' => 'Test sécurité HTML',
+            'contact[message]' => "<script>alert(\"xss\")</script>\nLigne suivante",
+            'contact[issuedAt]' => $past['ts'],
+            'contact[issuedSig]' => $past['sig'],
+        ]);
+        $form['contact[rgpdConsent]']->tick();
+
+        $client->submit($form);
+        self::assertResponseRedirects('/la-reservation');
+        self::assertEmailCount(1);
+
+        $email = self::getMailerMessage();
+        self::assertNotNull($email);
+        $htmlBody = (string) $email->getHtmlBody();
+        self::assertStringNotContainsString('<script>', $htmlBody);
+        self::assertStringContainsString('&lt;script&gt;', $htmlBody);
+        self::assertStringNotContainsString('&amp;lt;', $htmlBody);
+        self::assertStringContainsString('<br />', $htmlBody);
+        self::assertStringContainsString('Ligne suivante', $htmlBody);
     }
 
     public function testContactFormRateLimiterBlocksExcessiveRequests(): void
@@ -701,8 +809,13 @@ final class PortfolioSmokeTest extends WebTestCase
         self::assertNotEmpty($compiledAppJs);
         $jsContent = (string) file_get_contents($compiledAppJs[0]);
         self::assertStringNotContainsString('data:application/javascript', $jsContent);
+        $sourceModules = glob($projectDir . '/assets/modules/*.js');
+        self::assertIsArray($sourceModules);
+        $expectedModuleCount = count($sourceModules);
+        self::assertGreaterThanOrEqual(8, $expectedModuleCount, 'Au moins 8 modules ES doivent exister dans assets/modules/.');
+
         preg_match_all('/from\s+[\'"](\.\/modules\/[a-z0-9_-]+\.js)[\'"]/i', $jsContent, $matches);
-        self::assertCount(7, $matches[1], 'Les 7 imports ./modules/*.js doivent être présents dans app-*.js.');
+        self::assertCount($expectedModuleCount, $matches[1], "Les {$expectedModuleCount} imports ./modules/*.js doivent être présents dans app-*.js.");
         foreach ($matches[1] as $relPath) {
             self::assertFileExists(
                 $projectDir . '/public/assets/' . ltrim($relPath, './'),
@@ -712,7 +825,7 @@ final class PortfolioSmokeTest extends WebTestCase
 
         $compiledModules = glob($projectDir . '/public/assets/modules/*.js');
         self::assertIsArray($compiledModules);
-        self::assertCount(7, $compiledModules);
+        self::assertCount($expectedModuleCount, $compiledModules);
 
         $carte = $client->request('GET', '/a-la-carte');
         self::assertSame(1, $carte->filter('[data-filter-status][aria-live="polite"]')->count());

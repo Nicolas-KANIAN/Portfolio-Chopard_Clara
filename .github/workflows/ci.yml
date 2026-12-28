@@ -88,17 +88,19 @@ jobs:
           rm -rf var/cache/*/asset_mapper public/assets
           php bin/console asset-map:compile
           php -r '
+            $expected = count(glob("assets/modules/*.js"));
+            if ($expected < 1) { fwrite(STDERR, "Aucun module trouvé dans assets/modules/\n"); exit(1); }
             $files = glob("public/assets/app-*.js");
             if (!$files) { fwrite(STDERR, "app-*.js introuvable\n"); exit(1); }
             $js = file_get_contents($files[0]);
             if (str_contains($js, "data:application/javascript")) { fwrite(STDERR, "data:application/javascript détecté\n"); exit(1); }
             preg_match_all("/from\s+[\x27\"](\.\/modules\/[a-z0-9_-]+\.js)[\x27\"]/i", $js, $m);
-            if (count($m[1]) !== 7) { fwrite(STDERR, "Attendu 7 imports ./modules/*.js, trouvé " . count($m[1]) . "\n"); exit(1); }
+            if (count($m[1]) !== $expected) { fwrite(STDERR, "Attendu $expected imports ./modules/*.js, trouvé " . count($m[1]) . "\n"); exit(1); }
             foreach ($m[1] as $rel) {
               $target = "public/assets/" . ltrim($rel, "./");
               if (!is_file($target)) { fwrite(STDERR, "Module manquant : $target\n"); exit(1); }
             }
-            echo "AssetMapper OK : 7 imports hashés vérifiés.\n";
+            echo "AssetMapper OK : $expected imports hashés vérifiés.\n";
           '
 
       - name: Suite de tests PHPUnit

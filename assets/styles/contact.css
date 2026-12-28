@@ -182,12 +182,19 @@ textarea.form-control {
     border-radius: var(--radius-sm);
     background-color: var(--color-sand-light);
     border: 1px solid var(--color-gold-light);
+    transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.rgpd-box.is-error {
+    background-color: var(--color-error-bg);
+    border: 2px solid var(--color-wine);
+    box-shadow: 0 0 0 3px rgba(122, 28, 28, 0.14);
 }
 
 .rgpd-check {
     display: flex;
     align-items: flex-start;
-    gap: 0.65rem;
+    gap: 0.7rem;
     cursor: pointer;
     font-size: 0.88rem;
     line-height: 1.5;
@@ -195,11 +202,60 @@ textarea.form-control {
 }
 
 .rgpd-check input[type="checkbox"] {
-    width: 18px;
-    height: 18px;
+    width: 21px;
+    height: 21px;
     margin-top: 2px;
     accent-color: var(--color-wine);
+    cursor: pointer;
     flex-shrink: 0;
+}
+
+.rgpd-check input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--color-wine);
+    outline-offset: 2px;
+}
+
+.rgpd-check__text {
+    cursor: pointer;
+}
+
+.rgpd-required {
+    color: var(--color-wine);
+    font-weight: 700;
+}
+
+.rgpd-required-tag {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--color-wine);
+    margin-left: 0.2rem;
+}
+
+.rgpd-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: var(--radius-sm);
+    background-color: rgba(122, 28, 28, 0.08);
+    border-left: 3px solid var(--color-wine);
+    color: var(--color-error-text);
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.rgpd-error[hidden] {
+    display: none;
+}
+
+.rgpd-error__icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: var(--color-wine);
 }
 
 .rgpd-notice {

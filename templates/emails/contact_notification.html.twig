@@ -1,22 +1,133 @@
 <!DOCTYPE html>
 <html lang="fr">
-    <head>
-        <meta charset="UTF-8">
-        <title>Nouveau message depuis le portfolio</title>
-    </head>
-    <body style="font-family: Arial, sans-serif; background-color: #E6DAD0; padding: 24px; color: #362E25;">
-        <div style="max-width: 600px; margin: 0 auto; background-color: #FFFFFF; border-radius: 10px; border-top: 4px solid #7A1C1C; padding: 28px;">
-            <h1 style="font-family: Georgia, serif; color: #7A1C1C; font-size: 22px; margin: 0 0 16px;">Nouveau message, Portfolio Clara Chopard</h1>
-            <p style="margin: 0 0 10px;"><strong>Nom et prénom :</strong> {{ contact.fullName }}</p>
-            <p style="margin: 0 0 10px;"><strong>E-mail :</strong> <a href="mailto:{{ contact.email }}" style="color: #7A1C1C;">{{ contact.email }}</a></p>
-            {% if contact.company %}
-                <p style="margin: 0 0 10px;"><strong>Entreprise / Enseigne :</strong> {{ contact.company }}</p>
-            {% endif %}
-            <p style="margin: 0 0 16px;"><strong>Objet :</strong> {{ contact.subject }}</p>
-            <hr style="border: 0; border-top: 1px solid #C9A96E; margin: 16px 0;">
-            <p style="white-space: pre-line; line-height: 1.6; margin: 0;">{{ contact.message }}</p>
-            <hr style="border: 0; border-top: 1px solid #E6DAD0; margin: 20px 0 12px;">
-            <p style="font-size: 12px; color: #66594A; margin: 0;">L’expéditeur a donné son consentement RGPD pour le traitement exclusif de cette demande.</p>
-        </div>
-    </body>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ emailSubject }}</title>
+</head>
+<body bgcolor="#EFE6DE" style="margin: 0; padding: 0; background-color: #EFE6DE; font-family: Arial, Helvetica, sans-serif; color: #362E25; -webkit-font-smoothing: antialiased;">
+    <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all; font-size: 1px; line-height: 1px; color: #EFE6DE;">
+        Nouveau message de {{ contact.fullName }}{% if contact.company %} ({{ contact.company }}){% endif %} : {{ contact.subject }}
+    </div>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#EFE6DE" style="width: 100%; background-color: #EFE6DE; border-collapse: collapse;">
+        <tr>
+            <td align="center" style="padding: 32px 16px;">
+                <!--[if mso]>
+                <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" align="center">
+                <tr>
+                <td>
+                <![endif]-->
+                <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" align="center" bgcolor="#FFFFFF" style="width: 100%; max-width: 600px; background-color: #FFFFFF; border: 1px solid #DFD3C8; border-collapse: separate; border-radius: 8px; overflow: hidden;">
+                    <!-- Bandeau supérieur bordeaux -->
+                    <tr>
+                        <td bgcolor="#7A1C1C" style="background-color: #7A1C1C; padding: 18px 32px; border-bottom: 2px solid #C9A96E;">
+                            <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #F3E3CE; line-height: 1.4;">
+                                LA RÉSERVATION &middot; PORTFOLIO CLARA CHOPARD
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- En-tête éditorial -->
+                    <tr>
+                        <td bgcolor="#FFFFFF" style="background-color: #FFFFFF; padding: 28px 32px 20px 32px;">
+                            <h1 style="margin: 0 0 8px 0; font-family: Georgia, 'Times New Roman', serif; font-size: 24px; font-weight: 700; line-height: 1.25; color: #7A1C1C;">
+                                Nouvelle prise de contact
+                            </h1>
+                            <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 13px; color: #66594A; line-height: 1.5;">
+                                Reçu le {{ receivedAt|date('d/m/Y à H:i', 'Europe/Paris') }}
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Fiche récapitulative -->
+                    <tr>
+                        <td bgcolor="#FFFFFF" style="background-color: #FFFFFF; padding: 0 32px 24px 32px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FAF7F4" style="width: 100%; background-color: #FAF7F4; border: 1px solid #E8DDD2; border-collapse: separate; border-radius: 6px;">
+                                <tr>
+                                    <td valign="top" width="38%" style="padding: 12px 12px 12px 18px; border-bottom: 1px solid #E8DDD2; font-family: Arial, Helvetica, sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #8C413B; line-height: 1.5;">
+                                        Nom et prénom
+                                    </td>
+                                    <td valign="top" width="62%" style="padding: 12px 18px 12px 12px; border-bottom: 1px solid #E8DDD2; font-family: Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 600; color: #362E25; line-height: 1.5;">
+                                        {{ contact.fullName }}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td valign="top" width="38%" style="padding: 12px 12px 12px 18px; border-bottom: 1px solid #E8DDD2; font-family: Arial, Helvetica, sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #8C413B; line-height: 1.5;">
+                                        Adresse e-mail
+                                    </td>
+                                    <td valign="top" width="62%" style="padding: 12px 18px 12px 12px; border-bottom: 1px solid #E8DDD2; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.5; word-break: break-word;">
+                                        <a href="mailto:{{ contact.email }}" style="color: #7A1C1C; text-decoration: underline; font-weight: 600;">{{ contact.email }}</a>
+                                    </td>
+                                </tr>
+                                {% if contact.company %}
+                                <tr>
+                                    <td valign="top" width="38%" style="padding: 12px 12px 12px 18px; border-bottom: 1px solid #E8DDD2; font-family: Arial, Helvetica, sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #8C413B; line-height: 1.5;">
+                                        Entreprise / organisation
+                                    </td>
+                                    <td valign="top" width="62%" style="padding: 12px 18px 12px 12px; border-bottom: 1px solid #E8DDD2; font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #362E25; line-height: 1.5;">
+                                        {{ contact.company }}
+                                    </td>
+                                </tr>
+                                {% endif %}
+                                <tr>
+                                    <td valign="top" width="38%" style="padding: 12px 12px 12px 18px; font-family: Arial, Helvetica, sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #8C413B; line-height: 1.5;">
+                                        Objet du message
+                                    </td>
+                                    <td valign="top" width="62%" style="padding: 12px 18px 12px 12px; font-family: Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 600; color: #362E25; line-height: 1.5;">
+                                        {{ contact.subject }}
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Bloc Message -->
+                    <tr>
+                        <td bgcolor="#FFFFFF" style="background-color: #FFFFFF; padding: 0 32px 28px 32px;">
+                            <p style="margin: 0 0 10px 0; padding-bottom: 8px; border-bottom: 1px solid #DFD3C8; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: #8C413B;">
+                                Message
+                            </p>
+                            <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 1.6; color: #362E25;">{{ contact.message|nl2br }}</p>
+                        </td>
+                    </tr>
+
+                    <!-- Bouton CTA Répondre -->
+                    <tr>
+                        <td bgcolor="#FFFFFF" align="left" style="background-color: #FFFFFF; padding: 0 32px 32px 32px;">
+                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse: separate;">
+                                <tr>
+                                    <td align="center" bgcolor="#7A1C1C" style="background-color: #7A1C1C; border-radius: 999px;">
+                                        <a href="mailto:{{ contact.email }}?subject={{ ('Re: ' ~ emailSubject)|url_encode }}" style="display: inline-block; padding: 13px 26px; font-family: Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #FFFFFF; text-decoration: none; border-radius: 999px;">
+                                            Répondre à {{ contact.fullName }}
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Pied de page sobre -->
+                    <tr>
+                        <td bgcolor="#FAF7F4" style="background-color: #FAF7F4; border-top: 1px solid #E8DDD2; padding: 18px 32px;">
+                            <p style="margin: 0 0 8px 0; font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.5; color: #66594A;">
+                                L’expéditeur a donné son consentement RGPD pour l’utilisation exclusive de ses coordonnées afin de répondre à cette demande.
+                            </p>
+                            <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.5; color: #66594A;">
+                                <a href="{{ adminUrl }}" style="color: #7A1C1C; text-decoration: underline;">Gérer dans le back-office</a>
+                                &nbsp;&middot;&nbsp;
+                                <a href="{{ portfolioUrl }}" style="color: #7A1C1C; text-decoration: underline;">Portfolio Clara Chopard</a>
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+                <!--[if mso]>
+                </td>
+                </tr>
+                </table>
+                <![endif]-->
+            </td>
+        </tr>
+    </table>
+</body>
 </html>
