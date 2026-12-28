@@ -5,14 +5,16 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>{% block title %}Clara Chopard | Direction artistique et communication culinaire{% endblock %}</title>
         <meta name="description" content="{% block meta_description %}Portfolio de Clara Chopard, étudiante en BUT Information-Communication (parcours Publicité) à l’IUT de Besançon-Vesoul. Édition, direction artistique, digital et vidéo.{% endblock %}">
-        <link rel="canonical" href="{% block canonical %}{{ app.request.schemeAndHttpHost ~ app.request.pathInfo }}{% endblock %}">
+        {% block meta_robots %}{% endblock %}
+        {% block canonical_tag %}{% if app.request %}<link rel="canonical" href="{% block canonical %}{{ app.request.schemeAndHttpHost ~ app.request.pathInfo }}{% endblock %}">{% endif %}{% endblock %}
         <meta property="og:site_name" content="Portfolio de Clara Chopard">
         <meta property="og:locale" content="fr_FR">
         <meta property="og:type" content="website">
-        <meta property="og:url" content="{{ block('canonical') }}">
+        {% if app.request %}<meta property="og:url" content="{{ block('canonical') }}">{% endif %}
         <meta property="og:title" content="{% block og_title %}{{ block('title') }}{% endblock %}">
         <meta property="og:description" content="{% block og_description %}{{ block('meta_description') }}{% endblock %}">
         <meta property="og:image" content="{% block og_image %}{{ absolute_url(asset('images/gastronomie/menu-editorial.jpg')) }}{% endblock %}">
+        <meta property="og:image:alt" content="{% block og_image_alt %}Aperçu éditorial du portfolio de Clara Chopard{% endblock %}">
         <meta name="twitter:card" content="summary_large_image">
         <meta name="twitter:title" content="{{ block('og_title') }}">
         <meta name="twitter:description" content="{{ block('og_description') }}">

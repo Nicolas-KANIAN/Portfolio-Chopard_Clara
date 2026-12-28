@@ -1,20 +1,132 @@
-{% extends 'base.html.twig' %}
-
-{% block title %}Erreur technique | {{ portfolio_name }}{% endblock %}
-
-{% block body %}
-    <section class="section">
-        <div class="container container--narrow">
-            <article class="error-card">
-                <p class="page-hero__eyebrow">Incident temporaire</p>
-                <h1 class="page-hero__title">Oups, un contretemps en cuisine</h1>
-                <p class="page-hero__subtitle">La page n’a pas pu être affichée pour le moment.</p>
-                <hr class="divider-gold" aria-hidden="true">
-                <p>Merci de réessayer dans quelques instants ou de retourner à l’accueil du portfolio.</p>
-                <div class="error-card__actions">
-                    <a class="btn btn--wine" href="{{ path('app_home') }}">Retour à l’accueil</a>
-                </div>
-            </article>
-        </div>
-    </section>
-{% endblock %}
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="robots" content="noindex, nofollow">
+        <title>Incident temporaire | Clara Chopard</title>
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+        <style>
+            *, *::before, *::after { box-sizing: border-box; }
+            body {
+                margin: 0;
+                min-height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 2rem 1.25rem;
+                background-color: #E6DAD0;
+                color: #362E25;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                line-height: 1.65;
+            }
+            .card {
+                width: 100%;
+                max-width: 620px;
+                background-color: #FAF7F4;
+                border: 1px solid rgba(201, 169, 110, 0.55);
+                border-top: 4px solid #7A1C1C;
+                border-radius: 14px;
+                padding: clamp(2.25rem, 5vw, 3.75rem) clamp(1.5rem, 4vw, 3rem);
+                text-align: center;
+                box-shadow: 0 18px 40px rgba(54, 46, 37, 0.12);
+            }
+            .mark {
+                width: 56px;
+                height: 56px;
+                margin: 0 auto 1.25rem;
+                border-radius: 50%;
+                background-color: #F2E8DF;
+                border: 1px solid #C9A96E;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .eyebrow {
+                margin: 0 0 0.5rem;
+                font-size: 0.78rem;
+                font-weight: 700;
+                letter-spacing: 0.16em;
+                text-transform: uppercase;
+                color: #A65B54;
+            }
+            h1 {
+                margin: 0;
+                font-family: Georgia, "Times New Roman", serif;
+                font-size: clamp(1.9rem, 4vw, 2.6rem);
+                font-weight: 600;
+                line-height: 1.15;
+                color: #7A1C1C;
+            }
+            .divider {
+                width: 64px;
+                height: 2px;
+                background-color: #C9A96E;
+                border: 0;
+                margin: 1.35rem auto;
+            }
+            p {
+                margin: 0 auto;
+                max-width: 46ch;
+                color: #4E4337;
+                font-size: 0.98rem;
+            }
+            .actions {
+                margin-top: 2rem;
+                display: flex;
+                justify-content: center;
+                flex-wrap: wrap;
+                gap: 0.85rem;
+            }
+            .btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0.8rem 1.75rem;
+                border-radius: 999px;
+                font-size: 0.82rem;
+                font-weight: 600;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                text-decoration: none;
+                border: 1.5px solid #7A1C1C;
+                background-color: #7A1C1C;
+                color: #FFFFFF;
+            }
+            .btn:hover { background-color: #5C1414; border-color: #5C1414; }
+            .btn--outline {
+                background-color: transparent;
+                border-color: #362E25;
+                color: #362E25;
+            }
+            .btn--outline:hover { background-color: #362E25; color: #FFFFFF; }
+            .sig {
+                margin-top: 2rem;
+                font-family: Georgia, "Times New Roman", serif;
+                font-style: italic;
+                font-size: 0.92rem;
+                color: #7A1C1C;
+            }
+        </style>
+    </head>
+    <body>
+        <main class="card" role="main">
+            <div class="mark" aria-hidden="true">
+                <svg width="30" height="30" viewBox="0 0 64 64" fill="none">
+                    <path d="M19 36C13.5 36 10 32.1 10 27.3C10 22.7 13.7 19 18.4 19C20.6 13.7 25.9 10 32 10C38.1 10 43.4 13.7 45.6 19C50.3 19 54 22.7 54 27.3C54 32.1 50.5 36 45 36H19Z" stroke="#7A1C1C" stroke-width="2.5" stroke-linejoin="round" fill="#FFFFFF"/>
+                    <path d="M21 36V47C21 48.1 21.9 49 23 49H41C42.1 49 43 48.1 43 47V36" stroke="#7A1C1C" stroke-width="2.5" stroke-linejoin="round" fill="#FFFFFF"/>
+                    <line x1="21" y1="43" x2="43" y2="43" stroke="#C9A96E" stroke-width="2"/>
+                </svg>
+            </div>
+            <p class="eyebrow">Incident temporaire</p>
+            <h1>Petit imprévu en cuisine</h1>
+            <hr class="divider" aria-hidden="true">
+            <p>La page n’a pas pu être affichée pour le moment. Merci de réessayer dans quelques instants ou de revenir à l’accueil du portfolio.</p>
+            <div class="actions">
+                <a class="btn" href="/">Retour à L’amuse-bouche</a>
+                <a class="btn btn--outline" href="/a-la-carte">Voir À la carte</a>
+            </div>
+            <p class="sig">Portfolio Clara Chopard</p>
+        </main>
+    </body>
+</html>

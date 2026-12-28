@@ -59,6 +59,11 @@ final class ContactFormGuard
 
     private function effectiveSecret(): string
     {
-        return $this->secret !== '' ? $this->secret : 'portfolio-clara-fallback-key';
+        $secret = trim($this->secret);
+        if ($secret === '') {
+            throw new \RuntimeException('La variable APP_SECRET doit être définie et non vide pour sécuriser le formulaire de contact.');
+        }
+
+        return $secret;
     }
 }
