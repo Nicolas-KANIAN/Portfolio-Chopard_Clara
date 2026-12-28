@@ -28,7 +28,9 @@ APP_ENV=prod
 APP_SECRET=UNE_CLE_ALEATOIRE_LONGUE_ET_UNIQUE
 DEFAULT_URI=https://portfolio.chopard-clara.fr
 TRUSTED_PROXIES=127.0.0.1,REMOTE_ADDR
-MAILER_DSN=smtp://USER:PASS@mail.infomaniak.com:587
+MAILER_DSN=smtps://ADRESSE%40chopard-clara.fr:MOT_DE_PASSE_URL_ENCODE@mail.infomaniak.com:465
+MAILER_FROM=no-reply@chopard-clara.fr
+CONTACT_RECIPIENT_EMAIL=chopardclara@gmail.com
 DATABASE_URL="mysql://USER:PASS@HOST:3306/DBNAME?serverVersion=10.11.19-MariaDB&charset=utf8mb4"
 ```
 
@@ -42,4 +44,5 @@ php bin/console app:admin:create clara@chopard-clara.fr --env=prod
 ## 5. Médias importés par le dashboard et CV PDF
 - Le déploiement `rsync` exclut `public/uploads/projects/*`, `public/uploads/parcours/*` et `var/` afin de ne jamais écraser les images importées depuis la médiathèque ni les messages reçus.
 - Le CV `public/documents/CV-Clara-Chopard.pdf` est également exclu du `rsync --delete` principal puis synchronisé avec `--ignore-existing --relative` : il est bien déposé lors du tout premier déploiement, mais ne sera jamais écrasé par les déploiements suivants si Clara l’a mis à jour depuis `/admin/cv`.
-- Le fichier de protection `public/uploads/.htaccess` et `public/uploads/projets/pub-caudalie.mp4` sont bien déployés.
+- Le fichier de protection `public/uploads/.htaccess` et les vidéos optimisées `public/uploads/projets/pub-caudalie.mp4` et `public/uploads/projets/babysitting-bande-annonce.mp4` sont bien déployés.
+- L’envoi d’e-mails depuis le formulaire de contact est **synchrone** (aucun transport Messenger asynchrone) : le champ `From` utilise `MAILER_FROM` (sur le domaine `@chopard-clara.fr`), `To` utilise `CONTACT_RECIPIENT_EMAIL` et l’adresse du visiteur est placée dans `Reply-To`.

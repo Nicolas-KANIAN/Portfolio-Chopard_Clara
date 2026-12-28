@@ -237,6 +237,9 @@ final class AdminProjectController extends AbstractController
             ];
         }
 
+        $skillsRaw = (string) $request->request->get('skills', '');
+        $skills = explode(',', $skillsRaw);
+
         $externalUrl = trim((string) $request->request->get('externalUrl', ''));
         if ($externalUrl !== '' && !preg_match('#^https?://#i', $externalUrl)) {
             $this->addFlash('error', 'Le lien externe doit commencer par http:// ou https://.');
@@ -264,6 +267,7 @@ final class AdminProjectController extends AbstractController
             ->setDescription($description)
             ->setIngredients($ingredients)
             ->setTools($tools)
+            ->setSkills($skills)
             ->setExternalUrl($externalUrl !== '' ? $externalUrl : null)
             ->setExternalLabel(trim((string) $request->request->get('externalLabel', '')) ?: null)
             ->setExternalNote(trim((string) $request->request->get('externalNote', '')) ?: null)
@@ -365,6 +369,7 @@ final class AdminProjectController extends AbstractController
             'descriptionText' => implode("\n\n", $project->getDescription()),
             'ingredientsText' => implode("\n", $ingredientsLines),
             'toolsText' => implode(', ', array_filter($toolsList)),
+            'skillsText' => implode(', ', $project->getSkills()),
             'blocksJson' => json_encode($project->getContentBlocks(), \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES) ?: '[]',
             'unreadCount' => $this->messageRepository->countUnread(),
         ]);
@@ -380,8 +385,10 @@ final class AdminProjectController extends AbstractController
             str_contains($lower, 'indesign') => 'id',
             str_contains($lower, 'premiere') => 'pr',
             str_contains($lower, 'wordpress') => 'wp',
+            str_contains($lower, 'canva') => 'canva',
+            str_contains($lower, 'smartphone') || str_contains($lower, 'caméra') || str_contains($lower, 'camera') => 'camera',
             str_contains($lower, 'sound') || str_contains($lower, 'audio') => 'audio',
-            str_contains($lower, 'web') || str_contains($lower, 'tiktok') || str_contains($lower, 'youtube') => 'web',
+            str_contains($lower, 'web') || str_contains($lower, 'tiktok') => 'web',
             default => 'strategy',
         };
     }

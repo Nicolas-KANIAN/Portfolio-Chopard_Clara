@@ -150,6 +150,11 @@
                     <input type="text" id="tools" name="tools" value="{{ toolsText }}" placeholder="Photoshop, Illustrator, InDesign">
                 </div>
 
+                <div class="admin-field admin-field--full">
+                    <label for="skills">Compétences mobilisées (séparées par des virgules)</label>
+                    <input type="text" id="skills" name="skills" value="{{ skillsText|default('') }}" placeholder="Direction artistique, Mise en page éditoriale, Typographie">
+                </div>
+
                 <div class="admin-field">
                     <label for="externalUrl">Lien externe (optionnel)</label>
                     <input type="url" id="externalUrl" name="externalUrl" value="{{ project.externalUrl }}" placeholder="https://...">

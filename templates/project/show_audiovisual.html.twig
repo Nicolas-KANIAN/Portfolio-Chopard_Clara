@@ -24,7 +24,7 @@
             <div class="cinema-hero-card">
                 <div class="cinema-screen">
                     {% if project.videoPath %}
-                        <video controls playsinline preload="metadata" poster="{{ asset(project.cover) }}">
+                        <video controls playsinline preload="metadata" poster="{{ media_url(project.cover) }}">
                             <source src="{{ asset(project.videoPath) }}" type="video/mp4">
                             Votre navigateur ne prend pas en charge la lecture vidéo HTML5.
                         </video>
@@ -146,6 +146,17 @@
                             </div>
                         {% endfor %}
                     </dl>
+
+                    {% if project.externalUrl %}
+                        <div class="detail-context__external">
+                            <a class="btn btn--wine btn--sm" href="{{ project.externalUrl }}" target="_blank" rel="noopener noreferrer">
+                                <span>{{ project.externalLabel|default('Voir sur LinkedIn') }}</span>
+                                <svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M10 7h7v7"/></svg>
+                            </a>
+                        </div>
+                    {% elseif project.externalNote %}
+                        <p class="detail-note-offline">{{ project.externalNote }}</p>
+                    {% endif %}
                 </article>
             {% endif %}
             {% include 'partials/_content_blocks.html.twig' with {blocks: project.contentBlocks|default([])} only %}

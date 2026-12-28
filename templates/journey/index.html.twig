@@ -38,7 +38,7 @@
 
             {# --- FRISE VERTICALE BORDEAUX À PUCES RONDES + VIGNETTES --- #}
             <div class="journey-block">
-                <h2 class="timeline-group__title">Stages</h2>
+                <h2 class="timeline-group__title">Stage en communication</h2>
                 <div class="journey-timeline" data-timeline-track>
                     {% for item in journey.internships %}
                         {% set itemDim = item.image ? image_dimensions(item.image) : null %}
@@ -64,6 +64,13 @@
                                         <li>{{ bullet }}</li>
                                     {% endfor %}
                                 </ul>
+                                {% if item.skills is defined and item.skills|length > 0 %}
+                                    <ul class="journey-entry__skills" aria-label="Compétences développées">
+                                        {% for skill in item.skills %}
+                                            <li class="journey-entry__skill">{{ skill }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
                             </div>
                         </article>
                     {% endfor %}
@@ -105,6 +112,38 @@
                     {% endfor %}
                 </div>
             </div>
+
+            {% if journey.volunteering is defined and journey.volunteering|length > 0 %}
+                <div class="journey-block">
+                    <h2 class="timeline-group__title">Bénévolat</h2>
+                    <div class="journey-timeline journey-timeline--compact" data-timeline-track>
+                        {% for item in journey.volunteering %}
+                            <article class="journey-entry journey-entry--no-thumb" data-anim="timeline-entry">
+                                <div class="journey-entry__dot" aria-hidden="true"></div>
+                                <div class="journey-entry__card">
+                                    <div class="timeline-item__head">
+                                        <h3 class="timeline-item__role">{{ item.role }}</h3>
+                                        <span class="timeline-item__period">{{ item.period }}</span>
+                                    </div>
+                                    <p class="timeline-item__org">{{ item.org }}</p>
+                                    <ul class="timeline-item__bullets">
+                                        {% for bullet in item.bullets %}
+                                            <li>{{ bullet }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                    {% if item.skills is defined and item.skills|length > 0 %}
+                                        <ul class="journey-entry__skills" aria-label="Compétences développées">
+                                            {% for skill in item.skills %}
+                                                <li class="journey-entry__skill">{{ skill }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% endif %}
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
 
             <div class="journey-block">
                 <h2 class="timeline-group__title">Formations</h2>

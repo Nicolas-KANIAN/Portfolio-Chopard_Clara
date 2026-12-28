@@ -317,6 +317,7 @@ final class SiteContentProvider implements ResetInterface
                     'highlight' => $highlight,
                     'internships' => $fallback['internships'],
                     'experiences' => $fallback['experiences'],
+                    'volunteering' => $fallback['volunteering'],
                     'education' => $fallback['education'],
                 ];
             }
@@ -327,6 +328,7 @@ final class SiteContentProvider implements ResetInterface
                 'highlight' => $highlight,
                 'internships' => array_map($map, $this->journeyRepository->findPublishedBySection(JourneyEntry::SECTION_STAGES)),
                 'experiences' => array_map($map, $this->journeyRepository->findPublishedBySection(JourneyEntry::SECTION_EXPERIENCES)),
+                'volunteering' => array_map($map, $this->journeyRepository->findPublishedBySection(JourneyEntry::SECTION_BENEVOLAT)),
                 'education' => array_map($map, $this->journeyRepository->findPublishedBySection(JourneyEntry::SECTION_FORMATIONS)),
             ];
         } catch (\Throwable) {
@@ -334,6 +336,7 @@ final class SiteContentProvider implements ResetInterface
                 'highlight' => $highlight,
                 'internships' => $fallback['internships'],
                 'experiences' => $fallback['experiences'],
+                'volunteering' => $fallback['volunteering'],
                 'education' => $fallback['education'],
             ];
         }

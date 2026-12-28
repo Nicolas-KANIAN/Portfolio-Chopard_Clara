@@ -1,6 +1,6 @@
 parameters:
     app.contact_recipient_email: '%env(CONTACT_RECIPIENT_EMAIL)%'
-    app.contact_sender_email: '%env(CONTACT_SENDER_EMAIL)%'
+    app.contact_sender_email: '%env(MAILER_FROM)%'
     app.contact_phone: '07 71 82 91 48'
     app.contact_min_fill_seconds: 2
     app.linkedin_url: '%env(APP_LINKEDIN_URL)%'

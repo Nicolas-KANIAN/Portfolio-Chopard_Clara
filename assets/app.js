@@ -6,17 +6,42 @@ import { initScrollytelling } from './modules/scrollytelling.js';
 import { initEditorialAnimations } from './modules/animations.js';
 import { initProjectFilters } from './modules/filters.js';
 
-document.addEventListener('DOMContentLoaded', () => {
+function bootstrapPortfolio() {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!prefersReducedMotion) {
         document.documentElement.classList.add('js-anim');
     }
 
-    const { getHeaderHeight } = initHeader(prefersReducedMotion);
-    initProtectedContacts();
-    initLightboxAndGalleries();
-    initFlipbook();
-    initScrollytelling(getHeaderHeight);
-    initEditorialAnimations(prefersReducedMotion);
-    initProjectFilters(prefersReducedMotion);
-});
+    let getHeaderHeight = () => 84;
+    try {
+        const header = initHeader(prefersReducedMotion);
+        if (header && typeof header.getHeaderHeight === 'function') {
+            getHeaderHeight = header.getHeaderHeight;
+        }
+    } catch {
+        // Ne bloque jamais les autres modules
+    }
+
+    const tasks = [
+        () => initProtectedContacts(),
+        () => initLightboxAndGalleries(),
+        () => initFlipbook(),
+        () => initScrollytelling(getHeaderHeight),
+        () => initEditorialAnimations(prefersReducedMotion),
+        () => initProjectFilters(prefersReducedMotion),
+    ];
+
+    tasks.forEach((task) => {
+        try {
+            task();
+        } catch {
+            // Isolation par module : une erreur ne bloque pas le reste de la page
+        }
+    });
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootstrapPortfolio, { once: true });
+} else {
+    bootstrapPortfolio();
+}
