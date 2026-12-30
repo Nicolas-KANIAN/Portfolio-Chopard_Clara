@@ -80,8 +80,10 @@ final class Lot4PerfArchitectureSecurityTest extends WebTestCase
         self::assertSame(1, $home->filter('img[fetchpriority="high"]')->count(), 'Une seule image LCP doit porter fetchpriority="high" sur /.');
 
         // CSS spécifique sur les pages secondaires
-        $aboutHtml = (string) $client->request('GET', '/en-cuisine')->getOwner()?->saveHTML();
-        self::assertStringContainsString('about', $aboutHtml);
+        $about = $client->request('GET', '/en-cuisine');
+        self::assertResponseIsSuccessful();
+        $aboutLinks = implode(' ', $about->filter('link[rel="stylesheet"]')->extract(['href']));
+        self::assertStringContainsString('about', $aboutLinks);
 
         $journey = $client->request('GET', '/le-parcours');
         self::assertResponseIsSuccessful();

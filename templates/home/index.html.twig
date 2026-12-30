@@ -106,13 +106,13 @@
             <div class="bio-grid">
                 <div class="bio-mosaic" data-anim="bio-mosaic">
                     <figure class="bio-mosaic__frame bio-mosaic__frame--dish" data-bio-parallax="-8" data-editable-key="bio-img-dish" data-editable-label="Photo assiette" data-editable-target="contents:accueil">
-                        <img src="{{ media_url(dishSrc) }}" alt="Dressage gastronomique de Saint-Jacques snackées, tuile dentelle et émulsion safranée"{% if dishDim %} width="{{ dishDim.width }}" height="{{ dishDim.height }}"{% endif %} loading="lazy" decoding="async">
+                        <img src="{{ media_url(dishSrc) }}" alt="Dressage gastronomique de Saint-Jacques snackées, tuile dentelle et émulsion safranée"{% if dishDim %} width="{{ dishDim.width }}" height="{{ dishDim.height }}"{% endif %} decoding="async">
                     </figure>
                     <figure class="bio-mosaic__frame bio-mosaic__frame--portrait" data-bio-parallax="4" data-editable-key="bio-img-portrait" data-editable-label="Photo portrait" data-editable-target="contents:accueil">
-                        <img src="{{ media_url(portraitSrc) }}" alt="Portrait de Clara Chopard"{% if portraitDim %} width="{{ portraitDim.width }}" height="{{ portraitDim.height }}"{% endif %} loading="lazy" decoding="async">
+                        <img src="{{ media_url(portraitSrc) }}" alt="Portrait de Clara Chopard"{% if portraitDim %} width="{{ portraitDim.width }}" height="{{ portraitDim.height }}"{% endif %} decoding="async">
                     </figure>
                     <figure class="bio-mosaic__frame bio-mosaic__frame--spices" data-bio-parallax="8" data-editable-key="bio-img-spices" data-editable-label="Photo nature morte" data-editable-target="contents:accueil">
-                        <img src="{{ media_url(spicesSrc) }}" alt="Nature morte culinaire sur travertin : figues, tomates anciennes, romarin, baies roses et huile d’olive"{% if spicesDim %} width="{{ spicesDim.width }}" height="{{ spicesDim.height }}"{% endif %} loading="lazy" decoding="async">
+                        <img src="{{ media_url(spicesSrc) }}" alt="Nature morte culinaire sur travertin : figues, tomates anciennes, romarin, baies roses et huile d’olive"{% if spicesDim %} width="{{ spicesDim.width }}" height="{{ spicesDim.height }}"{% endif %} decoding="async">
                     </figure>
                 </div>
 
