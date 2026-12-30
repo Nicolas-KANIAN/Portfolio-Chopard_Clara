@@ -29,17 +29,43 @@ export function initContactForm(prefersReducedMotion = false) {
     const clearShortMessageError = () => {
         if (messageField) {
             messageField.setAttribute('aria-invalid', 'false');
+            messageField.removeAttribute('aria-describedby');
         }
-        if (errorBanner && errorBannerText && errorBannerText.textContent.trim() === shortMessageError) {
-            errorBannerText.textContent = '';
-            errorBanner.hidden = true;
+        if (errorBanner && errorBannerText) {
+            const current = errorBannerText.textContent.trim();
+            if (
+                current === shortMessageError
+                || current === 'Veuillez rédiger votre message.'
+                || current.includes(shortMessageError)
+            ) {
+                errorBannerText.textContent = '';
+                errorBanner.hidden = true;
+            }
         }
     };
+
+    form.querySelectorAll('.form-control').forEach((field) => {
+        if (field === messageField) return;
+        field.addEventListener('input', () => {
+            if (field.getAttribute('aria-invalid') === 'true' && field.value.trim() !== '') {
+                const descId = field.getAttribute('aria-describedby');
+                field.setAttribute('aria-invalid', 'false');
+                if (descId && descId.startsWith('err-')) {
+                    field.removeAttribute('aria-describedby');
+                    const errBox = document.getElementById(descId);
+                    if (errBox) errBox.hidden = true;
+                }
+            }
+        });
+    });
 
     const validateMessageLength = () => {
         if (!messageField) return true;
         if (messageField.value.trim().length < 10) {
             messageField.setAttribute('aria-invalid', 'true');
+            if (errorBanner?.id) {
+                messageField.setAttribute('aria-describedby', errorBanner.id);
+            }
             showBannerError(shortMessageError);
             messageField.focus({ preventScroll: true });
             return false;
@@ -108,6 +134,9 @@ export function initContactForm(prefersReducedMotion = false) {
         box.classList.remove('is-error');
         checkbox.setAttribute('aria-invalid', 'false');
         checkbox.removeAttribute('aria-describedby');
+        if (errorTextEl) {
+            errorTextEl.textContent = '';
+        }
         errorEl.hidden = true;
     };
 

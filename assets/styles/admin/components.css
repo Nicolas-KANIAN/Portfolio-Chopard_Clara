@@ -95,6 +95,11 @@
     color: var(--adm-wine);
 }
 
+.quick-search__item:focus-visible {
+    outline: 2px solid var(--adm-wine);
+    outline-offset: -2px;
+}
+
 .quick-search__group {
     font-size: 0.68rem;
     font-weight: 700;
@@ -702,6 +707,7 @@
 /* Bloc <details> repliable propre */
 .admin-details {
     padding: 0;
+    overflow: hidden;
 }
 
 .admin-details__summary {
@@ -716,6 +722,7 @@
     font-size: 1.02rem;
     font-weight: 700;
     color: var(--adm-olive);
+    border-radius: var(--adm-radius);
     user-select: none;
 }
 
@@ -825,6 +832,13 @@
 .status-row__value {
     font-weight: 600;
     color: var(--adm-olive);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.status-row a {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 /* -------------------- Listes & Lignes -------------------- */
@@ -881,6 +895,7 @@
     font-size: 0.99rem;
     color: var(--adm-olive);
     margin: 0 0 0.22rem;
+    overflow-wrap: anywhere;
 }
 
 .admin-row__meta {
@@ -1754,10 +1769,35 @@ label.is-loading {
     font-weight: 600;
 }
 
+.admin-modal__status:empty {
+    display: none;
+}
+
+.admin-media-preview-box:has(> img[hidden]) {
+    display: none;
+}
+
+.preset-card:has(input:focus-visible),
+.template-card:has(input:focus-visible),
+.accent-swatch-pill:has(input:focus-visible),
+.style-choice-card:has(input:focus-visible),
+.segmented-choice__item:has(input:focus-visible),
+.layout-wireframe-card:has(input:focus-visible),
+.dropzone:has(input:focus-visible),
+.admin-modal__toolbar label:has(input:focus-visible) {
+    outline: 2px solid var(--adm-wine);
+    outline-offset: 2px;
+}
+
+.dropzone .admin-select {
+    width: auto;
+    max-width: 100%;
+}
+
 .admin-media-picker-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
     gap: 0.78rem;
     overflow-y: auto;
-    padding-right: 0.25rem;
+    padding: 0.25rem 0.25rem 0.5rem;
 }

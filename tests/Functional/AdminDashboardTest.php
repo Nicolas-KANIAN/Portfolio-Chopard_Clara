@@ -1337,10 +1337,18 @@ final class AdminDashboardTest extends WebTestCase
         $projectDir = (string) dirname(__DIR__, 2);
         $tokensCss = (string) file_get_contents($projectDir . '/assets/styles/admin/tokens.css');
         $componentsCss = (string) file_get_contents($projectDir . '/assets/styles/admin/components.css');
+        $layoutCss = (string) file_get_contents($projectDir . '/assets/styles/admin/layout.css');
         $controlsJs = (string) file_get_contents($projectDir . '/assets/admin/controls.js');
+        $previewLayoutJs = (string) file_get_contents($projectDir . '/assets/admin/preview-layout.js');
+        $loginTwig = (string) file_get_contents($projectDir . '/templates/admin/login.html.twig');
 
         self::assertMatchesRegularExpression('/\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/', $tokensCss);
         self::assertMatchesRegularExpression('/\.admin-confirm__actions\s+\[hidden\]\s*\{\s*display:\s*none;\s*\}/', $componentsCss);
         self::assertStringContainsString('secondaryBtn.disabled = !secondaryLabel;', $controlsJs);
+        self::assertStringContainsString('if (event.defaultPrevented)', $controlsJs);
+        self::assertStringContainsString('.admin-main.has-admin-subnav .studio-toolbar', $layoutCss);
+        self::assertStringContainsString('panel.inert = !open;', $previewLayoutJs);
+        self::assertStringContainsString("event.key === 'Escape'", $previewLayoutJs);
+        self::assertStringContainsString('data-loading-submit', $loginTwig);
     }
 }

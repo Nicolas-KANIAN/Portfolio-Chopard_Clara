@@ -18,7 +18,7 @@
     top: var(--header-height, 76px);
     height: calc(100vh - var(--header-height, 76px));
     height: calc(100dvh - var(--header-height, 76px));
-    min-height: 540px;
+    min-height: min(540px, calc(100dvh - var(--header-height, 76px)));
     z-index: 10;
     overflow: hidden;
     display: flex;

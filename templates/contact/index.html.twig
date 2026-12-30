@@ -28,12 +28,10 @@
             {% for error in form.vars.errors %}
                 {% set formErrorMessages = formErrorMessages|merge([error.message]) %}
             {% endfor %}
-            {% for child in form.children %}
-                {% for error in child.vars.errors %}
-                    {% set formErrorMessages = formErrorMessages|merge([error.message]) %}
-                {% endfor %}
+            {% for error in form.message.vars.errors %}
+                {% set formErrorMessages = formErrorMessages|merge([error.message]) %}
             {% endfor %}
-            <div class="flash-container" role="alert" aria-live="assertive" data-contact-error-banner{% if formErrorMessages is empty %} hidden{% endif %}>
+            <div id="contact-error-banner" class="flash-container" role="alert" aria-live="assertive" data-contact-error-banner{% if formErrorMessages is empty %} hidden{% endif %}>
                 <div class="flash flash--error" data-contact-error-text>{{ formErrorMessages|join(' ') }}</div>
             </div>
 
@@ -134,14 +132,6 @@
                     </div>
 
                     {{ form_start(form, {attr: {novalidate: 'novalidate', 'data-contact-form': ''}}) }}
-                        {% if form.vars.errors|length > 0 %}
-                            <div class="flash flash--error flash--spaced" role="alert">
-                                {% for error in form.vars.errors %}
-                                    <p>{{ error.message }}</p>
-                                {% endfor %}
-                            </div>
-                        {% endif %}
-
                         {# Honeypot anti-bot caché hors-écran #}
                         <div class="hp-field" aria-hidden="true">
                             {{ form_label(form.website) }}
@@ -204,20 +194,12 @@
                             {% set msErr = form.message.vars.errors|length > 0 %}
                             <div class="form-field form-field--full">
                                 {{ form_label(form.message, null, {label_attr: {class: 'form-label'}}) }}
-                                {{ form_widget(form.message, {attr: msErr ? {class: 'form-control', 'aria-invalid': 'true', 'aria-describedby': 'err-message'} : {class: 'form-control'}}) }}
-                                {% if msErr %}
-                                    <div id="err-message" role="alert">
-                                        {% for error in form.message.vars.errors %}
-                                            <span class="form-error">{{ error.message }}</span>
-                                        {% endfor %}
-                                    </div>
-                                {% endif %}
+                                {{ form_widget(form.message, {attr: msErr ? {class: 'form-control', 'aria-invalid': 'true', 'aria-describedby': 'contact-error-banner'} : {class: 'form-control'}}) }}
                             </div>
 
                             <div class="form-field form-field--full">
                                 {% set rgpdHasError = form.rgpdConsent.vars.errors|length > 0 %}
                                 {% set rgpdErrorId = 'rgpd-consent-error' %}
-                                {% set rgpdDefaultError = 'Veuillez cocher cette case pour accepter l’utilisation de vos informations afin d’envoyer votre message.' %}
                                 <div class="rgpd-box{{ rgpdHasError ? ' is-error' : '' }}" data-rgpd-box>
                                     <label class="rgpd-check" for="{{ form.rgpdConsent.vars.id }}">
                                         {{ form_widget(form.rgpdConsent, {
@@ -233,7 +215,6 @@
                                         role="alert"
                                         aria-live="assertive"
                                         data-rgpd-error
-                                        data-default-message="{{ rgpdDefaultError }}"
                                         {% if not rgpdHasError %}hidden{% endif %}
                                     >
                                         <svg class="rgpd-error__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -241,7 +222,7 @@
                                             <path d="M10 6v4.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
                                             <circle cx="10" cy="13.8" r="1" fill="currentColor"/>
                                         </svg>
-                                        <span data-rgpd-error-text>{{ rgpdHasError ? (form.rgpdConsent.vars.errors|first).message : rgpdDefaultError }}</span>
+                                        <span data-rgpd-error-text>{{ rgpdHasError ? (form.rgpdConsent.vars.errors|first).message : '' }}</span>
                                     </div>
                                     <p class="rgpd-notice">
                                         <strong>Information RGPD :</strong> les données recueillies via ce formulaire sont traitées uniquement par {{ portfolio_name }} pour répondre à votre prise de contact. Elles ne sont ni cédées ni vendues à des tiers et sont conservées pendant la durée strictement nécessaire au suivi de l’échange (maximum 12 mois). Conformément au RGPD, vous disposez d’un droit d’accès, de rectification et de suppression via ce formulaire ou en affichant l’e-mail ci-contre. En savoir plus sur les <a href="{{ path('app_legal') }}">Mentions légales</a>.

@@ -19,7 +19,7 @@
 {% block body %}
     <div class="studio-split">
         <div class="studio-editor">
-            <form method="post" action="{{ path('app_admin_appearance') }}" class="studio-editor__form" data-dirty-form data-appearance-form>
+            <form method="post" action="{{ path('app_admin_appearance') }}" class="studio-editor__form" data-dirty-form{% if initialDirty|default(false) %} data-initial-dirty="1"{% endif %} data-appearance-form data-loading-submit>
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('appearance_save') }}">
 
                 <div class="studio-toolbar" data-sticky-save>
@@ -47,8 +47,8 @@
                             { key: 'bordeaux', label: 'Maison Bordeaux et Crème', desc: 'Charte signature d’origine', colors: 4 },
                             { key: 'terracotta', label: 'Terracotta et Lin', desc: 'Chaleureux et lumineux', colors: 4 },
                             { key: 'sauge', label: 'Sauge et Ivoire', desc: 'Doux, végétal et contemporain', colors: 4 },
-                            { key: 'encre', label: 'Encre & Parchemin', desc: 'Bleu nuit profond et laiton', colors: 4 },
-                            { key: 'prune', label: 'Prune & Lin', desc: 'Prune sourde, ivoire et cuivre', colors: 4 }
+                            { key: 'encre', label: 'Encre et Parchemin', desc: 'Bleu nuit profond et laiton', colors: 4 },
+                            { key: 'prune', label: 'Prune et Lin', desc: 'Prune sourde, ivoire et cuivre', colors: 4 }
                         ] %}
                         {% set cp = appearance.customPalette|default(defaultCustomPalette) %}
                         <div class="preset-grid" data-theme-presets="{{ themePresets|json_encode|e('html_attr') }}" data-default-custom="{{ defaultCustomPalette|json_encode|e('html_attr') }}">
@@ -479,7 +479,7 @@
                         <h2>Revenir à la charte d’origine</h2>
                         <p class="admin-help admin-help--spaced">Restaure la palette Maison Bordeaux et Crème, la typographie éditoriale, les styles signature et les titres Google par défaut.</p>
                     </div>
-                    <form method="post" action="{{ path('app_admin_appearance_reset') }}" data-confirm="Réinitialiser tout le style, la typographie, la mise en page et les titres Google personnalisés pour revenir à la charte d’origine ?">
+                    <form method="post" action="{{ path('app_admin_appearance_reset') }}" data-loading-submit data-confirm="Réinitialiser tout le style, la typographie, la mise en page et les titres Google personnalisés pour revenir à la charte d’origine ?">
                         <input type="hidden" name="_csrf_token" value="{{ csrf_token('appearance_reset') }}">
                         <button type="submit" class="btn-danger admin-btn--sm">Réinitialiser tout le style</button>
                     </form>
@@ -517,8 +517,8 @@
                         <button type="button" class="studio-preview__tab is-active" data-preview-src="{{ path('app_home') }}" data-preview-label="Accueil">Accueil</button>
                         <button type="button" class="studio-preview__tab" data-preview-src="{{ path('app_about') }}" data-preview-label="En cuisine">En cuisine</button>
                         <button type="button" class="studio-preview__tab" data-preview-src="{{ path('app_projects') }}" data-preview-label="À la carte">À la carte</button>
-                        <button type="button" class="studio-preview__tab" data-preview-src="{{ path('app_journey') }}" data-preview-label="Le parcours">Parcours</button>
-                        <button type="button" class="studio-preview__tab" data-preview-src="{{ path('app_contact') }}" data-preview-label="La réservation">Contact</button>
+                        <button type="button" class="studio-preview__tab" data-preview-src="{{ path('app_journey') }}" data-preview-label="Le parcours">Le parcours</button>
+                        <button type="button" class="studio-preview__tab" data-preview-src="{{ path('app_contact') }}" data-preview-label="La réservation">La réservation</button>
                     </div>
                     <div class="studio-preview__viewport" data-preview-viewport data-preview-adaptive>
                         <iframe src="{{ path('app_home', {admin_preview: 1}) }}" title="Aperçu en direct de l’apparence" class="studio-preview__iframe" data-preview-iframe></iframe>

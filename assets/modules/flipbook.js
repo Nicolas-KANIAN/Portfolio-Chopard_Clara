@@ -8,30 +8,35 @@ export function initFlipbook() {
         const indicator = root.querySelector('[data-flipbook-indicator]');
         const caption = root.querySelector('[data-flipbook-caption]');
         const hdLink = root.querySelector('[data-flipbook-hd]');
+        const hdItems = Array.from(root.querySelectorAll('[data-flipbook-hd-item]'));
         const jumpBtns = Array.from(root.querySelectorAll('[data-flipbook-jump]'));
         const totalSheets = sheets.length;
         const totalMobile = mobilePages.length;
 
         if (totalSheets === 0) return;
 
-        const spreadLabels = [
-            '1re de couverture',
-            'Pages 2–3 · Garde & Sommaire',
-            'Pages 4–5 · Pâtes fraîches & plats',
-            'Pages 6–7 · Douceurs de l’Italie',
-            '4e de couverture',
-        ];
+        const spreadLabels = [sheets[0].querySelector('.flipbook-face--front')?.dataset.label || '1re de couverture'];
+        for (let i = 1; i < totalSheets; i += 1) {
+            const leftLabel = sheets[i - 1].querySelector('.flipbook-face--back')?.dataset.label || '';
+            const rightLabel = sheets[i].querySelector('.flipbook-face--front')?.dataset.label || '';
+            spreadLabels.push(rightLabel || leftLabel || `Pages ${i * 2}–${i * 2 + 1}`);
+        }
+        spreadLabels.push(sheets[totalSheets - 1].querySelector('.flipbook-face--back')?.dataset.label || '4e de couverture');
 
         const mqMobile = window.matchMedia('(max-width: 860px)');
         let spread = 0;
         let mobileIdx = 0;
+        let activeHdIndex = 0;
+        let justSwiped = false;
 
         const render = () => {
             const isMobile = mqMobile.matches;
 
             if (isMobile) {
+                mobileIdx = Math.max(0, Math.min(totalMobile - 1, mobileIdx));
                 mobilePages.forEach((fig, i) => fig.classList.toggle('is-active', i === mobileIdx));
                 const activeFig = mobilePages[mobileIdx];
+                activeHdIndex = mobileIdx;
                 if (indicator) indicator.textContent = `${activeFig.dataset.label || ''} (${mobileIdx + 1}/${totalMobile})`;
                 if (caption) caption.textContent = activeFig.dataset.caption || '';
                 if (hdLink) hdLink.href = activeFig.dataset.src || hdLink.href;
@@ -39,6 +44,8 @@ export function initFlipbook() {
                 if (nextBtn) nextBtn.disabled = mobileIdx >= totalMobile - 1;
                 return;
             }
+
+            spread = Math.max(0, Math.min(totalSheets, spread));
 
             if (book) {
                 book.classList.toggle('is-cover-front', spread === 0);
@@ -57,10 +64,13 @@ export function initFlipbook() {
             let activeFace = null;
             if (spread === 0) {
                 activeFace = sheets[0].querySelector('.flipbook-face--front');
+                activeHdIndex = 0;
             } else if (spread === totalSheets) {
                 activeFace = sheets[totalSheets - 1].querySelector('.flipbook-face--back');
+                activeHdIndex = Math.max(0, hdItems.length - 1);
             } else {
                 activeFace = sheets[spread].querySelector('.flipbook-face--front');
+                activeHdIndex = Math.min(Math.max(0, hdItems.length - 1), spread * 2);
             }
 
             if (caption && activeFace) {
@@ -68,7 +78,6 @@ export function initFlipbook() {
             }
             if (hdLink && activeFace) {
                 hdLink.href = activeFace.dataset.src || hdLink.href;
-                hdLink.dataset.description = activeFace.dataset.caption || '';
             }
 
             if (prevBtn) prevBtn.disabled = spread <= 0;
@@ -97,42 +106,67 @@ export function initFlipbook() {
             }
         };
 
+        hdLink?.addEventListener('click', (e) => {
+            const targetItem = hdItems[activeHdIndex];
+            if (targetItem) {
+                e.preventDefault();
+                targetItem.click();
+            }
+        });
+
         prevBtn?.addEventListener('click', goPrev);
         nextBtn?.addEventListener('click', goNext);
 
         root.querySelectorAll('[data-flip-next]').forEach((el) => el.addEventListener('click', (e) => {
             e.stopPropagation();
+            if (justSwiped) return;
             goNext();
         }));
         root.querySelectorAll('[data-flip-prev]').forEach((el) => el.addEventListener('click', (e) => {
             e.stopPropagation();
+            if (justSwiped) return;
             goPrev();
         }));
 
         jumpBtns.forEach((btn) => {
             btn.addEventListener('click', () => {
-                spread = Number(btn.dataset.flipbookJump);
+                const rawTarget = Number(btn.dataset.flipbookJump);
+                spread = Math.max(0, Math.min(totalSheets, Number.isNaN(rawTarget) ? 0 : rawTarget));
                 mobileIdx = Math.min(totalMobile - 1, spread === 0 ? 0 : (spread === totalSheets ? totalMobile - 1 : spread * 2));
                 render();
             });
         });
 
         root.addEventListener('keydown', (e) => {
-            if (e.key === 'ArrowRight') goNext();
-            if (e.key === 'ArrowLeft') goPrev();
+            if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                goNext();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                goPrev();
+            }
         });
 
         let startX = null;
+        let startY = null;
         const onStart = (e) => {
-            startX = e.touches ? e.touches[0].clientX : e.clientX;
+            const pt = e.touches ? e.touches[0] : e;
+            startX = pt.clientX;
+            startY = pt.clientY;
         };
         const onEnd = (e) => {
-            if (startX === null) return;
-            const endX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
-            const delta = endX - startX;
+            if (startX === null || startY === null) return;
+            const pt = e.changedTouches ? e.changedTouches[0] : e;
+            const dx = pt.clientX - startX;
+            const dy = pt.clientY - startY;
             startX = null;
-            if (delta < -50) goNext();
-            if (delta > 50) goPrev();
+            startY = null;
+            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+                justSwiped = true;
+                window.setTimeout(() => { justSwiped = false; }, 220);
+                if (dx < 0) goNext();
+                if (dx > 0) goPrev();
+            }
         };
 
         const stage = root.querySelector('[data-flipbook-stage]');

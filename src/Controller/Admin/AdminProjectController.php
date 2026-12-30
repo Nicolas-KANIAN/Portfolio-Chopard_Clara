@@ -407,6 +407,7 @@ final class AdminProjectController extends AbstractController
             'toolsText' => implode(', ', array_filter($toolsList)),
             'skillsText' => implode(', ', $project->getSkills()),
             'blocksJson' => json_encode($project->getContentBlocks(), \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES) ?: '[]',
+            'initialDirty' => $status === Response::HTTP_UNPROCESSABLE_ENTITY,
         ], new Response('', $status));
     }
 

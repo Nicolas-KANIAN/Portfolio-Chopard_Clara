@@ -10,7 +10,7 @@
 {% block body %}
     <div class="studio-split">
         <div class="studio-editor">
-            <form method="post" enctype="multipart/form-data" class="studio-editor__form" data-dirty-form data-live-card-form data-project-form data-loading-submit>
+            <form method="post" enctype="multipart/form-data" class="studio-editor__form" data-dirty-form{% if initialDirty|default(false) %} data-initial-dirty="1"{% endif %} data-live-card-form data-project-form data-loading-submit>
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token(isNew ? 'project_new' : 'project_edit_' ~ project.id) }}">
                 {% if returnUrl|default(null) %}
                     <input type="hidden" name="retour" value="{{ returnUrl }}">
@@ -286,7 +286,7 @@
                             <div class="admin-gallery-item">
                                 <img src="{{ media_url(item.src) }}" alt="{{ item.alt }}">
                                 <p>{{ item.caption }}</p>
-                                <form method="post" action="{{ path('app_admin_project_gallery_delete', {id: project.id, index: loop.index0}) }}" data-confirm="Retirer cette image de la galerie ?">
+                                <form method="post" action="{{ path('app_admin_project_gallery_delete', {id: project.id, index: loop.index0}) }}" data-loading-submit data-confirm="Retirer cette image de la galerie ?">
                                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_gallery_del_' ~ project.id) }}">
                                     {% if returnUrl|default(null) %}
                                         <input type="hidden" name="retour" value="{{ returnUrl }}">
@@ -357,7 +357,7 @@
                             <div class="live-card-preview__body">
                                 <div class="admin-row__meta">
                                     <span class="admin-badge admin-badge--wine" data-lc-badge>{{ project.category.label }}</span>
-                                    <span data-lc-meta>{{ project.discipline }}{% if project.yearLabel %} · {{ project.yearLabel }}{% endif %}</span>
+                                    <span data-lc-meta>{{ [project.discipline, project.yearLabel]|filter(v => v is not empty)|join(' · ') }}</span>
                                 </div>
                                 <h3 class="live-card-preview__title" data-lc-title>{{ project.title ?: 'Titre de votre réalisation' }}</h3>
                                 <p class="live-card-preview__summary" data-lc-summary>{{ project.summary ?: 'Votre résumé apparaîtra ici en direct.' }}</p>

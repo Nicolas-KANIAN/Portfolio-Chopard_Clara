@@ -29,7 +29,7 @@
             {# --- 1 EXPÉRIENCE MARQUANTE avec grands guillemets terracotta --- #}
             <article class="highlight-exp" data-anim="highlight-exp" aria-labelledby="highlight-exp-title"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_journey') }}" data-edit-label="Modifier l’expérience marquante"{% endif %}>
                 <div class="highlight-exp__text">
-                    <span class="badge badge--terra" data-editable-key="hl_badge" data-editable-label="Badge expérience marquante" data-editable-target="journey_highlight">{{ journey.highlight.badge }} · {{ journey.highlight.period }}</span>
+                    <span class="badge badge--terra" data-editable-key="hl_badge" data-editable-label="Badge expérience marquante" data-editable-target="journey_highlight">{{ [journey.highlight.badge, journey.highlight.period]|filter(v => v is not empty)|join(' · ') }}</span>
                     <h2 id="highlight-exp-title" data-editable-key="hl_title" data-editable-label="Titre expérience marquante" data-editable-target="journey_highlight">{{ journey.highlight.title }}</h2>
                     <div class="quote-frame" data-editable-key="hl_quote" data-editable-label="Citation marquante" data-editable-target="journey_highlight">
                         <span class="quote-mark quote-mark--open" aria-hidden="true">“</span>
@@ -232,9 +232,12 @@
                 </div>
             </section>
 
-            <div class="live-blocks-slot" data-live-blocks-container>
-                {% include 'partials/_content_blocks.html.twig' with {blocks: journeyBlocks|default([])} only %}
-            </div>
+            {% set isAdminPreview = app.request and app.request.query.getBoolean('admin_preview') %}
+            {% if journeyBlocks|default([])|length > 0 or isAdminPreview %}
+                <div class="live-blocks-slot" data-live-blocks-container>
+                    {% include 'partials/_content_blocks.html.twig' with {blocks: journeyBlocks|default([])} only %}
+                </div>
+            {% endif %}
 
             <div class="home-projects-cta">
                 <a class="btn btn--wine" href="{{ path('app_contact') }}">Prendre contact</a>

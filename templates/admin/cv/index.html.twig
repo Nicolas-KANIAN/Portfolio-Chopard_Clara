@@ -89,7 +89,7 @@
                     </div>
                 </div>
 
-                <div class="studio-preview__pdf-fallback">
+                <div class="studio-preview__pdf-fallback" data-cv-mobile-bar{% if not cvExists %} hidden{% endif %}>
                     <span>Aperçu mobile ou navigateur sans lecteur intégré ?</span>
                     <a href="{{ cvExists ? path('app_admin_cv_preview') : '#' }}" class="btn-secondary admin-btn--sm" data-cv-mobile-open target="_blank" rel="noopener noreferrer"{% if not cvExists %} hidden{% endif %}>Ouvrir / Télécharger le PDF</a>
                 </div>

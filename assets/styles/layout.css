@@ -8,6 +8,10 @@
     box-sizing: border-box;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
@@ -52,9 +56,17 @@ a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
-select:focus-visible {
+select:focus-visible,
+summary:focus-visible,
+[tabindex="0"]:focus-visible {
     outline: 2px solid var(--color-wine);
     outline-offset: 3px;
+}
+
+.site-footer :focus-visible,
+.cinema-hero-card :focus-visible,
+.edit-mode-bar :focus-visible {
+    outline-color: var(--color-gold);
 }
 
 h1, h2, h3, h4 {
@@ -324,11 +336,6 @@ ul, ol {
     height: 26px;
 }
 
-.site-brand-mark:hover {
-    transform: translateY(-2px);
-    border-color: var(--color-wine);
-}
-
 .nav-toggle {
     display: none;
     background: var(--color-surface);
@@ -459,6 +466,8 @@ ul, ol {
 }
 
 .site-footer__coord-item {
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-size: 0.95rem;
     font-weight: 500;
     color: var(--color-white);

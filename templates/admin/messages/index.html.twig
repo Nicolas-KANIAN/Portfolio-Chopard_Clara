@@ -70,6 +70,7 @@
                         <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer la lecture">×</button>
                     </div>
                     <div class="studio-preview__body">
+                        <p class="admin-empty" data-inbox-detail-empty hidden>Aucun message à afficher.</p>
                         {% for msg in messages %}
                             <article class="inbox-detail" data-inbox-detail="{{ msg.id }}"{% if not loop.first %} hidden{% endif %}>
                                 <div class="admin-message__head">
@@ -104,14 +105,14 @@
                                     <div class="admin-row__actions admin-row__actions--start">
                                         <a href="mailto:{{ msg.email }}?subject={{ ('Re: Prise de Contact - ' ~ msg.subject)|url_encode }}" class="btn-primary admin-btn--sm">Répondre</a>
                                         <button type="button" class="btn-secondary admin-btn--sm" data-copy-email="{{ msg.email }}">Copier l’e-mail</button>
-                                        <form method="post" action="{{ path('app_admin_message_toggle', {id: msg.id}) }}" class="admin-inline-form">
+                                        <form method="post" action="{{ path('app_admin_message_toggle', {id: msg.id}) }}" class="admin-inline-form" data-loading-submit>
                                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('message_toggle_' ~ msg.id) }}">
                                             <button type="submit" class="btn-secondary admin-btn--sm">
                                                 {{ msg.isRead ? 'Marquer comme non lu' : 'Marquer comme lu' }}
                                             </button>
                                         </form>
                                     </div>
-                                    <form method="post" action="{{ path('app_admin_message_delete', {id: msg.id}) }}" class="admin-inline-form" data-confirm="Supprimer définitivement ce message de {{ msg.fullName }} ?">
+                                    <form method="post" action="{{ path('app_admin_message_delete', {id: msg.id}) }}" class="admin-inline-form" data-loading-submit data-confirm="Supprimer définitivement ce message de {{ msg.fullName }} ?">
                                         <input type="hidden" name="_csrf_token" value="{{ csrf_token('message_delete_' ~ msg.id) }}">
                                         <button type="submit" class="btn-danger admin-btn--sm">Supprimer</button>
                                     </form>

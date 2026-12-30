@@ -6,6 +6,79 @@ const formatFileSize = (bytes) => {
 
 const SIDEBAR_STORAGE_KEY = 'studio_admin_sidebar_collapsed';
 
+export function syncModalBodyScrollLock() {
+    const confirmOpen = Boolean(document.querySelector('[data-studio-confirm-modal]:not([hidden])'));
+    const mediaOpen = Boolean(document.querySelector('[data-media-modal]:not([hidden])'));
+    const previewDrawerOpen = window.innerWidth < 1280 && Boolean(document.querySelector('.studio-preview.is-open'));
+    document.body.style.overflow = (confirmOpen || mediaOpen || previewDrawerOpen) ? 'hidden' : '';
+}
+
+export function initLoadingForms() {
+    const loadingForms = Array.from(document.querySelectorAll('form[data-loading-submit]'));
+    const resetLoadingForm = (form) => {
+        delete form.dataset.isSubmitting;
+        form.querySelectorAll('button[type="submit"]').forEach((btn) => {
+            btn.disabled = false;
+            btn.removeAttribute('aria-busy');
+            btn.classList.remove('is-loading');
+            if (btn.dataset.originalLabel !== undefined) {
+                const labelSpan = btn.querySelector('span');
+                if (labelSpan && btn.querySelector('kbd')) {
+                    labelSpan.textContent = btn.dataset.originalLabel;
+                } else {
+                    btn.textContent = btn.dataset.originalLabel;
+                }
+            }
+        });
+    };
+
+    loadingForms.forEach((form) => {
+        if (form.dataset.loadingBound === '1') return;
+        form.dataset.loadingBound = '1';
+        form.addEventListener('submit', (event) => {
+            if (event.defaultPrevented) {
+                return;
+            }
+            if (form.dataset.isSubmitting === '1') {
+                event.preventDefault();
+                return;
+            }
+            if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+                return;
+            }
+            form.dataset.isSubmitting = '1';
+            const submitter = event.submitter || form.querySelector('button[type="submit"]');
+            if (submitter && submitter.tagName === 'BUTTON') {
+                const loadingLabel = submitter.getAttribute('data-loading-label') || '';
+                const labelSpan = submitter.querySelector('span');
+                if (loadingLabel) {
+                    if (labelSpan && submitter.querySelector('kbd')) {
+                        submitter.dataset.originalLabel = labelSpan.textContent || '';
+                        labelSpan.textContent = loadingLabel;
+                    } else {
+                        submitter.dataset.originalLabel = submitter.textContent || '';
+                        submitter.textContent = loadingLabel;
+                    }
+                }
+                submitter.classList.add('is-loading');
+                submitter.setAttribute('aria-busy', 'true');
+            }
+            const submitButtons = Array.from(form.querySelectorAll('button[type="submit"]'));
+            // Désactive sur le tick suivant pour préserver l'envoi du name/value éventuel du bouton
+            window.setTimeout(() => {
+                submitButtons.forEach((btn) => { btn.disabled = true; });
+            }, 0);
+        });
+    });
+
+    if (loadingForms.length > 0 && document.body.dataset.loadingPageshowBound !== '1') {
+        document.body.dataset.loadingPageshowBound = '1';
+        window.addEventListener('pageshow', () => {
+            loadingForms.forEach(resetLoadingForm);
+        });
+    }
+}
+
 export function trapFocusInModal(modal, event) {
     if (!modal || modal.hidden || event.key !== 'Tab') return;
     const focusables = Array.from(modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter((el) => !el.hidden && el.offsetParent !== null);
@@ -100,10 +173,12 @@ export function openStudioConfirm({
 
     const previousFocus = document.activeElement;
     modal.hidden = false;
+    syncModalBodyScrollLock();
 
     return new Promise((resolve) => {
         const finish = (choice) => {
             modal.hidden = true;
+            syncModalBodyScrollLock();
             activeConfirmResolver = null;
             primaryBtn?.removeEventListener('click', onPrimary);
             secondaryBtn?.removeEventListener('click', onSecondary);
@@ -313,15 +388,20 @@ export function initAdminControls() {
     document.querySelectorAll('[data-client-filter-input]').forEach((input) => {
         const targetName = input.getAttribute('data-client-filter-input');
         const list = document.querySelector(`[data-client-filter-list="${targetName}"]`);
+        const emptyMsg = document.querySelector(`[data-client-filter-empty="${targetName}"]`);
         if (!list) return;
         const items = Array.from(list.querySelectorAll('[data-filter-text]'));
 
         input.addEventListener('input', () => {
             const q = input.value.trim().toLowerCase();
+            let visibleCount = 0;
             items.forEach((item) => {
                 const text = (item.getAttribute('data-filter-text') || '').toLowerCase();
-                item.hidden = q !== '' && !text.includes(q);
+                const isHidden = q !== '' && !text.includes(q);
+                item.hidden = isHidden;
+                if (!isHidden) visibleCount += 1;
             });
+            if (emptyMsg) emptyMsg.hidden = visibleCount > 0;
         });
     });
 
@@ -479,14 +559,17 @@ export function initAdminControls() {
     }
 
     const dirtyForms = Array.from(document.querySelectorAll('form[data-dirty-form]'));
-    let anyDirty = false;
+    const dirtyFormSet = new Set();
+    const dirtyUpdaters = [];
     let isSubmitting = false;
+    const isAnyFormDirty = () => dirtyFormSet.size > 0;
 
     dirtyForms.forEach((form) => {
         const bar = form.querySelector('[data-sticky-save]');
         const indicator = form.querySelector('[data-dirty-indicator]');
         const resetBtn = form.querySelector('[data-reset-dirty]');
         const saveButtons = Array.from(form.querySelectorAll('[data-save-btn]'));
+        const forceInitialDirty = form.getAttribute('data-initial-dirty') === '1';
         const trackedFields = Array.from(form.querySelectorAll('input, textarea, select')).filter(
             (el) => el.name && el.name !== '_csrf_token' && el.type !== 'button' && el.type !== 'submit'
         );
@@ -522,28 +605,42 @@ export function initAdminControls() {
             });
             changedCount += changedRadios.size;
 
-            const isDirty = changedCount > 0;
-            anyDirty = isDirty;
+            const isDirty = forceInitialDirty || changedCount > 0;
+            if (isDirty) {
+                dirtyFormSet.add(form);
+            } else {
+                dirtyFormSet.delete(form);
+            }
 
             if (bar && indicator) {
                 bar.classList.toggle('is-dirty', isDirty);
-                indicator.textContent = isDirty
-                    ? (changedCount === 1 ? '1 modification' : `${changedCount} modifications`)
-                    : 'Enregistré';
+                if (forceInitialDirty && changedCount === 0) {
+                    indicator.textContent = 'Non enregistré (à corriger)';
+                } else {
+                    indicator.textContent = isDirty
+                        ? (changedCount === 1 ? '1 modification' : `${changedCount} modifications`)
+                        : 'Enregistré';
+                }
             }
             saveButtons.forEach((btn) => {
                 btn.classList.toggle('is-dirty', isDirty);
             });
             if (resetBtn) {
-                resetBtn.hidden = !isDirty;
+                resetBtn.hidden = changedCount === 0;
             }
         };
 
+        dirtyUpdaters.push(updateDirtyState);
+        if (forceInitialDirty) {
+            updateDirtyState();
+        }
+
         form.addEventListener('input', updateDirtyState);
         form.addEventListener('change', updateDirtyState);
-        form.addEventListener('submit', () => {
+        form.addEventListener('submit', (event) => {
+            if (event.defaultPrevented) return;
             isSubmitting = true;
-            anyDirty = false;
+            dirtyFormSet.clear();
             if (bar && indicator) {
                 bar.classList.remove('is-dirty');
                 indicator.textContent = 'Enregistrement…';
@@ -574,8 +671,11 @@ export function initAdminControls() {
             form.querySelectorAll('[data-color-hex]').forEach((hexIn) => {
                 const k = hexIn.getAttribute('data-color-hex');
                 const picker = form.querySelector(`[data-color-picker="${k}"]`);
-                if (picker && /^#[0-9A-Fa-f]{6}$/.test(hexIn.value.trim())) {
-                    picker.value = hexIn.value.trim();
+                const val = hexIn.value.trim();
+                if (picker && /^#[0-9A-Fa-f]{6}$/.test(val)) {
+                    picker.value = val;
+                } else if (picker && k === 'surface' && val === '') {
+                    picker.value = '#FAF7F4';
                 }
             });
             // Resynchroniser le Block Builder visuel
@@ -589,8 +689,13 @@ export function initAdminControls() {
     });
 
     if (dirtyForms.length > 0) {
+        window.addEventListener('pageshow', () => {
+            isSubmitting = false;
+            dirtyUpdaters.forEach((fn) => fn());
+        });
+
         window.addEventListener('beforeunload', (event) => {
-            if (anyDirty && !isSubmitting) {
+            if (isAnyFormDirty() && !isSubmitting) {
                 event.preventDefault();
                 event.returnValue = '';
             }
@@ -612,7 +717,7 @@ export function initAdminControls() {
         // Garde-fou sur les liens de retour / Annuler des fiches complètes
         document.querySelectorAll('a[data-dirty-exit-link]').forEach((link) => {
             link.addEventListener('click', async (event) => {
-                if (!anyDirty || isSubmitting) return;
+                if (!isAnyFormDirty() || isSubmitting) return;
                 if (event.ctrlKey || event.metaKey || event.shiftKey || link.target === '_blank') return;
                 const href = link.getAttribute('href');
                 if (!href || href.startsWith('#')) return;
@@ -633,53 +738,12 @@ export function initAdminControls() {
                     }
                 } else if (choice === 'secondary') {
                     isSubmitting = true;
-                    anyDirty = false;
+                    dirtyFormSet.clear();
                     window.location.href = href;
                 }
             });
         });
     }
 
-    // État de chargement sur les formulaires lourds (uploads CV, Médiathèque, Projets, Parcours)
-    const loadingForms = Array.from(document.querySelectorAll('form[data-loading-submit]'));
-    const resetLoadingForm = (form) => {
-        delete form.dataset.isSubmitting;
-        form.querySelectorAll('button[type="submit"]').forEach((btn) => {
-            btn.disabled = false;
-            btn.removeAttribute('aria-busy');
-            btn.classList.remove('is-loading');
-            if (btn.dataset.originalLabel) {
-                btn.textContent = btn.dataset.originalLabel;
-            }
-        });
-    };
-
-    loadingForms.forEach((form) => {
-        form.addEventListener('submit', (event) => {
-            if (form.dataset.isSubmitting === '1') {
-                event.preventDefault();
-                return;
-            }
-            if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
-                return;
-            }
-            form.dataset.isSubmitting = '1';
-            const submitter = event.submitter || form.querySelector('button[type="submit"]');
-            if (submitter && submitter.tagName === 'BUTTON') {
-                const loadingLabel = submitter.getAttribute('data-loading-label') || 'Envoi en cours…';
-                submitter.dataset.originalLabel = submitter.textContent || '';
-                submitter.textContent = loadingLabel;
-                submitter.classList.add('is-loading');
-                submitter.setAttribute('aria-busy', 'true');
-                // Désactive sur le tick suivant pour préserver l'envoi du name/value éventuel du bouton
-                window.setTimeout(() => { submitter.disabled = true; }, 0);
-            }
-        });
-    });
-
-    if (loadingForms.length > 0) {
-        window.addEventListener('pageshow', () => {
-            loadingForms.forEach(resetLoadingForm);
-        });
-    }
+    initLoadingForms();
 }

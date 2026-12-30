@@ -30,15 +30,16 @@
                 <span aria-current="page" data-project-title-crumb>{{ project.title }}</span>
             </nav>
 
-            <div class="detail-editorial">
-                <article class="detail-context">
+            {% set hasGallery = project.gallery|default([])|length > 0 %}
+            <div class="detail-editorial{% if not hasGallery %} detail-layout--single{% endif %}">
+                <article class="detail-context{% if not hasGallery %} detail-context--centered{% endif %}">
                     <div class="detail-context__meta recipe-row__meta">
                         <span class="badge badge--{{ project.category }}" data-editable-key="category" data-editable-label="Catégorie">{{ project.categoryLabel }}</span>
                         <span class="discipline-pill" data-editable-key="discipline" data-editable-label="Discipline">{{ project.discipline }}</span>
-                        <span class="recipe-row__number">{{ project.number }} · <span data-editable-key="yearLabel" data-editable-label="Année">{{ project.year }}</span></span>
+                        <span class="recipe-row__number">{% if project.number|default('') != '' %}{{ project.number }} · {% endif %}<span data-editable-key="yearLabel" data-editable-label="Année">{{ project.year }}</span></span>
                     </div>
                     <h1 class="detail-context__title" data-editable-key="title" data-editable-label="Titre du projet">{{ project.title }}</h1>
-                    <p class="detail-context__subtitle" data-editable-key="subtitle" data-editable-label="Sous-titre">{{ project.subtitle }}</p>
+                    <p class="detail-context__subtitle" data-editable-key="subtitle" data-editable-label="Sous-titre"{% if project.subtitle|default('') == '' %} hidden{% endif %}>{{ project.subtitle }}</p>
 
                     <div class="detail-context__paragraphs" data-editable-key="description" data-editable-label="Description détaillée">
                         {% for paragraph in project.description %}
@@ -46,18 +47,21 @@
                         {% endfor %}
                     </div>
 
-                    <h2 class="detail-context__subheading">Contexte et réalisation</h2>
-                    <dl class="ingredients-dl">
-                        {% for label, value in project.ingredients %}
-                            <div>
-                                <dt>{{ label }}</dt>
-                                <dd>{{ value }}</dd>
-                            </div>
-                        {% endfor %}
-                    </dl>
+                    {% if project.ingredients|default([]) is not empty %}
+                        <h2 class="detail-context__subheading">Contexte et réalisation</h2>
+                        <dl class="ingredients-dl">
+                            {% for label, value in project.ingredients %}
+                                <div>
+                                    <dt>{{ label }}</dt>
+                                    <dd>{{ value }}</dd>
+                                </div>
+                            {% endfor %}
+                        </dl>
+                    {% endif %}
                 </article>
 
-                <div class="gallery-card" data-project-gallery tabindex="0" aria-label="Galerie de visuels du projet">
+                {% if hasGallery %}
+                    <div class="gallery-card" data-project-gallery tabindex="0" aria-label="Galerie de visuels du projet">
                     <div class="gallery-card__heading">
                         <h2>Visuels et livrables{% if project.gallery|length > 1 %} ({{ project.gallery|length }} planches){% endif %}</h2>
                         <span class="gallery-card__hint">
@@ -104,21 +108,23 @@
                                             data-project-thumb="{{ loop.index0 }}"
                                             aria-label="Afficher la planche {{ loop.index }} : {{ item.alt }}"
                                             aria-current="{{ loop.first ? 'true' : 'false' }}">
-                                        <img src="{{ media_url(item.src) }}" alt="Miniature : {{ item.alt }}"{% if thumbDim %} width="{{ thumbDim.width }}" height="{{ thumbDim.height }}"{% endif %} loading="lazy" decoding="async">
+                                        <img src="{{ media_url(item.src) }}" alt=""{% if thumbDim %} width="{{ thumbDim.width }}" height="{{ thumbDim.height }}"{% endif %} loading="lazy" decoding="async">
                                     </button>
                                 {% endfor %}
                             </div>
                         </div>
-                    {% else %}
-                        {% if project.gallery|length > 0 %}
-                            <p class="project-slide-caption">{{ project.gallery[0].caption }}</p>
-                        {% endif %}
+                    {% elseif project.gallery[0].caption|default('') != '' %}
+                        <p class="project-slide-caption">{{ project.gallery[0].caption }}</p>
                     {% endif %}
                 </div>
+                {% endif %}
             </div>
-            <div class="live-blocks-slot" data-live-blocks-container>
-                {% include 'partials/_content_blocks.html.twig' with {blocks: project.contentBlocks|default([])} only %}
-            </div>
+            {% set isAdminPreview = app.request and app.request.query.getBoolean('admin_preview') %}
+            {% if project.contentBlocks|default([])|length > 0 or isAdminPreview %}
+                <div class="live-blocks-slot" data-live-blocks-container>
+                    {% include 'partials/_content_blocks.html.twig' with {blocks: project.contentBlocks|default([])} only %}
+                </div>
+            {% endif %}
         </div>
     </section>
 

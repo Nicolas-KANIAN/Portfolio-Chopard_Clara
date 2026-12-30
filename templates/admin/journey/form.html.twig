@@ -10,7 +10,7 @@
 {% block body %}
     <div class="studio-split">
         <div class="studio-editor">
-            <form method="post" enctype="multipart/form-data" class="studio-editor__form" data-dirty-form data-live-card-form data-loading-submit>
+            <form method="post" enctype="multipart/form-data" class="studio-editor__form" data-dirty-form{% if initialDirty|default(false) %} data-initial-dirty="1"{% endif %} data-live-card-form data-loading-submit>
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token(isNew ? 'journey_new' : 'journey_edit_' ~ entry.id) }}">
                 {% if returnUrl|default(null) %}
                     <input type="hidden" name="retour" value="{{ returnUrl }}">

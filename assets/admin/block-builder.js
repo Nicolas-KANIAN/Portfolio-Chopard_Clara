@@ -433,6 +433,7 @@ export function initBlockBuilder() {
                         const rem = document.createElement('button');
                         rem.type = 'button';
                         rem.className = 'btn-danger admin-btn--sm';
+                        rem.setAttribute('aria-label', 'Supprimer ce chiffre clé');
                         rem.textContent = '×';
                         rem.addEventListener('click', () => {
                             stats.splice(sIdx, 1);

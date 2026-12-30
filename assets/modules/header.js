@@ -4,6 +4,7 @@ export function initHeader(prefersReducedMotion) {
     const navToggle = document.querySelector('[data-nav-toggle]');
     const navToggleLabel = document.querySelector('[data-nav-toggle-label]');
     const navMenu = document.querySelector('[data-nav-menu]');
+    const brandMark = siteHeader?.querySelector('.site-brand-mark');
     const mobileMedia = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 980px)') : null;
 
     const getHeaderHeight = () => {
@@ -27,6 +28,14 @@ export function initHeader(prefersReducedMotion) {
         }
         navMenu.inert = !isOpen;
         navMenu.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+        if (brandMark) {
+            brandMark.inert = isOpen;
+            if (isOpen) {
+                brandMark.setAttribute('aria-hidden', 'true');
+            } else {
+                brandMark.removeAttribute('aria-hidden');
+            }
+        }
     };
 
     const syncToggleUi = (isOpen) => {
@@ -130,7 +139,8 @@ export function initHeader(prefersReducedMotion) {
         });
 
         document.addEventListener('click', (e) => {
-            if (navMenu.classList.contains('is-open') && siteHeader && !siteHeader.contains(e.target)) {
+            if (!navMenu.classList.contains('is-open')) return;
+            if (e.target === navMenu || (siteHeader && !siteHeader.contains(e.target))) {
                 closeNav(false);
             }
         });

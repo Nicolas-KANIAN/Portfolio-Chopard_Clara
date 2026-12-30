@@ -73,7 +73,7 @@
                     <img src="{{ media_url(project.cover) }}" alt="{{ project.title }}" class="editor-outline__thumb" data-project-row-thumb>
                     <span class="editor-outline__text">
                         <strong data-project-row-title>{{ project.title }}</strong>
-                        <span data-project-row-meta>{{ project.category.label }} · {{ project.yearLabel }}</span>
+                        <span data-project-row-meta>{{ [project.category.label, project.yearLabel]|filter(v => v is not empty)|join(' · ') }}</span>
                     </span>
                     <span class="admin-badge {{ project.published ? 'admin-badge--published' : 'admin-badge--draft' }}" data-project-row-badge>{{ project.published ? 'Publié' : 'Brouillon' }}</span>
                     <span class="editor-outline__chevron" aria-hidden="true">›</span>

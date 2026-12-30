@@ -199,6 +199,7 @@ final class AdminAppearanceController extends AbstractController
                     'seoDefaults' => self::SEO_DEFAULTS,
                     'themePresets' => ThemePaletteService::PRESETS,
                     'defaultCustomPalette' => ThemePaletteService::DEFAULT_CUSTOM_PALETTE,
+                    'initialDirty' => true,
                 ], new Response('', Response::HTTP_UNPROCESSABLE_ENTITY));
             }
 

@@ -1,3 +1,5 @@
+import { syncModalBodyScrollLock, trapFocusInModal } from './controls.js';
+
 const PREVIEW_COLLAPSED_KEY = 'studio_admin_preview_collapsed';
 const PREVIEW_SPLIT_KEY = 'studio_admin_split_percent';
 const DESKTOP_VIRTUAL_WIDTH = 1280;
@@ -13,6 +15,7 @@ export function initPreviewLayout({
 }) {
     const labelOpen = toggleBtn?.getAttribute('data-label-open') || 'Afficher l’aperçu';
     const labelClose = toggleBtn?.getAttribute('data-label-close') || 'Masquer l’aperçu';
+    let lastDrawerTrigger = null;
 
     const syncToggleButtonUI = (isVisible) => {
         if (!toggleBtn) return;
@@ -21,11 +24,36 @@ export function initPreviewLayout({
         toggleBtn.textContent = isVisible ? labelClose : labelOpen;
     };
 
-    const toggleDrawerMobile = (open) => {
+    const syncDrawerA11y = (open) => {
         if (!panel) return;
+        if (window.innerWidth < 1280) {
+            panel.inert = !open;
+            panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+        } else {
+            panel.inert = false;
+            panel.removeAttribute('aria-hidden');
+        }
+    };
+
+    const toggleDrawerMobile = (open, restoreFocus = true) => {
+        if (!panel) return;
+        const wasOpen = panel.classList.contains('is-open');
+        if (open && !wasOpen) {
+            lastDrawerTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        }
         panel.classList.toggle('is-open', open);
         backdrop?.classList.toggle('is-open', open);
+        syncDrawerA11y(open);
         syncToggleButtonUI(open);
+        syncModalBodyScrollLock();
+        if (open && !wasOpen) {
+            window.requestAnimationFrame(() => {
+                (closeDrawerBtn || panel.querySelector('button, a, [tabindex="0"]'))?.focus?.({ preventScroll: true });
+            });
+        } else if (!open && wasOpen && restoreFocus && lastDrawerTrigger) {
+            lastDrawerTrigger.focus({ preventScroll: true });
+            lastDrawerTrigger = null;
+        }
     };
 
     // État initial desktop (replié/déplié mémorisé) vs mobile/tablette (tiroir fermé par défaut)
@@ -33,8 +61,10 @@ export function initPreviewLayout({
         if (window.innerWidth >= 1280) {
             const savedCollapsed = localStorage.getItem(PREVIEW_COLLAPSED_KEY) === '1';
             split.classList.toggle('is-preview-collapsed', savedCollapsed);
+            syncDrawerA11y(true);
             syncToggleButtonUI(!savedCollapsed);
         } else {
+            syncDrawerA11y(panel.classList.contains('is-open'));
             syncToggleButtonUI(panel.classList.contains('is-open'));
         }
     }
@@ -85,9 +115,17 @@ export function initPreviewLayout({
         applyViewportScale();
         if (split && panel) {
             if (window.innerWidth >= 1280) {
+                if (panel.classList.contains('is-open')) {
+                    panel.classList.remove('is-open');
+                    backdrop?.classList.remove('is-open');
+                }
+                syncDrawerA11y(true);
+                syncModalBodyScrollLock();
                 syncToggleButtonUI(!split.classList.contains('is-preview-collapsed'));
             } else {
-                syncToggleButtonUI(panel.classList.contains('is-open'));
+                const isOpen = panel.classList.contains('is-open');
+                syncDrawerA11y(isOpen);
+                syncToggleButtonUI(isOpen);
             }
         }
     });
@@ -120,6 +158,18 @@ export function initPreviewLayout({
 
     closeDrawerBtn?.addEventListener('click', () => toggleDrawerMobile(false));
     backdrop?.addEventListener('click', () => toggleDrawerMobile(false));
+
+    document.addEventListener('keydown', (event) => {
+        if (!panel || window.innerWidth >= 1280 || !panel.classList.contains('is-open')) return;
+        const modalOpen = Boolean(document.querySelector('[data-media-modal]:not([hidden]), [data-studio-confirm-modal]:not([hidden])'));
+        if (modalOpen) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            toggleDrawerMobile(false, true);
+            return;
+        }
+        trapFocusInModal(panel, event);
+    });
 
     // Séparateur central redimensionnable (desktop >= 1280px)
     const resizer = split?.querySelector('[data-split-resizer]');

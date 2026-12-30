@@ -37,6 +37,11 @@
     color: var(--color-olive);
 }
 
+.contact-list__item > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .contact-list__icon {
     width: 36px;
     height: 36px;
@@ -164,6 +169,11 @@
     outline: 2px solid transparent;
     outline-offset: 2px;
     box-shadow: 0 0 0 3px rgba(122, 28, 28, 0.14);
+}
+
+.form-control[aria-invalid="true"] {
+    border-color: var(--color-wine);
+    background-color: var(--color-error-bg);
 }
 
 textarea.form-control {

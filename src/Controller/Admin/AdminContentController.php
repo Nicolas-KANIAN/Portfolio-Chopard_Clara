@@ -51,6 +51,7 @@ final class AdminContentController extends AbstractController
 
             $errors = [];
             $warnings = [];
+            $savedSections = 0;
             foreach ($sections as $section) {
                 if (str_ends_with($section, '_blocks') && !array_key_exists('contentBlocksJson', $data)) {
                     continue;
@@ -58,6 +59,8 @@ final class AdminContentController extends AbstractController
                 $result = $this->editorService->saveSection($section, $data);
                 if (!$result['ok']) {
                     $errors = array_merge($errors, $result['errors']);
+                } else {
+                    $savedSections++;
                 }
                 if ($result['warnings'] !== []) {
                     $warnings = array_merge($warnings, $result['warnings']);
@@ -69,7 +72,9 @@ final class AdminContentController extends AbstractController
             if ($errors === [] && $warnings === []) {
                 $this->addFlash('success', 'Les textes et images ont bien été enregistrés et sont visibles sur le site.');
             } else {
-                $this->addFlash('success', 'Les modifications valides ont été enregistrées.');
+                if ($savedSections > 0) {
+                    $this->addFlash('success', 'Les modifications valides ont été enregistrées.');
+                }
                 foreach (array_merge($errors, $warnings) as $msg) {
                     $this->addFlash('error', $msg);
                 }

@@ -2,6 +2,7 @@ export function initMessagesInbox() {
     const items = Array.from(document.querySelectorAll('[data-inbox-item]'));
     const panes = Array.from(document.querySelectorAll('[data-inbox-detail]'));
     const emptyEl = document.querySelector('[data-inbox-empty]');
+    const detailEmptyEl = document.querySelector('[data-inbox-detail-empty]');
     const filterBtns = Array.from(document.querySelectorAll('[data-inbox-filter]'));
     if (items.length === 0 || panes.length === 0) return;
 
@@ -37,6 +38,7 @@ export function initMessagesInbox() {
                 if (show) visible.push(item);
             });
             if (emptyEl) emptyEl.hidden = visible.length > 0;
+            if (detailEmptyEl) detailEmptyEl.hidden = visible.length > 0;
             if (visible.length === 0) {
                 panes.forEach((pane) => { pane.hidden = true; });
             } else {
