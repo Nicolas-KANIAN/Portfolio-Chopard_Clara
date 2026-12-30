@@ -14,31 +14,33 @@
 
         <div class="header-main">
             <nav id="primary-navigation" class="site-nav" aria-label="Navigation principale" data-nav-menu>
-                <a class="site-nav__link{% if current_route == 'app_home' %} is-active{% endif %}"
-                   href="{{ path('app_home') }}"
-                   {% if current_route == 'app_home' %}aria-current="page"{% endif %}>
-                    L’amuse-bouche
-                </a>
-                <a class="site-nav__link{% if current_route == 'app_about' %} is-active{% endif %}"
-                   href="{{ path('app_about') }}"
-                   {% if current_route == 'app_about' %}aria-current="page"{% endif %}>
-                    En cuisine
-                </a>
-                <a class="site-nav__link{% if current_route in ['app_projects', 'app_project_show'] %} is-active{% endif %}"
-                   href="{{ path('app_projects') }}"
-                   {% if current_route in ['app_projects', 'app_project_show'] %}aria-current="page"{% endif %}>
-                    À la carte
-                </a>
-                <a class="site-nav__link{% if current_route == 'app_journey' %} is-active{% endif %}"
-                   href="{{ path('app_journey') }}"
-                   {% if current_route == 'app_journey' %}aria-current="page"{% endif %}>
-                    Le parcours
-                </a>
-                <a class="site-nav__link{% if current_route == 'app_contact' %} is-active{% endif %}"
-                   href="{{ path('app_contact') }}"
-                   {% if current_route == 'app_contact' %}aria-current="page"{% endif %}>
-                    La réservation
-                </a>
+                <div class="site-nav__links">
+                    <a class="site-nav__link{% if current_route == 'app_home' %} is-active{% endif %}"
+                       href="{{ path('app_home') }}"
+                       {% if current_route == 'app_home' %}aria-current="page"{% endif %}>
+                        L’amuse-bouche
+                    </a>
+                    <a class="site-nav__link{% if current_route == 'app_about' %} is-active{% endif %}"
+                       href="{{ path('app_about') }}"
+                       {% if current_route == 'app_about' %}aria-current="page"{% endif %}>
+                        En cuisine
+                    </a>
+                    <a class="site-nav__link{% if current_route in ['app_projects', 'app_project_show'] %} is-active{% endif %}"
+                       href="{{ path('app_projects') }}"
+                       {% if current_route in ['app_projects', 'app_project_show'] %}aria-current="page"{% endif %}>
+                        À la carte
+                    </a>
+                    <a class="site-nav__link{% if current_route == 'app_journey' %} is-active{% endif %}"
+                       href="{{ path('app_journey') }}"
+                       {% if current_route == 'app_journey' %}aria-current="page"{% endif %}>
+                        Le parcours
+                    </a>
+                    <a class="site-nav__link{% if current_route == 'app_contact' %} is-active{% endif %}"
+                       href="{{ path('app_contact') }}"
+                       {% if current_route == 'app_contact' %}aria-current="page"{% endif %}>
+                        La réservation
+                    </a>
+                </div>
                 <p class="site-nav__colophon" aria-hidden="true">Portfolio · Direction artistique &amp; communication</p>
             </nav>
 
@@ -58,4 +60,3 @@
         </a>
     </div>
 </header>
-<div class="site-nav-backdrop" data-nav-backdrop aria-hidden="true"></div>

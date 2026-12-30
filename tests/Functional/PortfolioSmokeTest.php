@@ -135,7 +135,6 @@ final class PortfolioSmokeTest extends WebTestCase
             self::assertSame(1, $crawler->filter('footer.site-footer')->count());
             self::assertSame(5, $crawler->filter('header nav.site-nav a')->count());
             self::assertSame(1, $crawler->filter('button[data-nav-toggle][aria-expanded="false"]')->count(), "Le bouton burger mobile doit démarrer fermé sur {$uri}.");
-            self::assertSame(1, $crawler->filter('[data-nav-backdrop]')->count(), "Le voile du menu mobile doit être présent sur {$uri}.");
             self::assertStringContainsString('Mentions légales', $crawler->filter('footer.site-footer')->text());
 
             foreach ($crawler->filter('a[href]') as $node) {
@@ -1097,23 +1096,27 @@ final class PortfolioSmokeTest extends WebTestCase
 
         $mobileBlock = substr($layoutCss, $mobileMediaPos);
         foreach ([
-            'position: absolute;',
-            'top: 100%;',
+            'position: fixed;',
+            'height: 100dvh;',
+            'env(safe-area-inset-top',
             'visibility: hidden;',
             'pointer-events: none;',
             'opacity: 0;',
+            'clip-path: inset(0 0 100% 0);',
             '.site-nav.is-open {',
             'visibility: visible;',
             'pointer-events: auto;',
             'opacity: 1;',
+            'clip-path: inset(0 0 0 0);',
+            '.site-header.is-nav-open',
             'prefers-reduced-motion: reduce',
             'body.motion-static',
             'body.motion-none',
             'body.motion-subtle',
             'body.is-nav-open',
-            '.site-nav-backdrop',
         ] as $needle) {
             self::assertStringContainsString($needle, $mobileBlock, "Garde CSS mobile manquante : {$needle}");
         }
+        self::assertStringContainsString(':focus:not(:focus-visible)', $layoutCss, 'Les contours de focus au clic/tap doivent être supprimés.');
     }
 }
