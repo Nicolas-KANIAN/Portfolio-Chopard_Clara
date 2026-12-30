@@ -59,7 +59,7 @@ L'espace d'administration protégé (`ROLE_ADMIN`, connexion sur `/admin/connexi
 | `php bin/console app:security:ip-status <ip>` | Affiche l'état du compteur anti brute-force pour une IP. |
 | `php bin/console app:security:ip-unban <ip> [--email=<email>]` | Lève un ban IP temporaire et réinitialise les compteurs de rate limiting associés. |
 | `php bin/console app:media:prune [--apply]` | Liste (ou supprime avec `--apply`) les médias orphelins importés dans `public/uploads/`. |
-| `php bin/console app:contact:purge --months=12 [--apply]` | Liste (ou purge avec `--apply`) les messages de contact plus anciens que la durée RGPD choisie. |
+| `php bin/console app:contact:purge --months=12 [--dry-run]` | Supprime les messages de contact plus anciens que la durée RGPD choisie (ou simule sans supprimer avec `--dry-run`). |
 
 ## Développement local & vérifications
 

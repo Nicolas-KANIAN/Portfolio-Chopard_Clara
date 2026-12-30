@@ -37,7 +37,7 @@ final class SecurityExtensionTest extends KernelTestCase
 
         self::assertSame('', $ext->truncateMetaDescription(null));
         self::assertSame('', $ext->truncateMetaDescription("   \n\t  "));
-        self::assertSame('Texte court propre.', $ext->truncateMetaDescription('  Texte   court\npropre.  ', 50));
+        self::assertSame('Texte court propre.', $ext->truncateMetaDescription("  Texte   court\npropre.  ", 50));
 
         $long = 'Portfolio de Clara Chopard, étudiante en BUT Information-Communication à Besançon, direction artistique et communication culinaire pour des maisons exigeantes.';
         $truncated = $ext->truncateMetaDescription($long, 80);

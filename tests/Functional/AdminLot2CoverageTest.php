@@ -80,14 +80,14 @@ final class AdminLot2CoverageTest extends WebTestCase
             $crawler = $client->request('GET', '/admin/apparence');
             self::assertResponseIsSuccessful();
 
-            $csrf = (string) $crawler->filter('form[data-appearance-form] input[name="_token"]')->attr('value');
+            $csrf = (string) $crawler->filter('form[data-appearance-form] input[name="_csrf_token"]')->attr('value');
             self::assertNotSame('', $csrf);
 
             $seoTitle = 'Titre SEO Lot 2 Test';
             $seoDesc = 'Description SEO unique pour validation Lot 2 sur En cuisine.';
 
             $client->request('POST', '/admin/apparence', [
-                '_token' => $csrf,
+                '_csrf_token' => $csrf,
                 'theme' => (string) ($original['theme'] ?? 'bordeaux'),
                 'radiusStyle' => (string) ($original['radiusStyle'] ?? 'soft'),
                 'accent' => (string) ($original['accent'] ?? 'default'),

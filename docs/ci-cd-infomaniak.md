@@ -90,10 +90,10 @@ cd "$INFOMANIAK_PATH/current" && php bin/console app:admin:create clara@chopard-
 Pour supprimer automatiquement les messages de contact plus anciens que 12 mois, programme une tâche cron mensuelle dans le Manager Infomaniak :
 
 ```bash
-php /home/clients/.../sites/portfolio.chopard-clara.fr/current/bin/console app:contact:purge --months=12 --apply --env=prod
+php /home/clients/.../sites/portfolio.chopard-clara.fr/current/bin/console app:contact:purge --months=12 --env=prod
 ```
 
-Sans `--apply`, la commande s’exécute en mode simulation (`dry-run`) et affiche uniquement le nombre de messages concernés.
+Ajoute l’option `--dry-run` pour simuler la purge sans supprimer aucun message et afficher uniquement le nombre d’entrées concernées.
 
 ## 8. Sécurité `/admin`, `TRUSTED_PROXIES` et règles WAF recommandées
 

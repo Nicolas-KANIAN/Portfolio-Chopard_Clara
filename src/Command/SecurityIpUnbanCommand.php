@@ -31,7 +31,7 @@ final class SecurityIpUnbanCommand extends Command
     {
         $this
             ->addArgument('ip', InputArgument::REQUIRED, 'Adresse IP à débloquer (IPv4 ou IPv6).')
-            ->addOption('email', 'e', InputOption::VALUE_REQUIRED, 'Adresse e-mail éventuelle pour réinitialiser aussi le compteur (IP, e-mail).');
+            ->addOption('email', null, InputOption::VALUE_REQUIRED, 'Adresse e-mail éventuelle pour réinitialiser aussi le compteur (IP, e-mail).');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int

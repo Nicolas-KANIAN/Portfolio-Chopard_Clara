@@ -1409,8 +1409,9 @@ final class AdminDashboardTest extends WebTestCase
         $editorCrawler = $client->request('GET', '/admin/editeur/a-la-carte');
         self::assertResponseIsSuccessful();
         $editorRoot = $editorCrawler->filter('[data-site-editor]');
-        $projCsrf = (string) $editorRoot->attr('data-proj-csrf');
-        $projQuickTpl = (string) $editorRoot->attr('data-proj-quick-url-template');
+        $projCsrf = (string) $editorRoot->attr('data-project-quick-csrf');
+        $projQuickTpl = (string) $editorRoot->attr('data-project-quick-url-tpl');
+        self::assertNotSame('', $projQuickTpl);
         $firstProject = $em->getRepository(\App\Entity\Project::class)->findOneBy([]);
         self::assertNotNull($firstProject);
 
@@ -1431,8 +1432,9 @@ final class AdminDashboardTest extends WebTestCase
         $journeyEditorCrawler = $client->request('GET', '/admin/editeur/le-parcours');
         self::assertResponseIsSuccessful();
         $jRoot = $journeyEditorCrawler->filter('[data-site-editor]');
-        $jourCsrf = (string) $jRoot->attr('data-jour-csrf');
-        $jourQuickTpl = (string) $jRoot->attr('data-jour-quick-url-template');
+        $jourCsrf = (string) $jRoot->attr('data-journey-quick-csrf');
+        $jourQuickTpl = (string) $jRoot->attr('data-journey-quick-url-tpl');
+        self::assertNotSame('', $jourQuickTpl);
         $firstJourney = $em->getRepository(\App\Entity\JourneyEntry::class)->findOneBy([]);
         self::assertNotNull($firstJourney);
 
