@@ -168,6 +168,12 @@ final class PortfolioSmokeTest extends WebTestCase
 
         foreach (array_keys($checkedAssets) as $src) {
             $pathOnly = (string) parse_url($src, PHP_URL_PATH);
+            if ($pathOnly === '/theme-custom.css') {
+                $client->request('GET', $src);
+                self::assertResponseIsSuccessful('La route /theme-custom.css doit répondre 200.');
+                self::assertStringContainsString('text/css', (string) $client->getResponse()->headers->get('Content-Type'));
+                continue;
+            }
             $publicPath = $projectDir . '/public' . $pathOnly;
             self::assertFileExists($publicPath, "L'asset compilé {$publicPath} (pour {$src}) est introuvable.");
             self::assertGreaterThan(50, filesize($publicPath), "L'asset {$src} semble vide.");
@@ -864,6 +870,11 @@ final class PortfolioSmokeTest extends WebTestCase
         self::assertStringNotContainsString('setInterval(', $scrollyJs);
         self::assertStringNotContainsString('autoplay', $scrollyJs);
         self::assertStringContainsString('@container admin-list', $adminCss);
+        $adminRowPos = strpos($adminCss, '.admin-row {');
+        $draggablePos = strpos($adminCss, '.admin-row.admin-row--draggable {');
+        self::assertNotFalse($adminRowPos);
+        self::assertNotFalse($draggablePos);
+        self::assertGreaterThan($adminRowPos, $draggablePos, '.admin-row.admin-row--draggable doit être déclaré après .admin-row.');
         $viewsCss = (string) file_get_contents($projectDir . '/assets/styles/admin/views.css');
         if (preg_match('/@media\s*\(max-width:\s*1460px\)[^{]*\{(.*?)\n\}/s', $viewsCss, $m)) {
             self::assertStringNotContainsString('.admin-row--draggable', $m[1], 'La règle fragile .admin-row--draggable ne doit plus être dans le breakpoint 1460px.');

@@ -48,6 +48,53 @@ const stripAdminPreviewParam = (rawUrl) => {
     }
 };
 
+const isHexColor = (val) => /^#[0-9A-Fa-f]{6}$/.test(String(val || '').trim());
+
+const hexToRgbTuple = (hex) => {
+    const norm = String(hex).trim();
+    return [
+        parseInt(norm.slice(1, 3), 16),
+        parseInt(norm.slice(3, 5), 16),
+        parseInt(norm.slice(5, 7), 16),
+    ];
+};
+
+const mixHexColors = (hexA, hexB, t) => {
+    const [r1, g1, b1] = hexToRgbTuple(hexA);
+    const [r2, g2, b2] = hexToRgbTuple(hexB);
+    const ch = (a, b) => Math.max(0, Math.min(255, Math.round(a + (b - a) * t))).toString(16).padStart(2, '0');
+    return `#${ch(r1, r2)}${ch(g1, g2)}${ch(b1, b2)}`.toUpperCase();
+};
+
+const luminanceOfHex = (hex) => {
+    const [r, g, b] = hexToRgbTuple(hex);
+    const f = (c) => {
+        const s = c / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+};
+
+export const contrastRatioHex = (hexA, hexB) => {
+    const l1 = luminanceOfHex(hexA);
+    const l2 = luminanceOfHex(hexB);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+};
+
+const CUSTOM_CSS_VAR_KEYS = [
+    '--color-sand', '--color-sand-light', '--color-sand-dark', '--color-surface',
+    '--color-wine', '--color-wine-dark', '--color-wine-soft', '--color-on-primary',
+    '--color-olive', '--color-olive-soft', '--color-olive-muted', '--color-border',
+    '--color-terra', '--color-terra-text', '--color-terra-soft', '--color-gold',
+    '--color-gold-light', '--color-accent-card', '--color-upcoming-bg', '--color-upcoming-text',
+];
+
+const RADIUS_VARS = {
+    soft: { '--radius-sm': '6px', '--radius-md': '12px', '--radius-lg': '18px', '--radius-pill': '999px' },
+    square: { '--radius-sm': '2px', '--radius-md': '4px', '--radius-lg': '6px', '--radius-pill': '4px' },
+    rounded: { '--radius-sm': '10px', '--radius-md': '18px', '--radius-lg': '26px', '--radius-pill': '999px' },
+};
+
 const resolvePageLabel = (rawUrl, explicitLabel = '') => {
     if (explicitLabel && explicitLabel.trim() !== '') return explicitLabel.trim();
     const clean = stripAdminPreviewParam(rawUrl);
@@ -315,6 +362,7 @@ export function initPreviewSync({
 
     refreshBtn?.addEventListener('click', reloadIframe);
     window.__portfolioRefreshPreview = reloadIframe;
+    window.__portfolioSpotlightKey = (key, flash = true) => spotlightInIframe(key, flash);
 
     const getIframeDoc = () => {
         try {
@@ -457,13 +505,20 @@ export function initPreviewSync({
             const key = editable.getAttribute('data-editable-key') || '';
             const targetSpec = editable.getAttribute('data-editable-target') || '';
 
-            // L'Éditeur unifié peut intercepter le clic pour ouvrir l'inspecteur sur place sans redirection
-            const selectEvt = new CustomEvent('studio:preview-select', {
-                detail: { key, targetSpec },
-                cancelable: true,
-            });
-            window.dispatchEvent(selectEvt);
-            if (selectEvt.defaultPrevented) {
+            // L'Éditeur unifié peut intercepter le clic directement pour ouvrir l'inspecteur sur place sans redirection
+            let handledByEditor = false;
+            if (typeof window.__studioEditorHandleSelect === 'function') {
+                handledByEditor = Boolean(window.__studioEditorHandleSelect(key, targetSpec));
+            }
+            if (!handledByEditor) {
+                const selectEvt = new CustomEvent('studio:preview-select', {
+                    detail: { key, targetSpec },
+                    cancelable: true,
+                });
+                window.dispatchEvent(selectEvt);
+                handledByEditor = selectEvt.defaultPrevented;
+            }
+            if (handledByEditor) {
                 spotlightInIframe(key, true);
                 if (window.innerWidth < 1280) {
                     toggleDrawerMobile(false);
@@ -545,6 +600,7 @@ export function initPreviewSync({
 
         const theme = form.querySelector('input[name="theme"]:checked')?.value || 'bordeaux';
         const accent = form.querySelector('select[name="accent"]')?.value || 'default';
+        const radiusStyle = form.querySelector('input[name="radiusStyle"]:checked')?.value || 'soft';
         const showSkills = form.querySelector('input[name="showSkillsSection"]')?.checked ?? true;
         const showNextSteps = form.querySelector('input[name="showNextStepsSection"]')?.checked ?? true;
 
@@ -553,8 +609,57 @@ export function initPreviewSync({
                 doc.body.classList.remove(cls);
             }
         });
-        if (theme !== 'bordeaux') doc.body.classList.add(`theme-${theme}`);
-        if (accent !== 'default') doc.body.classList.add(`accent-${accent}`);
+
+        const rootStyle = doc.documentElement.style;
+        if (theme === 'custom') {
+            const readHex = (k, fallback) => {
+                const v = form.querySelector(`[data-color-hex="${k}"]`)?.value?.trim() || '';
+                return isHexColor(v) ? v.toUpperCase() : fallback;
+            };
+            const bg = readHex('bg', '#F2ECE4');
+            const primary = readHex('primary', '#6E1F2A');
+            const text = readHex('text', '#2A211C');
+            const secondary = readHex('secondary', '#B8935A');
+            const rawSurf = form.querySelector('[data-color-hex="surface"]')?.value?.trim() || '';
+            const surface = isHexColor(rawSurf) ? rawSurf.toUpperCase() : mixHexColors(bg, '#FFFFFF', 0.72);
+            const [pr, pg, pb] = hexToRgbTuple(primary);
+            const [tr, tg, tb] = hexToRgbTuple(text);
+            const [sr, sg, sb] = hexToRgbTuple(secondary);
+            const terra = mixHexColors(primary, secondary, 0.38);
+            const [trr, trg, trb] = hexToRgbTuple(terra);
+            const onPrimary = contrastRatioHex(primary, '#FFFFFF') >= contrastRatioHex(primary, '#1F1915') ? '#FFFFFF' : '#1F1915';
+
+            const customVars = {
+                '--color-sand': bg,
+                '--color-sand-light': mixHexColors(bg, '#FFFFFF', 0.36),
+                '--color-sand-dark': mixHexColors(bg, '#000000', 0.08),
+                '--color-surface': surface,
+                '--color-wine': primary,
+                '--color-wine-dark': mixHexColors(primary, '#000000', 0.22),
+                '--color-wine-soft': `rgba(${pr}, ${pg}, ${pb}, 0.09)`,
+                '--color-on-primary': onPrimary,
+                '--color-olive': text,
+                '--color-olive-soft': mixHexColors(text, bg, 0.20),
+                '--color-olive-muted': mixHexColors(text, bg, 0.36),
+                '--color-border': `rgba(${tr}, ${tg}, ${tb}, 0.14)`,
+                '--color-terra': terra,
+                '--color-terra-text': mixHexColors(terra, '#000000', 0.18),
+                '--color-terra-soft': `rgba(${trr}, ${trg}, ${trb}, 0.14)`,
+                '--color-gold': secondary,
+                '--color-gold-light': `rgba(${sr}, ${sg}, ${sb}, 0.45)`,
+                '--color-accent-card': mixHexColors(surface, secondary, 0.08),
+                '--color-upcoming-bg': mixHexColors(surface, secondary, 0.18),
+                '--color-upcoming-text': mixHexColors(mixHexColors(primary, secondary, 0.42), '#000000', 0.22),
+            };
+            Object.entries(customVars).forEach(([k, v]) => rootStyle.setProperty(k, v));
+        } else {
+            CUSTOM_CSS_VAR_KEYS.forEach((k) => rootStyle.removeProperty(k));
+            if (theme !== 'bordeaux') doc.body.classList.add(`theme-${theme}`);
+            if (accent !== 'default') doc.body.classList.add(`accent-${accent}`);
+        }
+
+        const rVars = RADIUS_VARS[radiusStyle] || RADIUS_VARS.soft;
+        Object.entries(rVars).forEach(([k, v]) => rootStyle.setProperty(k, v));
 
         const skillsSection = doc.querySelector('[data-editable-section="skills"]') || doc.querySelector('#skills-title')?.closest('section');
         if (skillsSection) skillsSection.hidden = !showSkills;

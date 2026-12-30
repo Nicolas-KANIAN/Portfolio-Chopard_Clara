@@ -102,19 +102,19 @@
 
 .btn--primary:hover {
     background-color: var(--color-wine);
-    color: var(--color-white);
+    color: var(--color-on-primary, var(--color-white));
     box-shadow: 0 10px 24px rgba(122, 28, 28, 0.24);
 }
 
 .btn--wine {
     background-color: var(--color-wine);
-    color: var(--color-white);
+    color: var(--color-on-primary, var(--color-white));
     box-shadow: 0 8px 20px rgba(122, 28, 28, 0.18);
 }
 
 .btn--wine:hover {
     background-color: var(--color-wine-dark);
-    color: var(--color-white);
+    color: var(--color-on-primary, var(--color-white));
 }
 
 .btn--outline {
@@ -136,7 +136,7 @@
 
 .btn--outline-wine:hover {
     background-color: var(--color-wine);
-    color: var(--color-white);
+    color: var(--color-on-primary, var(--color-white));
 }
 
 .btn--sm {

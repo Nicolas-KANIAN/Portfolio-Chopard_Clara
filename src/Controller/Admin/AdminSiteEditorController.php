@@ -252,7 +252,7 @@ final class AdminSiteEditorController extends AbstractController
                 $skillEntries[] = ['title' => '', 'items' => ''];
             }
 
-            $context += [
+            $context = array_merge($context, [
                 'hero' => $this->contentProvider->getHomeHero(),
                 'status' => $this->contentProvider->getAlternanceStatus(),
                 'bioTitle' => (string) ($bio['title'] ?? 'Mais qui suis-je ?'),
@@ -263,7 +263,7 @@ final class AdminSiteEditorController extends AbstractController
                 'appearance' => $this->contentProvider->getAppearance(),
                 'blocksJson' => json_encode($this->contentProvider->getPageBlocks(SiteContentProvider::KEY_HOME_BLOCKS), \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES) ?: '[]',
                 'projects' => $this->projectRepository->findAllOrdered(),
-            ];
+            ]);
         } elseif ($page === 'en-cuisine') {
             $about = $this->contentProvider->getAboutData();
             $langsText = [];
@@ -271,7 +271,7 @@ final class AdminSiteEditorController extends AbstractController
                 $langsText[] = ($lang['name'] ?? '') . ' : ' . ($lang['level'] ?? '');
             }
 
-            $context += [
+            $context = array_merge($context, [
                 'about' => $about,
                 'aboutDefaultIntroPhoto' => SiteContentProvider::DEFAULT_ABOUT_INTRO_PHOTO,
                 'aboutPresentationText' => implode("\n\n", $about['presentationParagraphs'] ?? []),
@@ -281,7 +281,7 @@ final class AdminSiteEditorController extends AbstractController
                 'technicalSkillsText' => implode("\n", $about['technicalSkills'] ?? []),
                 'languagesText' => implode("\n", $langsText),
                 'blocksJson' => json_encode($this->contentProvider->getPageBlocks(SiteContentProvider::KEY_ABOUT_BLOCKS), \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES) ?: '[]',
-            ];
+            ]);
         } elseif ($page === 'a-la-carte') {
             $context['projects'] = $this->projectRepository->findAllOrdered();
         } elseif ($page === 'le-parcours') {
@@ -290,7 +290,7 @@ final class AdminSiteEditorController extends AbstractController
             $benevolat = $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_BENEVOLAT);
             $formations = $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_FORMATIONS);
 
-            $context += [
+            $context = array_merge($context, [
                 'highlight' => $this->contentProvider->get(SiteContentProvider::KEY_JOURNEY_HIGHLIGHT),
                 'defaultHighlightImage' => SiteContentProvider::DEFAULT_HIGHLIGHT_IMAGE,
                 'journeyGroups' => [
@@ -300,12 +300,12 @@ final class AdminSiteEditorController extends AbstractController
                     ['title' => 'Formations', 'key' => JourneyEntry::SECTION_FORMATIONS, 'entries' => $formations],
                 ],
                 'allJourneyEntries' => array_merge($stages, $experiences, $benevolat, $formations),
-            ];
+            ]);
         } elseif ($page === 'la-reservation') {
-            $context += [
+            $context = array_merge($context, [
                 'status' => $this->contentProvider->getAlternanceStatus(),
                 'contact' => $this->contentProvider->getContactInfo(),
-            ];
+            ]);
         }
 
         return $this->render('admin/editor/index.html.twig', $context);

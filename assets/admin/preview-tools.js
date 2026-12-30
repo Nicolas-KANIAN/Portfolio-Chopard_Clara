@@ -1,4 +1,4 @@
-import { resolveInputMediaUrl } from './preview-sync.js';
+import { contrastRatioHex, resolveInputMediaUrl } from './preview-sync.js';
 
 const setCounterState = (counterEl, len, max) => {
     if (!counterEl) return;
@@ -58,10 +58,141 @@ export function initPreviewTools({
         });
     });
 
-    // Apparence : synchronisation temps réel + retour auto sur l'onglet site hors SEO
+    // Apparence : studio palette sur mesure, contraste WCAG, arrondis et retour auto sur l'onglet site hors SEO
     const appearanceForm = document.querySelector('[data-appearance-form]');
     if (appearanceForm) {
+        const customStudio = appearanceForm.querySelector('[data-custom-palette-studio]');
+        const accentField = appearanceForm.querySelector('[data-accent-field]');
+        const presetGrid = appearanceForm.querySelector('[data-theme-presets]');
+        const isHex = (v) => /^#[0-9A-Fa-f]{6}$/.test(String(v || '').trim());
+
+        let presetsData = {};
+        let defaultCustom = { bg: '#F2ECE4', primary: '#6E1F2A', text: '#2A211C', secondary: '#B8935A', surface: '' };
+        try {
+            presetsData = JSON.parse(presetGrid?.getAttribute('data-theme-presets') || '{}') || {};
+            defaultCustom = JSON.parse(presetGrid?.getAttribute('data-default-custom') || '{}') || defaultCustom;
+        } catch (err) {
+            console.error('[Studio Admin][Palette]', err);
+        }
+
+        const updateContrastPill = (el, prefix, ratio) => {
+            if (!el) return;
+            el.classList.remove('contrast-pill--ok', 'contrast-pill--warn', 'contrast-pill--fail');
+            const rounded = ratio.toFixed(1).replace('.', ',');
+            if (ratio >= 7) {
+                el.classList.add('contrast-pill--ok');
+                el.textContent = `${prefix} : ${rounded}:1 · Contraste excellent`;
+            } else if (ratio >= 4.5) {
+                el.classList.add('contrast-pill--ok');
+                el.textContent = `${prefix} : ${rounded}:1 · Contraste correct`;
+            } else if (ratio >= 3) {
+                el.classList.add('contrast-pill--warn');
+                el.textContent = `${prefix} : ${rounded}:1 · Contraste moyen`;
+            } else {
+                el.classList.add('contrast-pill--fail');
+                el.textContent = `${prefix} : ${rounded}:1 · Attention : peu lisible`;
+            }
+        };
+
+        const updateCustomPaletteUI = () => {
+            const theme = appearanceForm.querySelector('input[name="theme"]:checked')?.value || 'bordeaux';
+            if (customStudio) customStudio.hidden = theme !== 'custom';
+            if (accentField) accentField.hidden = theme === 'custom';
+
+            appearanceForm.querySelectorAll('.preset-card').forEach((card) => {
+                const r = card.querySelector('input[name="theme"]');
+                card.classList.toggle('is-selected', Boolean(r?.checked));
+            });
+            appearanceForm.querySelectorAll('.radius-choice').forEach((card) => {
+                const r = card.querySelector('input[name="radiusStyle"]');
+                card.classList.toggle('is-selected', Boolean(r?.checked));
+            });
+
+            const getColor = (k, fb) => {
+                const v = appearanceForm.querySelector(`[data-color-hex="${k}"]`)?.value?.trim() || '';
+                return isHex(v) ? v.toUpperCase() : fb;
+            };
+            const bg = getColor('bg', '#F2ECE4');
+            const primary = getColor('primary', '#6E1F2A');
+            const text = getColor('text', '#2A211C');
+            const secondary = getColor('secondary', '#B8935A');
+
+            const swatches = { bg, primary, text, secondary };
+            Object.entries(swatches).forEach(([k, hex]) => {
+                const dot = appearanceForm.querySelector(`[data-custom-swatch="${k}"]`);
+                if (dot) dot.style.backgroundColor = hex;
+            });
+
+            const btnText = contrastRatioHex(primary, '#FFFFFF') >= contrastRatioHex(primary, '#1F1915') ? '#FFFFFF' : '#1F1915';
+            updateContrastPill(appearanceForm.querySelector('[data-contrast-text-bg]'), 'Texte / fond', contrastRatioHex(text, bg));
+            updateContrastPill(appearanceForm.querySelector('[data-contrast-btn]'), 'Bouton', contrastRatioHex(btnText, primary));
+        };
+
+        const applyPaletteValues = (pal) => {
+            if (!pal) return;
+            ['bg', 'primary', 'text', 'secondary'].forEach((k) => {
+                const hex = isHex(pal[k]) ? pal[k].toUpperCase() : '';
+                if (!hex) return;
+                const hexIn = appearanceForm.querySelector(`[data-color-hex="${k}"]`);
+                const natIn = appearanceForm.querySelector(`[data-color-picker="${k}"]`);
+                if (hexIn) hexIn.value = hex;
+                if (natIn) natIn.value = hex;
+            });
+            const surfIn = appearanceForm.querySelector('[data-color-hex="surface"]');
+            const surfNat = appearanceForm.querySelector('[data-color-picker="surface"]');
+            if (surfIn) surfIn.value = isHex(pal.surface) ? pal.surface.toUpperCase() : '';
+            if (surfNat && isHex(pal.surface)) surfNat.value = pal.surface.toUpperCase();
+
+            const customRadio = appearanceForm.querySelector('input[name="theme"][value="custom"]');
+            if (customRadio) customRadio.checked = true;
+            updateCustomPaletteUI();
+            onAppearanceEdited?.();
+            activatePreviewPane('site');
+        };
+
+        appearanceForm.querySelectorAll('[data-color-picker]').forEach((picker) => {
+            const key = picker.getAttribute('data-color-picker');
+            picker.addEventListener('input', () => {
+                const hexIn = appearanceForm.querySelector(`[data-color-hex="${key}"]`);
+                if (hexIn) hexIn.value = picker.value.toUpperCase();
+                updateCustomPaletteUI();
+                onAppearanceEdited?.();
+                activatePreviewPane('site');
+            });
+        });
+
+        appearanceForm.querySelectorAll('[data-color-hex]').forEach((hexIn) => {
+            const key = hexIn.getAttribute('data-color-hex');
+            hexIn.addEventListener('input', () => {
+                const val = hexIn.value.trim();
+                const picker = appearanceForm.querySelector(`[data-color-picker="${key}"]`);
+                if (picker && isHex(val)) picker.value = val;
+                updateCustomPaletteUI();
+                onAppearanceEdited?.();
+                activatePreviewPane('site');
+            });
+        });
+
+        appearanceForm.querySelectorAll('[data-copy-preset]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const pKey = btn.getAttribute('data-copy-preset') || '';
+                if (presetsData[pKey]) applyPaletteValues(presetsData[pKey]);
+            });
+        });
+
+        appearanceForm.querySelector('[data-reset-custom-palette]')?.addEventListener('click', () => {
+            applyPaletteValues(defaultCustom);
+        });
+
+        appearanceForm.querySelector('[data-clear-surface]')?.addEventListener('click', () => {
+            const surfIn = appearanceForm.querySelector('[data-color-hex="surface"]');
+            if (surfIn) surfIn.value = '';
+            updateCustomPaletteUI();
+            onAppearanceEdited?.();
+        });
+
         const handleAppearanceChange = (event) => {
+            updateCustomPaletteUI();
             onAppearanceEdited?.();
             if (!event.target.closest?.('[data-seo-group]')) {
                 activatePreviewPane('site');
@@ -69,6 +200,7 @@ export function initPreviewTools({
         };
         appearanceForm.addEventListener('input', handleAppearanceChange);
         appearanceForm.addEventListener('change', handleAppearanceChange);
+        updateCustomPaletteUI();
     }
 
     // Simulateur Google SERP temps réel (/admin/apparence)
