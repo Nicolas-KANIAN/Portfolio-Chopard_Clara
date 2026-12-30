@@ -170,7 +170,7 @@ final class SiteContentProvider implements ResetInterface
     /**
      * @param array<string, mixed> $payload
      */
-    public function save(string $key, array $payload): void
+    public function save(string $key, array $payload, bool $flush = true): void
     {
         $entity = $this->contentRepository->findOneByKey($key);
         if ($entity === null) {
@@ -180,8 +180,15 @@ final class SiteContentProvider implements ResetInterface
         }
 
         $this->entityManager->persist($entity);
-        $this->entityManager->flush();
+        if ($flush) {
+            $this->entityManager->flush();
+        }
         unset($this->cache[$key]);
+    }
+
+    public function flush(): void
+    {
+        $this->entityManager->flush();
     }
 
     /**

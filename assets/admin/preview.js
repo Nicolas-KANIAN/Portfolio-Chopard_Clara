@@ -103,15 +103,36 @@ const parseAdminUrls = () => {
     }
 };
 
+const PHOTO_FIELD_TO_EDITABLE_KEY = {
+    bio_img_dish: 'bio-img-dish',
+    bio_img_portrait: 'bio-img-portrait',
+    bio_img_spices: 'bio-img-spices',
+    about_intro_photo: 'about-intro-photo',
+    hat_image_0: 'hat-img-0',
+    hat_image_1: 'hat-img-1',
+    hl_image: 'hl-image',
+};
+
+const resolveEditableKeyFromElement = (el) => {
+    if (!el) return '';
+    const name = el.getAttribute?.('name') || '';
+    if (name && PHOTO_FIELD_TO_EDITABLE_KEY[name]) return PHOTO_FIELD_TO_EDITABLE_KEY[name];
+    return name || el.id || '';
+};
+
 const highlightAndFocusField = (fieldEl) => {
     if (!fieldEl) return false;
-    fieldEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    const container = fieldEl.closest('.admin-field, .admin-photo-card, .seo-group, .admin-row') || fieldEl;
+    const container = fieldEl.closest('.admin-photo-card, .admin-field, .seo-group, .admin-row') || fieldEl;
+    container.scrollIntoView({ behavior: 'smooth', block: 'center' });
     container.classList.remove('studio-field-highlight');
     void container.offsetWidth;
     container.classList.add('studio-field-highlight');
-    if (typeof fieldEl.focus === 'function' && fieldEl.type !== 'hidden') {
-        window.setTimeout(() => fieldEl.focus({ preventScroll: true }), 180);
+    const isHiddenInput = fieldEl.tagName === 'INPUT' && fieldEl.type === 'hidden';
+    const focusTarget = isHiddenInput
+        ? container.querySelector('[data-open-media-picker], button:not([hidden]):not([disabled]), a[href]')
+        : (typeof fieldEl.focus === 'function' ? fieldEl : null);
+    if (focusTarget && typeof focusTarget.focus === 'function') {
+        window.setTimeout(() => focusTarget.focus({ preventScroll: true }), 180);
     }
     window.setTimeout(() => container.classList.remove('studio-field-highlight'), 2200);
     return true;
@@ -133,28 +154,51 @@ export function initAdminPreview() {
     const backdrop = document.querySelector('[data-preview-backdrop]');
     const adminUrls = parseAdminUrls();
 
-    const syncToggleButtonUI = (isVisibleDesktop) => {
+    const labelOpen = toggleBtn?.getAttribute('data-label-open') || 'Afficher l’aperçu';
+    const labelClose = toggleBtn?.getAttribute('data-label-close') || 'Masquer l’aperçu';
+
+    const syncToggleButtonUI = (isVisible) => {
         if (!toggleBtn) return;
-        if (window.innerWidth >= 1280) {
-            toggleBtn.setAttribute('aria-pressed', isVisibleDesktop ? 'true' : 'false');
-            toggleBtn.setAttribute('aria-expanded', isVisibleDesktop ? 'true' : 'false');
-            toggleBtn.textContent = isVisibleDesktop ? 'Masquer l’aperçu' : 'Afficher l’aperçu';
-        }
+        toggleBtn.setAttribute('aria-pressed', isVisible ? 'true' : 'false');
+        toggleBtn.setAttribute('aria-expanded', isVisible ? 'true' : 'false');
+        toggleBtn.textContent = isVisible ? labelClose : labelOpen;
     };
 
     const toggleDrawerMobile = (open) => {
         if (!panel) return;
         panel.classList.toggle('is-open', open);
         backdrop?.classList.toggle('is-open', open);
-        toggleBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        syncToggleButtonUI(open);
     };
 
-    // État initial desktop (replié/déplié mémorisé dans localStorage)
-    if (split && panel && window.innerWidth >= 1280) {
-        const savedCollapsed = localStorage.getItem(PREVIEW_COLLAPSED_KEY) === '1';
-        split.classList.toggle('is-preview-collapsed', savedCollapsed);
-        syncToggleButtonUI(!savedCollapsed);
+    // État initial desktop (replié/déplié mémorisé) vs mobile/tablette (tiroir fermé par défaut)
+    if (split && panel) {
+        if (window.innerWidth >= 1280) {
+            const savedCollapsed = localStorage.getItem(PREVIEW_COLLAPSED_KEY) === '1';
+            split.classList.toggle('is-preview-collapsed', savedCollapsed);
+            syncToggleButtonUI(!savedCollapsed);
+        } else {
+            syncToggleButtonUI(panel.classList.contains('is-open'));
+        }
     }
+
+    // Ouverture explicite depuis d'autres modules (sans bascule aveugle)
+    window.addEventListener('studio:open-drawer', () => {
+        if (window.innerWidth < 1280) {
+            toggleDrawerMobile(true);
+        } else if (split?.classList.contains('is-preview-collapsed')) {
+            split.classList.remove('is-preview-collapsed');
+            syncToggleButtonUI(true);
+        }
+    });
+
+    // Mise à jour .is-active sur les onglets ancres (ex. Apparence : Palette / Google)
+    const anchorTabs = Array.from(document.querySelectorAll('[data-anchor-tab]'));
+    anchorTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+            anchorTabs.forEach((t) => t.classList.toggle('is-active', t === tab));
+        });
+    });
 
     // Focus automatique au chargement via ?focus=<key>
     const focusParam = new URLSearchParams(window.location.search).get('focus');
@@ -207,8 +251,33 @@ export function initAdminPreview() {
         restoreIdleOrActiveStatus();
     }
 
+    // Résout une URL publique déjà digérée par AssetMapper (ou blob:/uploads/), sans jamais fabriquer /assets/<raw>.
+    const resolveInputMediaUrl = (form, fieldName) => {
+        if (!form || !fieldName) return '';
+        const input = form.querySelector(`[name="${fieldName}"]`);
+        if (!input) return '';
+        const resolvedAttr = (input.getAttribute('data-resolved-url') || '').trim();
+        if (resolvedAttr !== '') return resolvedAttr;
+        const fieldWrap = input.closest('[data-media-field]');
+        const previewImg = fieldWrap?.querySelector('[data-media-target-preview]');
+        const previewSrc = (previewImg?.getAttribute('src') || '').trim();
+        if (previewSrc !== '') return previewSrc;
+        const raw = (input.value || '').trim().replace(/^\/+/, '');
+        if (raw.startsWith('uploads/')) return `/${raw}`;
+        return '';
+    };
+
+    const setIframeImageSrc = (doc, selector, resolvedUrl) => {
+        if (!resolvedUrl) return;
+        const img = doc?.querySelector(selector);
+        if (!img) return;
+        if (img.getAttribute('src') !== resolvedUrl) {
+            img.src = resolvedUrl;
+        }
+    };
+
     // Aperçu 100 % adaptatif :
-    // - Desktop (>= 1280px) : préserve un rendu desktop fluide à 1280px virtuels mis à l'échelle du panneau droit
+    // - Desktop (>= 1280px) : préserve un rendu desktop fluide à 1280px virtuels mis à l'échelle du panneau droit (0 px de vide)
     // - Tablette / Mobile (< 1280px) : largeur naturelle 100 %, échelle 1
     const applyViewportScale = () => {
         if (!viewport || !iframe) return;
@@ -223,11 +292,11 @@ export function initAdminPreview() {
             viewport.classList.add('is-adaptive-scaled');
             iframe.style.width = `${DESKTOP_VIRTUAL_WIDTH}px`;
             iframe.style.height = `${Math.ceil(containerHeight / scale)}px`;
-            iframe.style.transform = `scale(${scale.toFixed(4)})`;
+            iframe.style.transform = `scale(${scale.toFixed(6)})`;
             iframe.style.transformOrigin = 'top left';
         } else {
             viewport.classList.remove('is-adaptive-scaled');
-            iframe.style.width = '100%';
+            iframe.style.width = isDesktop ? `${containerWidth}px` : '100%';
             iframe.style.height = '100%';
             iframe.style.transform = 'none';
             iframe.style.transformOrigin = 'top left';
@@ -239,7 +308,16 @@ export function initAdminPreview() {
         ro.observe(viewport);
     }
 
-    window.addEventListener('resize', applyViewportScale);
+    window.addEventListener('resize', () => {
+        applyViewportScale();
+        if (split && panel) {
+            if (window.innerWidth >= 1280) {
+                syncToggleButtonUI(!split.classList.contains('is-preview-collapsed'));
+            } else {
+                syncToggleButtonUI(panel.classList.contains('is-open'));
+            }
+        }
+    });
     window.addEventListener('studio:layout-change', () => {
         window.requestAnimationFrame(applyViewportScale);
         window.setTimeout(applyViewportScale, 200);
@@ -333,6 +411,8 @@ export function initAdminPreview() {
         });
     });
 
+    const defaultPageName = pageNameEl?.textContent?.trim() || 'Accueil';
+
     const activatePreviewPane = (target) => {
         if (!target) return;
         const panes = panel.querySelectorAll('[data-preview-pane]');
@@ -343,6 +423,9 @@ export function initAdminPreview() {
         panel.querySelectorAll('[data-preview-pane-toggle]').forEach((b) => {
             b.classList.toggle('is-active', b.getAttribute('data-preview-pane-toggle') === target);
         });
+        if (document.querySelector('[data-appearance-form]') && pageNameEl) {
+            pageNameEl.textContent = target === 'serp' ? 'Résultat Google' : defaultPageName;
+        }
         if (target === 'page' || target === 'site') {
             window.setTimeout(applyViewportScale, 40);
         }
@@ -530,6 +613,9 @@ export function initAdminPreview() {
         });
     });
 
+    let contentsEdited = false;
+    let appearanceEdited = false;
+
     const syncAppearanceToIframe = () => {
         const form = document.querySelector('[data-appearance-form]');
         const doc = getIframeDoc();
@@ -572,9 +658,7 @@ export function initAdminPreview() {
             setIframeParagraphs(doc, '.bio-content__card', val('bio_paragraphs'));
 
             ['dish', 'portrait', 'spices'].forEach((key) => {
-                const path = val(`bio_img_${key}`);
-                const img = doc.querySelector(`.bio-mosaic__frame--${key} img`);
-                if (img && path) img.src = path.startsWith('uploads/') ? `/${path}` : `/assets/${path}`;
+                setIframeImageSrc(doc, `.bio-mosaic__frame--${key} img`, resolveInputMediaUrl(form, `bio_img_${key}`));
             });
 
             const skillCards = doc.querySelectorAll('.skills-card');
@@ -597,9 +681,7 @@ export function initAdminPreview() {
         } else if (tab === 'cuisine') {
             setIframeText(doc, '.page-hero__subtitle', val('about_subtitle'));
             setIframeParagraphs(doc, '.about-intro__panel', val('about_presentation'));
-            const introImg = doc.querySelector('.about-intro__photo img');
-            const introPath = val('about_intro_photo');
-            if (introImg && introPath) introImg.src = introPath.startsWith('uploads/') ? `/${introPath}` : `/assets/${introPath}`;
+            setIframeImageSrc(doc, '.about-intro__photo img', resolveInputMediaUrl(form, 'about_intro_photo'));
 
             const hatCards = doc.querySelectorAll('.hat-card');
             [0, 1].forEach((idx) => {
@@ -607,11 +689,13 @@ export function initAdminPreview() {
                 if (!card) return;
                 const h3 = card.querySelector('h3');
                 const p = card.querySelector('p');
-                const img = card.querySelector('img');
                 if (h3 && form.querySelector(`[name="hat_title_${idx}"]`)) h3.textContent = val(`hat_title_${idx}`);
                 if (p && form.querySelector(`[name="hat_text_${idx}"]`)) p.textContent = val(`hat_text_${idx}`);
-                const path = val(`hat_image_${idx}`);
-                if (img && path) img.src = path.startsWith('uploads/') ? `/${path}` : `/assets/${path}`;
+                const hatImg = card.querySelector('img');
+                const resolvedHat = resolveInputMediaUrl(form, `hat_image_${idx}`);
+                if (hatImg && resolvedHat && hatImg.getAttribute('src') !== resolvedHat) {
+                    hatImg.src = resolvedHat;
+                }
             });
 
             if (doc.querySelector('[data-editable-key="passions"]')) setIframeList(doc, '[data-editable-key="passions"]', val('passions'));
@@ -625,40 +709,45 @@ export function initAdminPreview() {
             setIframeText(doc, '[data-editable-key="hl_badge"]', `${val('hl_badge')} · ${val('hl_period')}`);
             setIframeText(doc, '[data-editable-key="contact_city"]', val('contact_city'));
             setIframeText(doc, '[data-editable-key="contact_mobility"]', val('contact_mobility'));
-            const hlImg = doc.querySelector('.highlight-collage__main img');
-            const hlPath = val('hl_image');
-            if (hlImg && hlPath) hlImg.src = hlPath.startsWith('uploads/') ? `/${hlPath}` : `/assets/${hlPath}`;
+            setIframeImageSrc(doc, '.highlight-collage__main img', resolveInputMediaUrl(form, 'hl_image'));
         }
     };
 
-    iframe?.addEventListener('load', () => {
+    const initLoadedIframe = () => {
         const doc = getIframeDoc();
         applyViewportScale();
         if (!doc) return;
         applySelectModeToIframe();
         bindIframeInteractiveClick(doc);
-        syncAppearanceToIframe();
-        syncContentsToIframe();
+        // Ne jamais écraser le HTML/les images AssetMapper rendus par Symfony avant une vraie modification utilisateur
+        if (appearanceEdited) syncAppearanceToIframe();
+        if (contentsEdited) syncContentsToIframe();
         if (lastSpotKey) {
             spotlightInIframe(lastSpotKey, false);
         } else if (focusParam) {
             spotlightInIframe(focusParam, true);
         }
-    });
+    };
+
+    iframe?.addEventListener('load', initLoadedIframe);
+    const initialIframeDoc = getIframeDoc();
+    if (initialIframeDoc?.readyState === 'complete' && initialIframeDoc.body && initialIframeDoc.location?.href !== 'about:blank') {
+        initLoadedIframe();
+    }
 
     // Liaisons temps réel + surbrillance Gauche -> Droite
     const bindSpotlightFields = (form) => {
         if (!form) return;
         form.addEventListener('focusin', (event) => {
-            const key = event.target.getAttribute('name') || event.target.id || '';
+            const key = resolveEditableKeyFromElement(event.target);
             if (key) spotlightInIframe(key, true);
         });
         form.addEventListener('input', (event) => {
-            const key = event.target.getAttribute('name') || event.target.id || '';
+            const key = resolveEditableKeyFromElement(event.target);
             if (key) spotlightInIframe(key, true);
         });
         form.addEventListener('change', (event) => {
-            const key = event.target.getAttribute('name') || event.target.id || '';
+            const key = resolveEditableKeyFromElement(event.target);
             if (key) spotlightInIframe(key, true);
         });
     };
@@ -666,6 +755,7 @@ export function initAdminPreview() {
     const appearanceForm = document.querySelector('[data-appearance-form]');
     if (appearanceForm) {
         const handleAppearanceChange = (event) => {
+            appearanceEdited = true;
             syncAppearanceToIframe();
             if (!event.target.closest?.('[data-seo-group]')) {
                 activatePreviewPane('site');
@@ -677,8 +767,12 @@ export function initAdminPreview() {
 
     const contentsForm = document.querySelector('[data-contents-form]');
     if (contentsForm) {
-        contentsForm.addEventListener('input', syncContentsToIframe);
-        contentsForm.addEventListener('change', syncContentsToIframe);
+        const handleContentsChange = () => {
+            contentsEdited = true;
+            syncContentsToIframe();
+        };
+        contentsForm.addEventListener('input', handleContentsChange);
+        contentsForm.addEventListener('change', handleContentsChange);
         bindSpotlightFields(contentsForm);
     }
 
@@ -802,13 +896,15 @@ export function initAdminPreview() {
                     bulletsEl.appendChild(li);
                 });
             }
-            const imgPath = val('cover') || val('imagePath');
+            const resolvedCardImg = resolveInputMediaUrl(liveForm, 'cover') || resolveInputMediaUrl(liveForm, 'imagePath');
             const localPreview = liveForm.querySelector('[data-media-target-preview]');
             if (imgEl && localPreview?.src && localPreview.src.startsWith('blob:')) {
                 imgEl.src = localPreview.src;
                 imgEl.hidden = false;
-            } else if (imgEl && imgPath) {
-                imgEl.src = imgPath.startsWith('uploads/') ? `/${imgPath}` : `/assets/${imgPath}`;
+            } else if (imgEl && resolvedCardImg) {
+                if (imgEl.getAttribute('src') !== resolvedCardImg) {
+                    imgEl.src = resolvedCardImg;
+                }
                 imgEl.hidden = false;
             }
         };

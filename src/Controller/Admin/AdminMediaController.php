@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
-use App\Repository\ContactMessageRepository;
 use App\Service\MediaLibraryService;
 use App\Service\MediaUploader;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -22,7 +21,6 @@ final class AdminMediaController extends AbstractController
     public function __construct(
         private readonly MediaLibraryService $mediaLibrary,
         private readonly MediaUploader $mediaUploader,
-        private readonly ContactMessageRepository $messageRepository,
     ) {
     }
 
@@ -42,7 +40,6 @@ final class AdminMediaController extends AbstractController
             'query' => $query,
             'uploadsCount' => count($this->mediaLibrary->listAll('uploads')),
             'siteCount' => count($this->mediaLibrary->listAll('site')),
-            'unreadCount' => $this->messageRepository->countUnread(),
         ]);
     }
 
@@ -118,7 +115,9 @@ final class AdminMediaController extends AbstractController
             $this->addFlash('error', $error);
         }
 
-        return $this->redirectToRoute('app_admin_medias', ['filtre' => 'uploads']);
+        return $uploaded !== []
+            ? $this->redirectToRoute('app_admin_medias', ['filtre' => 'uploads'])
+            : $this->redirectToRoute('app_admin_medias');
     }
 
     #[Route('/supprimer', name: 'app_admin_media_delete', methods: ['POST'])]
@@ -132,10 +131,12 @@ final class AdminMediaController extends AbstractController
         try {
             $this->mediaLibrary->deleteUploadedImage($path);
             $this->addFlash('success', 'L’image a bien été supprimée de la médiathèque.');
+
+            return $this->redirectToRoute('app_admin_medias', ['filtre' => 'uploads']);
         } catch (\Throwable $e) {
             $this->addFlash('error', $e->getMessage());
-        }
 
-        return $this->redirectToRoute('app_admin_medias', ['filtre' => 'uploads']);
+            return $this->redirectToRoute('app_admin_medias');
+        }
     }
 }

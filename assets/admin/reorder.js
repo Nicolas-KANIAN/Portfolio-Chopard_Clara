@@ -8,6 +8,11 @@ export function initReorderLists() {
         if (!endpoint || !csrfToken) return;
 
         let dragged = null;
+        let orderBefore = '';
+
+        const getCurrentOrderKey = () => Array.from(list.querySelectorAll('[data-reorder-id]'))
+            .map((el) => el.getAttribute('data-reorder-id') || '')
+            .join(',');
 
         const updateArrows = () => {
             const rows = Array.from(list.querySelectorAll('[data-reorder-id]'));
@@ -62,6 +67,7 @@ export function initReorderLists() {
                     return;
                 }
                 dragged = row;
+                orderBefore = getCurrentOrderKey();
                 row.classList.add('is-dragging');
                 event.dataTransfer.effectAllowed = 'move';
             });
@@ -71,8 +77,11 @@ export function initReorderLists() {
                 row.classList.remove('is-dragging');
                 list.querySelectorAll('.is-drop-target').forEach((el) => el.classList.remove('is-drop-target'));
                 if (dragged) {
+                    const orderAfter = getCurrentOrderKey();
                     dragged = null;
-                    persistOrder();
+                    if (orderAfter !== orderBefore) {
+                        persistOrder();
+                    }
                 }
             });
 

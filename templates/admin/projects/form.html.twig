@@ -4,7 +4,7 @@
 {% block page_title %}{{ isNew ? 'Nouveau projet' : 'Modifier un projet' }}{% endblock %}
 
 {% block topbar_actions %}
-    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open>Masquer l’aperçu</button>
+    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open data-label-open="Afficher l’aperçu" data-label-close="Masquer l’aperçu">Masquer l’aperçu</button>
 {% endblock %}
 
 {% block body %}
@@ -238,7 +238,7 @@
                                 </div>
                                 <div class="dropzone__files" data-dropzone-files hidden></div>
                             </div>
-                            <input type="hidden" id="cover-input" name="cover" value="{{ project.cover }}" data-media-target-input>
+                            <input type="hidden" id="cover-input" name="cover" value="{{ project.cover }}" data-resolved-url="{{ project.cover ? media_url(project.cover) : '' }}" data-media-target-input>
                             <div class="admin-media-preview-box">
                                 <img src="{{ project.cover ? media_url(project.cover) : '' }}" id="cover-preview-img" alt="Aperçu couverture" data-media-target-preview{% if not project.cover %} hidden{% endif %}>
                             </div>

@@ -4,7 +4,7 @@
 {% block page_title %}Apparence et SEO{% endblock %}
 
 {% block topbar_actions %}
-    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open>Masquer l’aperçu</button>
+    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open data-label-open="Afficher l’aperçu" data-label-close="Masquer l’aperçu">Masquer l’aperçu</button>
 {% endblock %}
 
 {% block body %}
@@ -16,8 +16,8 @@
                 <div class="studio-toolbar" data-sticky-save>
                     <div class="studio-toolbar__left">
                         <nav class="admin-tabs admin-tabs--inline" aria-label="Sections de l’apparence">
-                            <a href="#apparence-theme" class="admin-tab is-active">Palette &amp; sections</a>
-                            <a href="#apparence-seo" class="admin-tab">Référencement Google</a>
+                            <a href="#apparence-theme" class="admin-tab is-active" data-anchor-tab>Palette &amp; sections</a>
+                            <a href="#apparence-seo" class="admin-tab" data-anchor-tab>Référencement Google</a>
                         </nav>
                     </div>
                     <div class="studio-toolbar__right">

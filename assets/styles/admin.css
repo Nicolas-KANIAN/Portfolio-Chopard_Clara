@@ -74,6 +74,18 @@ textarea {
 
 .admin-sidebar {
     scrollbar-color: rgba(201, 169, 110, 0.28) transparent;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background-color: var(--adm-olive);
+    color: #F4EDE6;
+    padding: 1rem 0.85rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    border-right: 1px solid rgba(201, 169, 110, 0.38);
+    z-index: 50;
 }
 
 ::-webkit-scrollbar {
@@ -213,21 +225,6 @@ h1, h2, h3 {
     grid-template-columns: var(--adm-sidebar-w) minmax(0, 1fr);
     min-height: 100vh;
     transition: grid-template-columns 180ms var(--adm-ease);
-}
-
-.admin-sidebar {
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    overflow-y: auto;
-    background-color: var(--adm-olive);
-    color: #F4EDE6;
-    padding: 1rem 0.85rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    border-right: 1px solid rgba(201, 169, 110, 0.38);
-    z-index: 50;
 }
 
 .admin-brand-row {
@@ -442,15 +439,6 @@ h1, h2, h3 {
     flex-shrink: 0;
 }
 
-/* Sur desktop, le bouton Menu mobile est masqué ; l'icône d'ouverture sidebar n'apparaît que si repliée */
-.admin-menu-btn {
-    display: none;
-}
-
-.admin-sidebar-expand-btn {
-    display: none;
-}
-
 .admin-shell.is-sidebar-collapsed {
     grid-template-columns: 0 minmax(0, 1fr);
 }
@@ -460,10 +448,6 @@ h1, h2, h3 {
     border-right: 0;
     overflow: hidden;
     visibility: hidden;
-}
-
-.admin-shell.is-sidebar-collapsed .admin-sidebar-expand-btn {
-    display: inline-flex;
 }
 
 .admin-preview-toggle-btn {
@@ -480,7 +464,7 @@ h1, h2, h3 {
 /* -------------------- Système Split-View strictement aligné -------------------- */
 .studio-split {
     display: grid;
-    grid-template-columns: minmax(340px, var(--split-left, 50%)) 14px minmax(360px, 1fr);
+    grid-template-columns: minmax(360px, var(--split-left, 47%)) 14px minmax(460px, 1fr);
     gap: 0;
     align-items: start;
 }
@@ -631,23 +615,13 @@ h1, h2, h3 {
     box-shadow: 0 0 0 3px rgba(184, 107, 25, 0.16);
 }
 
-.studio-preview__page-name,
-.studio-preview__label {
+.studio-preview__page-name {
     font-size: 0.84rem;
     font-weight: 700;
     color: var(--adm-olive);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-}
-
-.studio-preview__url {
-    font-size: 0.74rem;
-    color: var(--adm-olive-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 190px;
 }
 
 .studio-preview__tools {
@@ -711,10 +685,9 @@ h1, h2, h3 {
 .studio-preview__viewport {
     flex: 1;
     min-height: 0;
+    width: 100%;
     background: #EFE9E3;
-    display: flex;
-    justify-content: flex-start;
-    align-items: flex-start;
+    display: block;
     overflow: hidden;
     position: relative;
 }
@@ -724,11 +697,26 @@ h1, h2, h3 {
 }
 
 .studio-preview__iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
     width: 100%;
     height: 100%;
+    max-width: none;
+    max-height: none;
+    flex: none;
     border: 0;
     background: #FFFFFF;
     display: block;
+    transform-origin: top left;
+}
+
+.studio-preview__viewport--pdf .studio-preview__iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: none;
 }
 
 .studio-preview__viewport.is-adaptive-scaled .studio-preview__iframe {
@@ -1162,15 +1150,13 @@ h1, h2, h3 {
     color: var(--adm-wine);
 }
 
-.btn-danger,
-.admin-btn--danger {
+.btn-danger {
     background: var(--adm-surface);
     color: var(--adm-danger-text);
     border-color: var(--adm-danger-border);
 }
 
-.btn-danger:hover,
-.admin-btn--danger:hover {
+.btn-danger:hover {
     background: var(--adm-danger-bg);
     border-color: var(--adm-danger-text);
     color: var(--adm-danger-text);
@@ -1196,6 +1182,16 @@ h1, h2, h3 {
     color: var(--adm-danger-text);
     border-color: var(--adm-danger-border);
     background: var(--adm-danger-bg);
+}
+
+/* Visibilité des boutons sidebar/menu placée APRÈS .btn-secondary et .btn-icon pour garantir la cascade */
+.admin-topbar .admin-menu-btn,
+.admin-topbar .admin-sidebar-expand-btn {
+    display: none;
+}
+
+.admin-shell.is-sidebar-collapsed .admin-topbar .admin-sidebar-expand-btn {
+    display: inline-flex;
 }
 
 .btn-icon svg,
@@ -1763,10 +1759,6 @@ h1, h2, h3 {
     gap: 0.15rem;
 }
 
-.admin-tabs--flush {
-    margin-bottom: 0;
-}
-
 .admin-tab {
     padding: 0.32rem 0.72rem;
     border-radius: 7px;
@@ -2192,22 +2184,25 @@ h1, h2, h3 {
     max-width: 300px;
 }
 
-.admin-media-preview-box img,
 .admin-preview {
+    max-width: 220px;
+    max-height: 145px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 4px;
+    border: 1px solid var(--adm-border);
+    background: var(--adm-surface-alt);
+    margin-top: 0.3rem;
+}
+
+.admin-media-preview-box img {
     max-width: 100%;
     max-height: 100%;
     width: auto;
     height: auto;
     object-fit: contain;
     border-radius: 4px;
-}
-
-.admin-preview {
-    max-width: 220px;
-    max-height: 145px;
-    border: 1px solid var(--adm-border);
-    background: var(--adm-surface-alt);
-    margin-top: 0.3rem;
 }
 
 .admin-photo-trio {
@@ -2528,21 +2523,7 @@ h1, h2, h3 {
 }
 
 /* -------------------- Médiathèque & Inspecteur -------------------- */
-.media-upload-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.65rem;
-    margin-top: 0.8rem;
-}
-
-.media-upload-toolbar .admin-select {
-    width: auto;
-    min-width: 185px;
-}
-
-.admin-media-grid,
-.admin-media-picker-grid {
+.admin-media-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
     gap: 0.78rem;
@@ -2907,9 +2888,86 @@ h1, h2, h3 {
     min-height: 1rem;
 }
 
+.media-inspector__lock-note {
+    margin: 0 0 0.55rem;
+    color: var(--adm-warn-text);
+    background: var(--adm-warn-bg);
+    border: 1px solid rgba(184, 107, 25, 0.28);
+    border-radius: var(--adm-radius-sm);
+    padding: 0.48rem 0.65rem;
+}
+
+.block-builder__note {
+    margin: 0.85rem 0 0;
+}
+
+.block-media-box {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.58rem 0.7rem;
+    border: 1px solid var(--adm-border);
+    border-radius: var(--adm-radius-sm);
+    background: var(--adm-surface-alt);
+}
+
+.block-media-box__thumb {
+    width: 58px;
+    height: 46px;
+    object-fit: contain;
+    background: #FFFFFF;
+    border: 1px solid var(--adm-border);
+    border-radius: 5px;
+    flex-shrink: 0;
+}
+
+.block-media-box__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.32rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.block-media-box__name {
+    font-size: 0.78rem;
+    color: var(--adm-olive-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .admin-media-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+    gap: 0.78rem;
     overflow-y: auto;
     padding-right: 0.25rem;
+}
+
+/* -------------------- Responsive laptop 1366px - 1460px -------------------- */
+@media (max-width: 1460px) and (min-width: 1280px) {
+    .admin-photo-trio {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .studio-toolbar {
+        gap: 0.45rem;
+        padding: 0.4rem 0.7rem;
+    }
+
+    .admin-row--draggable {
+        grid-template-columns: 20px 58px minmax(0, 1fr);
+    }
+
+    .admin-row--draggable.admin-row--no-thumb {
+        grid-template-columns: 20px minmax(0, 1fr);
+    }
+
+    .admin-row--draggable .admin-row__actions {
+        grid-column: 2 / -1;
+        justify-content: flex-start;
+    }
 }
 
 /* -------------------- Responsive (< 1280px : tiroir d'aperçu pleine largeur) -------------------- */
@@ -2966,7 +3024,7 @@ h1, h2, h3 {
     }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 900px) {
     .admin-shell {
         grid-template-columns: 1fr;
     }
@@ -2984,12 +3042,12 @@ h1, h2, h3 {
     }
 
     .admin-sidebar__collapse,
-    .admin-sidebar-expand-btn,
-    .admin-shell.is-sidebar-collapsed .admin-sidebar-expand-btn {
+    .admin-topbar .admin-sidebar-expand-btn,
+    .admin-shell.is-sidebar-collapsed .admin-topbar .admin-sidebar-expand-btn {
         display: none;
     }
 
-    .admin-menu-btn {
+    .admin-topbar .admin-menu-btn {
         display: inline-flex;
     }
 

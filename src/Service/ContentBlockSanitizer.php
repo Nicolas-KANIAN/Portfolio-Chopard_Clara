@@ -203,12 +203,8 @@ final class ContentBlockSanitizer
 
     private function mediaPath(mixed $value): string
     {
-        $path = ltrim(trim((string) $value), '/');
-        if ($path === '' || str_contains($path, '..') || str_contains($path, "\0")) {
-            return '';
-        }
-
-        if (preg_match('#^(images|uploads)/[a-zA-Z0-9._/\-]+$#', $path) !== 1) {
+        $path = MediaLibraryService::normalizeMediaPath((string) $value);
+        if (!MediaLibraryService::isValidMediaPath($path)) {
             return '';
         }
 

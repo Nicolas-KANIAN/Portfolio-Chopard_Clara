@@ -5,7 +5,7 @@
 
 {% block topbar_actions %}
     {% if messages is not empty %}
-        <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open>Masquer la lecture</button>
+        <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open data-label-open="Lire le message" data-label-close="Masquer la lecture">Masquer la lecture</button>
     {% endif %}
 {% endblock %}
 

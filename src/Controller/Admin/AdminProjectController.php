@@ -7,9 +7,9 @@ namespace App\Controller\Admin;
 use App\Entity\Project;
 use App\Enum\ProjectCategory;
 use App\Enum\ProjectTemplate;
-use App\Repository\ContactMessageRepository;
 use App\Repository\ProjectRepository;
 use App\Service\ContentBlockSanitizer;
+use App\Service\MediaLibraryService;
 use App\Service\MediaUploader;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -28,7 +28,6 @@ final class AdminProjectController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly ProjectRepository $projectRepository,
-        private readonly ContactMessageRepository $messageRepository,
         private readonly MediaUploader $mediaUploader,
         private readonly ContentBlockSanitizer $blockSanitizer,
     ) {
@@ -39,7 +38,6 @@ final class AdminProjectController extends AbstractController
     {
         return $this->render('admin/projects/index.html.twig', [
             'projects' => $this->projectRepository->findAllOrdered(),
-            'unreadCount' => $this->messageRepository->countUnread(),
         ]);
     }
 
@@ -221,25 +219,14 @@ final class AdminProjectController extends AbstractController
             throw $this->createAccessDeniedException('Jeton CSRF invalide.');
         }
 
+        // Réhydratation complète des champs saisis avant validation (zéro perte de saisie en cas d'erreur 422)
         $title = trim((string) $request->request->get('title', ''));
-        if ($title === '') {
-            $this->addFlash('error', 'Le titre du projet est obligatoire.');
-
-            return $this->renderForm($project, $isNew);
-        }
-
         $rawSlug = trim((string) $request->request->get('slug', ''));
         $slugger = new AsciiSlugger('fr');
-        $slug = strtolower($slugger->slug($rawSlug !== '' ? $rawSlug : $title)->toString());
-        if ($slug === '') {
+        $slugSource = $rawSlug !== '' ? $rawSlug : $title;
+        $slug = $slugSource !== '' ? strtolower($slugger->slug($slugSource)->toString()) : '';
+        if ($slug === '' && $title !== '') {
             $slug = 'projet-' . time();
-        }
-
-        $existingWithSlug = $this->projectRepository->findOneBy(['slug' => $slug]);
-        if ($existingWithSlug !== null && $existingWithSlug->getId() !== $project->getId()) {
-            $this->addFlash('error', 'Cette adresse (slug) est déjà utilisée par un autre projet.');
-
-            return $this->renderForm($project, $isNew);
         }
 
         $category = ProjectCategory::tryFrom((string) $request->request->get('category')) ?? ProjectCategory::Universitaire;
@@ -287,13 +274,7 @@ final class AdminProjectController extends AbstractController
 
         $skillsRaw = (string) $request->request->get('skills', '');
         $skills = explode(',', $skillsRaw);
-
         $externalUrl = trim((string) $request->request->get('externalUrl', ''));
-        if ($externalUrl !== '' && !preg_match('#^https?://#i', $externalUrl)) {
-            $this->addFlash('error', 'Le lien externe doit commencer par http:// ou https://.');
-
-            return $this->renderForm($project, $isNew);
-        }
 
         $project
             ->setSlug($slug)
@@ -321,32 +302,71 @@ final class AdminProjectController extends AbstractController
             ->setExternalNote(trim((string) $request->request->get('externalNote', '')) ?: null)
             ->setPublished($request->request->getBoolean('published'));
 
-        // Gestion de l'image de couverture
+        $media = $project->getMedia();
+        $videoNote = trim((string) $request->request->get('videoNote', ''));
+        if ($videoNote !== '') {
+            $media['videoNote'] = $videoNote;
+        }
+        $videoPath = MediaLibraryService::normalizeMediaPath((string) $request->request->get('videoPath', ''));
+        $blocksJson = $request->request->get('contentBlocksJson');
+        if (is_string($blocksJson)) {
+            $project->setContentBlocks($this->blockSanitizer->sanitizeFromJson($blocksJson));
+        }
+
+        // Validations avec retour HTTP 422 et conservation intégrale des saisies
+        $validationError = null;
+        if ($title === '') {
+            $validationError = 'Le titre du projet est obligatoire.';
+        } else {
+            $existingWithSlug = $this->projectRepository->findOneBy(['slug' => $slug]);
+            if ($existingWithSlug !== null && $existingWithSlug->getId() !== $project->getId()) {
+                $validationError = 'Cette adresse web courte est déjà utilisée par un autre projet.';
+            } elseif ($externalUrl !== '' && !preg_match('#^https?://#i', $externalUrl)) {
+                $validationError = 'Le lien externe doit commencer par http:// ou https://.';
+            } elseif ($videoPath !== '' && !MediaLibraryService::isValidMediaPath($videoPath)) {
+                $validationError = 'Le chemin de la vidéo locale est invalide (format attendu : uploads/... ou images/...).';
+            }
+        }
+
         $coverFile = $request->files->get('coverFile');
+        $coverPath = MediaLibraryService::normalizeMediaPath((string) $request->request->get('cover', ''));
+        if ($validationError === null && !$coverFile instanceof UploadedFile && $coverPath !== '') {
+            if (!MediaLibraryService::isValidMediaPath($coverPath)) {
+                $validationError = 'Le chemin de l’image de couverture est invalide (format attendu : uploads/... ou images/...).';
+            } else {
+                $project->setCover($coverPath);
+            }
+        }
+
+        if ($validationError !== null) {
+            if ($videoPath === '' && array_key_exists('videoPath', $media)) {
+                $media['videoPath'] = null;
+            } elseif ($videoPath !== '') {
+                $media['videoPath'] = $videoPath;
+            }
+            $project->setMedia($media);
+            $this->addFlash('error', $validationError);
+
+            return $this->renderForm($project, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        if ($videoPath !== '') {
+            $media['videoPath'] = $videoPath;
+        } elseif (array_key_exists('videoPath', $media)) {
+            $media['videoPath'] = null;
+        }
+
+        // Gestion de l'image de couverture (fichier uploadé)
         if ($coverFile instanceof UploadedFile) {
             try {
                 $uploadedPath = $this->mediaUploader->uploadImage($coverFile, 'projects', $slug);
                 $project->setCover($uploadedPath);
             } catch (\Throwable $e) {
+                $project->setMedia($media);
                 $this->addFlash('error', $e->getMessage());
 
-                return $this->renderForm($project, $isNew);
+                return $this->renderForm($project, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY);
             }
-        } elseif (($coverPath = trim((string) $request->request->get('cover', ''))) !== '' && !str_contains($coverPath, '..')) {
-            $project->setCover($coverPath);
-        }
-
-        // Gestion du média vidéo et ajout d'image galerie
-        $media = $project->getMedia();
-        $videoPath = trim((string) $request->request->get('videoPath', ''));
-        if ($videoPath !== '' && !str_contains($videoPath, '..')) {
-            $media['videoPath'] = $videoPath;
-        } elseif ($videoPath === '' && array_key_exists('videoPath', $media)) {
-            $media['videoPath'] = null;
-        }
-        $videoNote = trim((string) $request->request->get('videoNote', ''));
-        if ($videoNote !== '') {
-            $media['videoNote'] = $videoNote;
         }
 
         $galleryFile = $request->files->get('galleryFile');
@@ -362,18 +382,14 @@ final class AdminProjectController extends AbstractController
                 ];
                 $media['gallery'] = $gallery;
             } catch (\Throwable $e) {
+                $project->setMedia($media);
                 $this->addFlash('error', $e->getMessage());
 
-                return $this->renderForm($project, $isNew);
+                return $this->renderForm($project, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY);
             }
         }
 
         $project->setMedia($media);
-
-        $blocksJson = $request->request->get('contentBlocksJson');
-        if (is_string($blocksJson)) {
-            $project->setContentBlocks($this->blockSanitizer->sanitizeFromJson($blocksJson));
-        }
 
         if ($isNew) {
             $this->entityManager->persist($project);
@@ -400,7 +416,7 @@ final class AdminProjectController extends AbstractController
         return $raw;
     }
 
-    private function renderForm(Project $project, bool $isNew): Response
+    private function renderForm(Project $project, bool $isNew, int $status = Response::HTTP_OK): Response
     {
         $ingredientsLines = [];
         foreach ($project->getIngredients() as $k => $v) {
@@ -419,8 +435,7 @@ final class AdminProjectController extends AbstractController
             'toolsText' => implode(', ', array_filter($toolsList)),
             'skillsText' => implode(', ', $project->getSkills()),
             'blocksJson' => json_encode($project->getContentBlocks(), \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES) ?: '[]',
-            'unreadCount' => $this->messageRepository->countUnread(),
-        ]);
+        ], new Response('', $status));
     }
 
     private function guessToolType(string $label): string

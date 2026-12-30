@@ -44,12 +44,17 @@ export function showAdminToast(message, type = 'success') {
 
 const getFieldValue = (el) => {
     if (el.type === 'checkbox' || el.type === 'radio') return el.checked ? '1' : '0';
+    if (el.type === 'file') {
+        return Array.from(el.files || []).map((f) => `${f.name}:${f.size}`).join('|');
+    }
     return el.value ?? '';
 };
 
 const setFieldValue = (el, val) => {
     if (el.type === 'checkbox' || el.type === 'radio') {
         el.checked = val === '1';
+    } else if (el.type === 'file') {
+        el.value = '';
     } else {
         el.value = val;
     }
@@ -80,7 +85,7 @@ export function initAdminControls() {
         notifyLayoutChange();
     };
 
-    if (shell && window.innerWidth > 860 && localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1') {
+    if (shell && window.innerWidth > 900 && localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1') {
         shell.classList.add('is-sidebar-collapsed');
         collapseBtn?.setAttribute('aria-expanded', 'false');
         expandBtn?.setAttribute('aria-expanded', 'false');
@@ -91,7 +96,7 @@ export function initAdminControls() {
 
     if (toggle && sidebar) {
         toggle.addEventListener('click', () => {
-            if (window.innerWidth <= 860) {
+            if (window.innerWidth <= 900) {
                 const isOpen = sidebar.classList.toggle('is-open');
                 toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
             } else if (shell) {
@@ -146,7 +151,20 @@ export function initAdminControls() {
         const previewEl = previewSelector ? document.querySelector(previewSelector) : null;
         if (!input) return;
 
+        let zoneBlobUrls = [];
+        const revokeZoneBlobUrls = () => {
+            zoneBlobUrls.forEach((u) => {
+                try {
+                    URL.revokeObjectURL(u);
+                } catch {
+                    // Ignore revoke errors
+                }
+            });
+            zoneBlobUrls = [];
+        };
+
         const renderFiles = (files) => {
+            revokeZoneBlobUrls();
             if (listEl) {
                 listEl.textContent = '';
                 if (!files || files.length === 0) {
@@ -157,8 +175,10 @@ export function initAdminControls() {
                         row.className = 'dropzone__file-item';
 
                         if (file.type.startsWith('image/')) {
+                            const thumbBlobUrl = URL.createObjectURL(file);
+                            zoneBlobUrls.push(thumbBlobUrl);
                             const img = document.createElement('img');
-                            img.src = URL.createObjectURL(file);
+                            img.src = thumbBlobUrl;
                             img.alt = file.name;
                             img.className = 'dropzone__file-thumb';
                             row.appendChild(img);
@@ -181,8 +201,16 @@ export function initAdminControls() {
             }
 
             if (previewEl && files && files[0] && files[0].type.startsWith('image/')) {
-                previewEl.src = URL.createObjectURL(files[0]);
+                const blobUrl = URL.createObjectURL(files[0]);
+                zoneBlobUrls.push(blobUrl);
+                previewEl.src = blobUrl;
                 previewEl.hidden = false;
+                const mediaField = zone.closest('[data-media-field]');
+                const hiddenTarget = mediaField?.querySelector('[data-media-target-input]');
+                if (hiddenTarget) {
+                    hiddenTarget.setAttribute('data-resolved-url', blobUrl);
+                    hiddenTarget.dispatchEvent(new Event('change', { bubbles: true }));
+                }
             }
         };
 
@@ -230,13 +258,16 @@ export function initAdminControls() {
             const input = targetId ? document.getElementById(targetId) : null;
             const wrapper = btn.closest('[data-media-field]');
             const preview = wrapper?.querySelector('[data-media-target-preview]');
-            if (input) {
-                input.value = defPath;
-                input.dispatchEvent(new Event('change', { bubbles: true }));
-            }
             if (preview && defUrl) {
                 preview.src = defUrl;
                 preview.hidden = false;
+            }
+            if (input) {
+                if (defUrl) {
+                    input.setAttribute('data-resolved-url', defUrl);
+                }
+                input.value = defPath;
+                input.dispatchEvent(new Event('change', { bubbles: true }));
             }
         });
     });
@@ -275,17 +306,21 @@ export function initAdminControls() {
         const resetBtn = form.querySelector('[data-reset-dirty]');
         const saveButtons = Array.from(form.querySelectorAll('[data-save-btn]'));
         const trackedFields = Array.from(form.querySelectorAll('input, textarea, select')).filter(
-            (el) => el.name && el.name !== '_csrf_token' && el.type !== 'file' && el.type !== 'button' && el.type !== 'submit'
+            (el) => el.name && el.name !== '_csrf_token' && el.type !== 'button' && el.type !== 'submit'
         );
 
         const initialValues = new Map();
         const initialImages = new Map();
+        const initialResolvedUrls = new Map();
         trackedFields.forEach((el, idx) => {
             const key = el.type === 'radio' ? `radio:${el.name}:${el.value}` : `${el.name}:${idx}`;
             initialValues.set(key, getFieldValue(el));
         });
         form.querySelectorAll('[data-media-target-preview]').forEach((img) => {
             initialImages.set(img, { src: img.getAttribute('src') || '', hidden: img.hidden });
+        });
+        form.querySelectorAll('[data-media-target-input]').forEach((input) => {
+            initialResolvedUrls.set(input, input.getAttribute('data-resolved-url') || '');
         });
 
         const updateDirtyState = () => {
@@ -343,6 +378,13 @@ export function initAdminControls() {
                 img.src = state.src;
                 img.hidden = state.hidden;
             });
+            initialResolvedUrls.forEach((resolvedUrl, input) => {
+                input.setAttribute('data-resolved-url', resolvedUrl);
+            });
+            form.querySelectorAll('[data-dropzone-files]').forEach((listEl) => {
+                listEl.textContent = '';
+                listEl.hidden = true;
+            });
             form.querySelectorAll('.preset-card input[type="radio"], .template-card input[type="radio"]').forEach((radio) => {
                 radio.closest('.preset-card, .template-card')?.classList.toggle('is-selected', radio.checked);
             });
@@ -364,7 +406,7 @@ export function initAdminControls() {
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
                 event.preventDefault();
                 const targetForm = dirtyForms[0];
-                isSubmitting = true;
+                // isSubmitting est activé uniquement sur l'événement réel 'submit' (si la validation HTML5 passe)
                 if (typeof targetForm.requestSubmit === 'function') {
                     targetForm.requestSubmit();
                 } else {

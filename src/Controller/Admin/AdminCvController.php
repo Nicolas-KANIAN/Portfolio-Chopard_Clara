@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
-use App\Repository\ContactMessageRepository;
 use App\Service\MediaUploader;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -24,7 +23,6 @@ final class AdminCvController extends AbstractController
     public function index(
         Request $request,
         MediaUploader $mediaUploader,
-        ContactMessageRepository $messageRepository,
         #[Autowire('%kernel.project_dir%')] string $projectDir,
     ): Response {
         $cvPath = $projectDir . '/public/documents/CV-Clara-Chopard.pdf';
@@ -55,7 +53,6 @@ final class AdminCvController extends AbstractController
             'cvExists' => $exists,
             'cvSizeKb' => $exists ? round((int) filesize($cvPath) / 1024, 1) : 0,
             'cvUpdatedAt' => $exists ? (new \DateTimeImmutable())->setTimestamp((int) filemtime($cvPath)) : null,
-            'unreadCount' => $messageRepository->countUnread(),
         ]);
     }
 

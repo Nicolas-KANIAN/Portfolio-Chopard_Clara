@@ -4,7 +4,7 @@
 {% block page_title %}Médiathèque{% endblock %}
 
 {% block topbar_actions %}
-    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open>Masquer l’inspecteur</button>
+    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open data-label-open="Ouvrir l’inspecteur" data-label-close="Masquer l’inspecteur">Masquer l’inspecteur</button>
 {% endblock %}
 
 {% block body %}
@@ -135,6 +135,7 @@
                             <strong class="media-inspector__usages-label">Utilisée dans :</strong>
                             <ul class="media-inspector__usages" data-insp-usages></ul>
                         </div>
+                        <p class="admin-help media-inspector__lock-note" data-insp-delete-blocked hidden>Retirez cette image des contenus ci-dessus avant de pouvoir la supprimer.</p>
                         <form method="post" action="{{ path('app_admin_media_delete') }}" data-insp-delete-form data-confirm="Supprimer définitivement cette image ?" hidden>
                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('media_delete') }}">
                             <input type="hidden" name="path" value="" data-insp-delete-path>

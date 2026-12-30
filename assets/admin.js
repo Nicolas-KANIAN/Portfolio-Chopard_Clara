@@ -20,8 +20,8 @@ function bootstrapAdminStudio() {
     tasks.forEach((task) => {
         try {
             task();
-        } catch {
-            // Isolation par module : une erreur ne bloque pas le reste du Studio
+        } catch (err) {
+            console.error('[Studio Admin]', err);
         }
     });
 }

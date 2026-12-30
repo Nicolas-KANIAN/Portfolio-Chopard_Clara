@@ -4,7 +4,7 @@
 {% block page_title %}{{ isNew ? 'Ajouter une entrée' : 'Modifier une entrée' }}{% endblock %}
 
 {% block topbar_actions %}
-    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open>Masquer l’aperçu</button>
+    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open data-label-open="Afficher l’aperçu" data-label-close="Masquer l’aperçu">Masquer l’aperçu</button>
 {% endblock %}
 
 {% block body %}
@@ -94,11 +94,11 @@
                                 <p class="dropzone__hint">JPG, PNG ou WebP · max 4 Mo</p>
                                 <div class="admin-row__actions">
                                     <label for="imageFile" class="btn-secondary admin-btn--sm">Parcourir</label>
-                                    <button type="button" class="btn-ghost admin-btn--sm" data-open-media-picker="journey-image-input">Médiathèque</button>
+                                    <button type="button" class="btn-ghost admin-btn--sm" data-open-media-picker="journey-image-input" data-media-folder="parcours">Médiathèque</button>
                                 </div>
                                 <div class="dropzone__files" data-dropzone-files hidden></div>
                             </div>
-                            <input type="hidden" id="journey-image-input" name="imagePath" value="{{ entry.image|default('') }}" data-media-target-input>
+                            <input type="hidden" id="journey-image-input" name="imagePath" value="{{ entry.image|default('') }}" data-resolved-url="{{ entry.image ? media_url(entry.image) : '' }}" data-media-target-input>
                             <div class="admin-media-preview-box">
                                 <img src="{{ entry.image ? media_url(entry.image) : '' }}" id="journey-preview-img" alt="Aperçu photo" data-media-target-preview{% if not entry.image %} hidden{% endif %}>
                             </div>
