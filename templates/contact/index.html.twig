@@ -33,7 +33,7 @@
                     {% set formErrorMessages = formErrorMessages|merge([error.message]) %}
                 {% endfor %}
             {% endfor %}
-            <div class="flash-container" role="alert" aria-live="assertive" data-contact-error-banner{% if formErrorMessages is empty %} hidden{% endif %}>
+            <div id="contact-error-banner" class="flash-container" role="alert" aria-live="assertive" data-contact-error-banner{% if formErrorMessages is empty %} hidden{% endif %}>
                 <div class="flash flash--error" data-contact-error-text>{{ formErrorMessages|join(' ') }}</div>
             </div>
 
@@ -204,14 +204,7 @@
                             {% set msErr = form.message.vars.errors|length > 0 %}
                             <div class="form-field form-field--full">
                                 {{ form_label(form.message, null, {label_attr: {class: 'form-label'}}) }}
-                                {{ form_widget(form.message, {attr: msErr ? {class: 'form-control', 'aria-invalid': 'true', 'aria-describedby': 'err-message'} : {class: 'form-control'}}) }}
-                                {% if msErr %}
-                                    <div id="err-message" role="alert">
-                                        {% for error in form.message.vars.errors %}
-                                            <span class="form-error">{{ error.message }}</span>
-                                        {% endfor %}
-                                    </div>
-                                {% endif %}
+                                {{ form_widget(form.message, {attr: msErr ? {class: 'form-control', 'aria-invalid': 'true', 'aria-describedby': 'contact-error-banner'} : {class: 'form-control'}}) }}
                             </div>
 
                             <div class="form-field form-field--full">

@@ -29,6 +29,7 @@ export function initContactForm(prefersReducedMotion = false) {
     const clearShortMessageError = () => {
         if (messageField) {
             messageField.setAttribute('aria-invalid', 'false');
+            messageField.removeAttribute('aria-describedby');
         }
         if (errorBanner && errorBannerText && errorBannerText.textContent.trim() === shortMessageError) {
             errorBannerText.textContent = '';
@@ -40,6 +41,9 @@ export function initContactForm(prefersReducedMotion = false) {
         if (!messageField) return true;
         if (messageField.value.trim().length < 10) {
             messageField.setAttribute('aria-invalid', 'true');
+            if (errorBanner?.id) {
+                messageField.setAttribute('aria-describedby', errorBanner.id);
+            }
             showBannerError(shortMessageError);
             messageField.focus({ preventScroll: true });
             return false;

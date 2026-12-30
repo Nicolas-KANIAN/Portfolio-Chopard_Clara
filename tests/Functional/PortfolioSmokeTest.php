@@ -669,6 +669,13 @@ final class PortfolioSmokeTest extends WebTestCase
         $banner = $crawlerAfter->filter('[data-contact-error-banner]:not([hidden]) .flash--error');
         self::assertSame(1, $banner->count());
         self::assertStringContainsString('Votre message doit comporter au moins 10 caractères.', $banner->text());
+        self::assertSame(0, $crawlerAfter->filter('#err-message')->count());
+        self::assertSame(1, $crawlerAfter->filter('textarea[name="contact[message]"][aria-invalid="true"]')->count());
+        self::assertSame(
+            1,
+            substr_count((string) $client->getResponse()->getContent(), 'Votre message doit comporter au moins 10 caractères.'),
+            'Le message d’erreur ne doit apparaître qu’une seule fois (dans le bandeau supérieur).'
+        );
     }
 
     public function testContactFormPersistsMessageInDatabaseAndSendsEmail(): void
