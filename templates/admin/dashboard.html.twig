@@ -32,7 +32,7 @@
                 <div class="admin-stat">
                     <span class="admin-stat__label">Statut actuel</span>
                     <span class="admin-stat__value admin-stat__value--text">{{ alternanceStatus.shortLabel|default('Alternance · Sept. 2027') }}</span>
-                    <span class="admin-stat__sub">Modifiable dans Textes et pages</span>
+                    <span class="admin-stat__sub"><a href="{{ path('app_admin_editor', {page: 'accueil', section: 'home_hero', focus: 'status_short'}) }}" class="admin-inline-link">Modifier le badge</a></span>
                 </div>
             </div>
 
@@ -67,44 +67,45 @@
 
             <section class="admin-card">
                 <div class="admin-card__head">
+                    <h2>Modifier une page</h2>
+                    <span class="admin-help">Édition directe par page dans l’éditeur unifié</span>
+                </div>
+                <div class="editor-page-grid">
+                    <a href="{{ path('app_admin_editor', {page: 'accueil'}) }}" class="editor-page-card">
+                        <strong>Accueil</strong>
+                        <span>Ouverture, bio, photos et savoir-faire</span>
+                    </a>
+                    <a href="{{ path('app_admin_editor', {page: 'en-cuisine'}) }}" class="editor-page-card">
+                        <strong>En cuisine</strong>
+                        <span>Portrait, casquettes, passions et outils</span>
+                    </a>
+                    <a href="{{ path('app_admin_editor', {page: 'a-la-carte'}) }}" class="editor-page-card">
+                        <strong>À la carte</strong>
+                        <span>Projets, ordre et édition rapide</span>
+                    </a>
+                    <a href="{{ path('app_admin_editor', {page: 'le-parcours'}) }}" class="editor-page-card">
+                        <strong>Le parcours</strong>
+                        <span>Expérience marquante, stages et études</span>
+                    </a>
+                    <a href="{{ path('app_admin_editor', {page: 'la-reservation'}) }}" class="editor-page-card">
+                        <strong>La réservation</strong>
+                        <span>Disponibilité, coordonnées et LinkedIn</span>
+                    </a>
+                </div>
+            </section>
+
+            <section class="admin-card">
+                <div class="admin-card__head">
                     <h2>Actions rapides</h2>
-                    <span class="admin-help">Accès direct aux rubriques</span>
+                    <span class="admin-help">Créations et fichiers courants</span>
                 </div>
                 <div class="admin-shortcuts">
-                    <a href="{{ path('app_admin_project_new') }}" class="admin-shortcut">
+                    <a href="{{ path('app_admin_project_new', {retour: path('app_admin_editor', {page: 'a-la-carte'})}) }}" class="admin-shortcut">
                         <span class="admin-shortcut__icon" aria-hidden="true">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
                         </span>
                         <strong>Nouveau projet</strong>
                         <span>Choisir une mise en page et ajouter des blocs</span>
-                    </a>
-                    <a href="{{ path('app_admin_journey_new') }}" class="admin-shortcut">
-                        <span class="admin-shortcut__icon" aria-hidden="true">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M12 7.5v9"/></svg>
-                        </span>
-                        <strong>Ajouter une expérience</strong>
-                        <span>Stage, emploi ou formation</span>
-                    </a>
-                    <a href="{{ path('app_admin_contents') }}" class="admin-shortcut">
-                        <span class="admin-shortcut__icon" aria-hidden="true">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                        </span>
-                        <strong>Modifier mes textes</strong>
-                        <span>Accueil, En cuisine et photos fixes</span>
-                    </a>
-                    <a href="{{ path('app_admin_medias') }}" class="admin-shortcut">
-                        <span class="admin-shortcut__icon" aria-hidden="true">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-                        </span>
-                        <strong>Médiathèque</strong>
-                        <span>Importer ou réutiliser vos photos</span>
-                    </a>
-                    <a href="{{ path('app_admin_appearance') }}" class="admin-shortcut">
-                        <span class="admin-shortcut__icon" aria-hidden="true">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-                        </span>
-                        <strong>Apparence et SEO</strong>
-                        <span>Palette, sections et titres Google</span>
                     </a>
                     <a href="{{ path('app_admin_cv') }}" class="admin-shortcut">
                         <span class="admin-shortcut__icon" aria-hidden="true">
@@ -112,6 +113,13 @@
                         </span>
                         <strong>Mettre à jour le CV</strong>
                         <span>Remplacer le fichier PDF</span>
+                    </a>
+                    <a href="{{ path('app_admin_medias') }}" class="admin-shortcut">
+                        <span class="admin-shortcut__icon" aria-hidden="true">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                        </span>
+                        <strong>Médiathèque</strong>
+                        <span>Importer ou réutiliser vos photos</span>
                     </a>
                 </div>
             </section>

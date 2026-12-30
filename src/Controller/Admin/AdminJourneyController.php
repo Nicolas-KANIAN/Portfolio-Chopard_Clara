@@ -8,6 +8,7 @@ use App\Entity\JourneyEntry;
 use App\Repository\JourneyEntryRepository;
 use App\Service\MediaLibraryService;
 use App\Service\MediaUploader;
+use App\Service\SiteContentEditorService;
 use App\Service\SiteContentProvider;
 use App\Service\SortableOrderService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -29,6 +30,7 @@ final class AdminJourneyController extends AbstractController
         private readonly MediaUploader $mediaUploader,
         private readonly SortableOrderService $orderService,
         private readonly SiteContentProvider $contentProvider,
+        private readonly SiteContentEditorService $editorService,
     ) {
     }
 
@@ -52,20 +54,15 @@ final class AdminJourneyController extends AbstractController
             throw $this->createAccessDeniedException('Jeton CSRF invalide.');
         }
 
-        $currentHighlight = $this->contentProvider->get(SiteContentProvider::KEY_JOURNEY_HIGHLIGHT);
-        $this->contentProvider->save(SiteContentProvider::KEY_JOURNEY_HIGHLIGHT, array_merge($currentHighlight, [
-            'badge' => trim((string) $request->request->get('hl_badge', $currentHighlight['badge'] ?? '')),
-            'title' => trim((string) $request->request->get('hl_title', $currentHighlight['title'] ?? '')),
-            'period' => trim((string) $request->request->get('hl_period', $currentHighlight['period'] ?? '')),
-            'quote' => trim((string) $request->request->get('hl_quote', $currentHighlight['quote'] ?? '')),
-            'description' => trim((string) $request->request->get('hl_description', $currentHighlight['description'] ?? '')),
-            'image' => MediaLibraryService::safeMediaPath(
-                (string) $request->request->get('hl_image'),
-                SiteContentProvider::DEFAULT_HIGHLIGHT_IMAGE
-            ),
-        ]));
-
-        $this->addFlash('success', 'L’expérience marquante a bien été mise à jour.');
+        $result = $this->editorService->saveSection('journey_highlight', $request->request->all());
+        if ($result['ok']) {
+            $this->contentProvider->flush();
+            $this->addFlash('success', $result['message']);
+        } else {
+            foreach ($result['errors'] as $err) {
+                $this->addFlash('error', $err);
+            }
+        }
 
         return $this->redirectToRoute('app_admin_journey');
     }
@@ -87,7 +84,7 @@ final class AdminJourneyController extends AbstractController
             return $this->handleSave($request, $entry, true);
         }
 
-        return $this->renderForm($entry, true);
+        return $this->renderForm($entry, true, Response::HTTP_OK, SiteContentEditorService::sanitizeAdminReturnUrl($request->query->getString('retour', '')));
     }
 
     #[Route('/{id}/modifier', name: 'app_admin_journey_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
@@ -97,7 +94,7 @@ final class AdminJourneyController extends AbstractController
             return $this->handleSave($request, $entry, false);
         }
 
-        return $this->renderForm($entry, false);
+        return $this->renderForm($entry, false, Response::HTTP_OK, SiteContentEditorService::sanitizeAdminReturnUrl($request->query->getString('retour', '')));
     }
 
     #[Route('/{id}/publier', name: 'app_admin_journey_toggle', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -211,10 +208,12 @@ final class AdminJourneyController extends AbstractController
             ->setIsUpcoming($request->request->getBoolean('isUpcoming'))
             ->setIsPublished($request->request->getBoolean('isPublished'));
 
+        $returnUrl = SiteContentEditorService::sanitizeAdminReturnUrl($request->query->getString('retour', ''));
+
         if ($title === '' || $org === '' || $period === '') {
             $this->addFlash('error', 'L’intitulé, l’établissement et la période sont obligatoires.');
 
-            return $this->renderForm($entry, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->renderForm($entry, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY, $returnUrl);
         }
 
         $imageFile = $request->files->get('imageFile');
@@ -226,7 +225,7 @@ final class AdminJourneyController extends AbstractController
                 if (!MediaLibraryService::isValidMediaPath($selectedImage)) {
                     $this->addFlash('error', 'Le chemin de la photo est invalide (format attendu : uploads/... ou images/...).');
 
-                    return $this->renderForm($entry, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY);
+                    return $this->renderForm($entry, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY, $returnUrl);
                 }
                 $entry->setImage($selectedImage);
             }
@@ -239,7 +238,7 @@ final class AdminJourneyController extends AbstractController
             } catch (\Throwable $e) {
                 $this->addFlash('error', $e->getMessage());
 
-                return $this->renderForm($entry, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY);
+                return $this->renderForm($entry, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY, $returnUrl);
             }
         }
 
@@ -251,14 +250,19 @@ final class AdminJourneyController extends AbstractController
 
         $this->addFlash('success', $isNew ? 'L’entrée a été ajoutée au parcours.' : 'L’entrée du parcours a été mise à jour.');
 
+        if ($returnUrl !== null) {
+            return $this->redirect($returnUrl);
+        }
+
         return $this->redirectToRoute('app_admin_journey');
     }
 
-    private function renderForm(JourneyEntry $entry, bool $isNew, int $status = Response::HTTP_OK): Response
+    private function renderForm(JourneyEntry $entry, bool $isNew, int $status = Response::HTTP_OK, ?string $returnUrl = null): Response
     {
         return $this->render('admin/journey/form.html.twig', [
             'entry' => $entry,
             'isNew' => $isNew,
+            'returnUrl' => $returnUrl,
             'sections' => JourneyEntry::SECTIONS,
             'bulletsText' => implode("\n", $entry->getBullets()),
             'skillsText' => implode(', ', $entry->getSkills()),

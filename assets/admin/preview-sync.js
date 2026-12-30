@@ -301,9 +301,12 @@ export function initPreviewSync({
         });
     });
 
+    let pendingRestoreScrollY = null;
+
     const reloadIframe = () => {
         if (!iframe) return;
         try {
+            pendingRestoreScrollY = iframe.contentWindow?.scrollY ?? null;
             iframe.contentWindow?.location.reload();
         } catch {
             iframe.src = iframe.src;
@@ -380,6 +383,27 @@ export function initPreviewSync({
     const navigateToEditable = (key, targetSpec) => {
         if (!targetSpec) return;
         const [type, value] = targetSpec.split(':');
+        const editorBase = adminUrls.editorBase || '';
+        if (editorBase) {
+            if (type === 'contents') {
+                const pageMap = { accueil: 'accueil', cuisine: 'en-cuisine', reservation: 'la-reservation', coordonnees: 'la-reservation' };
+                const slug = pageMap[value] || 'accueil';
+                window.location.href = `${editorBase.replace('__PAGE__', slug)}?focus=${encodeURIComponent(key)}`;
+                return;
+            }
+            if (type === 'project' && value) {
+                window.location.href = `${editorBase.replace('__PAGE__', 'a-la-carte')}?projet=${encodeURIComponent(value)}`;
+                return;
+            }
+            if (type === 'journey' && value) {
+                window.location.href = `${editorBase.replace('__PAGE__', 'le-parcours')}?etape=${encodeURIComponent(value)}`;
+                return;
+            }
+            if (type === 'journey_highlight') {
+                window.location.href = `${editorBase.replace('__PAGE__', 'le-parcours')}?section=journey_highlight&focus=${encodeURIComponent(key)}`;
+                return;
+            }
+        }
         if (type === 'contents' && adminUrls.contents) {
             window.location.href = `${adminUrls.contents}?onglet=${encodeURIComponent(value || 'accueil')}&focus=${encodeURIComponent(key)}`;
         } else if (type === 'project' && adminUrls.projectEdit && value) {
@@ -432,6 +456,20 @@ export function initPreviewSync({
 
             const key = editable.getAttribute('data-editable-key') || '';
             const targetSpec = editable.getAttribute('data-editable-target') || '';
+
+            // L'Éditeur unifié peut intercepter le clic pour ouvrir l'inspecteur sur place sans redirection
+            const selectEvt = new CustomEvent('studio:preview-select', {
+                detail: { key, targetSpec },
+                cancelable: true,
+            });
+            window.dispatchEvent(selectEvt);
+            if (selectEvt.defaultPrevented) {
+                spotlightInIframe(key, true);
+                if (window.innerWidth < 1280) {
+                    toggleDrawerMobile(false);
+                }
+                return;
+            }
 
             const localTarget = resolveFieldByKey(key);
             if (localTarget) {
@@ -525,8 +563,8 @@ export function initPreviewSync({
         if (nextStepsSection) nextStepsSection.hidden = !showNextSteps;
     };
 
-    const syncContentsToIframe = () => {
-        const form = document.querySelector('[data-contents-form]');
+    const syncContentsToIframe = (explicitForm = null) => {
+        const form = explicitForm || document.querySelector('[data-contents-form]');
         const doc = getIframeDoc();
         if (!form || !doc) return;
         const val = (name) => form.querySelector(`[name="${name}"]`)?.value ?? '';
@@ -672,6 +710,13 @@ export function initPreviewSync({
         // Ne jamais écraser le HTML/les images AssetMapper rendus par Symfony avant une vraie modification utilisateur
         if (appearanceEdited) syncAppearanceToIframe();
         if (contentsEdited) syncContentsToIframe();
+        if (pendingRestoreScrollY !== null) {
+            const restoreY = pendingRestoreScrollY;
+            pendingRestoreScrollY = null;
+            window.requestAnimationFrame(() => {
+                iframe?.contentWindow?.scrollTo({ top: restoreY, behavior: 'auto' });
+            });
+        }
         if (lastSpotKey) {
             window.requestAnimationFrame(() => spotlightInIframe(lastSpotKey, false));
         } else if (focusParam) {
@@ -705,16 +750,25 @@ export function initPreviewSync({
         });
     };
 
-    const contentsForm = document.querySelector('[data-contents-form]');
-    if (contentsForm) {
+    document.querySelectorAll('[data-contents-form]').forEach((contentsForm) => {
         const handleContentsChange = () => {
             contentsEdited = true;
-            syncContentsToIframe();
+            syncContentsToIframe(contentsForm);
         };
         contentsForm.addEventListener('input', handleContentsChange);
         contentsForm.addEventListener('change', handleContentsChange);
         bindSpotlightFields(contentsForm);
-    }
+    });
+
+    document.querySelectorAll('[data-ajax-editor-form][data-contents-tab]').forEach((form) => {
+        const handleChange = () => {
+            contentsEdited = true;
+            syncContentsToIframe(form);
+        };
+        form.addEventListener('input', handleChange);
+        form.addEventListener('change', handleChange);
+        bindSpotlightFields(form);
+    });
 
     const highlightForm = document.querySelector('[data-highlight-form]');
     if (highlightForm) {

@@ -213,7 +213,9 @@ final class AdminDashboardTest extends WebTestCase
         self::assertSame('Accueil', trim($dashCrawler->filter('[data-preview-page-name]')->text()));
         self::assertSame(0, $dashCrawler->filter('.preview-tip')->count());
         self::assertSame(1, $dashCrawler->filter('iframe[src="/?admin_preview=1"]')->count());
-        self::assertSame(6, $dashCrawler->filter('.admin-shortcut')->count());
+        self::assertSame(6, $dashCrawler->filter('.admin-nav__link')->count(), 'La sidebar doit contenir exactement 6 entrées.');
+        self::assertSame(5, $dashCrawler->filter('.editor-page-card')->count(), 'Le dashboard doit proposer les 5 pages dans Modifier une page.');
+        self::assertSame(3, $dashCrawler->filter('.admin-shortcut')->count());
         self::assertGreaterThanOrEqual(1, $dashCrawler->filter('[data-quick-search]')->count());
         self::assertGreaterThanOrEqual(4, $dashCrawler->filter('.health-pill')->count());
 
@@ -359,8 +361,9 @@ final class AdminDashboardTest extends WebTestCase
         $sourceAdminModules = glob($projectDir . '/assets/admin/*.js');
         self::assertIsArray($sourceAdminModules);
         $expectedAdminCount = count($sourceAdminModules);
-        self::assertGreaterThanOrEqual(11, $expectedAdminCount);
+        self::assertGreaterThanOrEqual(12, $expectedAdminCount);
         self::assertFileExists($projectDir . '/assets/admin/session-guard.js');
+        self::assertFileExists($projectDir . '/assets/admin/site-editor.js');
         $previewSyncJs = (string) file_get_contents($projectDir . '/assets/admin/preview-sync.js');
         self::assertStringContainsString('scrollTo(', $previewSyncJs);
         self::assertStringContainsString('preventScroll: true', $previewSyncJs);
@@ -813,6 +816,201 @@ final class AdminDashboardTest extends WebTestCase
             $managedProj = self::getContainer()->get(ProjectRepository::class)->find($projectId);
             if ($managedProj !== null) {
                 $managedProj->setPublished($wasPublished);
+            }
+            $testAdmin = self::getContainer()->get(AdminUserRepository::class)->findOneByEmail(self::TEST_EMAIL);
+            if ($testAdmin !== null) {
+                $em2->remove($testAdmin);
+            }
+            $em2->flush();
+        }
+    }
+
+    public function testUnifiedSiteEditorRoutesAjaxAndOpenRedirectProtection(): void
+    {
+        $client = static::createClient();
+        $container = self::getContainer();
+
+        // Anonyme : redirection login sur /admin/editeur et endpoints AJAX
+        $client->request('GET', '/admin/editeur/accueil');
+        self::assertResponseRedirects('/admin/connexion');
+        $client->request('POST', '/admin/editeur/sauvegarder-contenu', [], [], ['CONTENT_TYPE' => 'application/json'], '{"section":"home_hero"}');
+        self::assertResponseRedirects('/admin/connexion');
+        $client->request('POST', '/admin/editeur/projet/1/rapide', [], [], ['CONTENT_TYPE' => 'application/json'], '{"title":"Test"}');
+        self::assertResponseRedirects('/admin/connexion');
+        $client->request('POST', '/admin/editeur/parcours/1/rapide', [], [], ['CONTENT_TYPE' => 'application/json'], '{"title":"Test"}');
+        self::assertResponseRedirects('/admin/connexion');
+
+        /** @var EntityManagerInterface $em */
+        $em = $container->get(EntityManagerInterface::class);
+        /** @var AdminUserRepository $userRepo */
+        $userRepo = $container->get(AdminUserRepository::class);
+        /** @var UserPasswordHasherInterface $hasher */
+        $hasher = $container->get(UserPasswordHasherInterface::class);
+        /** @var ProjectRepository $projectRepo */
+        $projectRepo = $container->get(ProjectRepository::class);
+        /** @var JourneyEntryRepository $journeyRepo */
+        $journeyRepo = $container->get(JourneyEntryRepository::class);
+
+        $admin = $userRepo->findOneByEmail(self::TEST_EMAIL);
+        if ($admin === null) {
+            $admin = new AdminUser(self::TEST_EMAIL);
+            $admin->setRoles(['ROLE_ADMIN']);
+            $admin->setPassword($hasher->hashPassword($admin, self::TEST_PASS));
+            $em->persist($admin);
+            $em->flush();
+        }
+
+        $project = $projectRepo->findOneBy(['slug' => 'couverture-comme-la-nonna']);
+        self::assertNotNull($project);
+        $projectId = $project->getId();
+        $origProjTitle = $project->getTitle();
+        $origProjSubtitle = $project->getSubtitle();
+        $origProjDiscipline = $project->getDiscipline();
+        $origProjYear = $project->getYearLabel();
+        $origProjSummary = $project->getSummary();
+        $origProjCover = $project->getCover();
+
+        $journey = $journeyRepo->findAllBySection('stages')[0] ?? null;
+        self::assertNotNull($journey);
+        $journeyId = $journey->getId();
+        $origJourneyTitle = $journey->getTitle();
+        $origJourneyOrg = $journey->getOrganization();
+        $origJourneyPeriod = $journey->getPeriod();
+
+        $origHeroTitle = '';
+
+        try {
+            $loginCrawler = $client->request('GET', '/admin/connexion');
+            $client->submit($loginCrawler->selectButton('Se connecter')->form([
+                '_username' => self::TEST_EMAIL,
+                '_password' => self::TEST_PASS,
+            ]));
+            $client->followRedirect();
+
+            // Les 5 pages de l'Éditeur unifié -> 200 OK, page inconnue -> 404
+            foreach (['accueil', 'en-cuisine', 'a-la-carte', 'le-parcours', 'la-reservation'] as $pageSlug) {
+                $crawler = $client->request('GET', '/admin/editeur/' . $pageSlug);
+                self::assertResponseIsSuccessful("La vue /admin/editeur/{$pageSlug} doit répondre 200 OK.");
+                $html = (string) $client->getResponse()->getContent();
+                self::assertStringNotContainsString('style="', $html);
+                self::assertStringNotContainsString('onclick=', $html);
+                self::assertSame(1, $crawler->filter('[data-site-editor]')->count());
+            }
+
+            $client->request('GET', '/admin/editeur/page-inconnue');
+            self::assertResponseStatusCodeSame(404);
+
+            // Récupérer les tokens CSRF de l'éditeur
+            $accueilEd = $client->request('GET', '/admin/editeur/accueil');
+            $root = $accueilEd->filter('[data-site-editor]');
+            $contentCsrf = (string) $root->attr('data-save-content-csrf');
+            $projCsrf = (string) $root->attr('data-project-quick-csrf');
+            $journeyCsrf = (string) $root->attr('data-journey-quick-csrf');
+            $origHeroTitle = (string) $accueilEd->filter('#ed_hero_title')->attr('value');
+
+            // 1. AJAX sauvegarder-contenu : CSRF invalide -> 403, titre vide -> 422, valide -> 200
+            $client->request('POST', '/admin/editeur/sauvegarder-contenu', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode([
+                '_csrf_token' => 'invalide',
+                'section' => 'home_hero',
+                'hero_title' => 'Titre',
+            ], JSON_THROW_ON_ERROR));
+            self::assertResponseStatusCodeSame(403);
+
+            $client->request('POST', '/admin/editeur/sauvegarder-contenu', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode([
+                '_csrf_token' => $contentCsrf,
+                'section' => 'home_hero',
+                'hero_title' => '',
+            ], JSON_THROW_ON_ERROR));
+            self::assertResponseStatusCodeSame(422);
+
+            $client->request('POST', '/admin/editeur/sauvegarder-contenu', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode([
+                '_csrf_token' => $contentCsrf,
+                'section' => 'home_hero',
+                'hero_title' => 'Accroche AJAX Test',
+            ], JSON_THROW_ON_ERROR));
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString('Accroche AJAX Test', (string) $client->request('GET', '/')->filter('.hero__title')->text());
+
+            // 2. AJAX projet rapide : CSRF invalide -> 403, cover invalide -> 422, valide -> 200
+            $client->request('POST', '/admin/editeur/projet/' . $projectId . '/rapide', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode([
+                '_csrf_token' => 'bad',
+                'title' => 'X',
+            ], JSON_THROW_ON_ERROR));
+            self::assertResponseStatusCodeSame(403);
+
+            $client->request('POST', '/admin/editeur/projet/' . $projectId . '/rapide', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode([
+                '_csrf_token' => $projCsrf,
+                'title' => 'Titre Test',
+                'cover' => 'https://evil.example/a.jpg',
+            ], JSON_THROW_ON_ERROR));
+            self::assertResponseStatusCodeSame(422);
+
+            $client->request('POST', '/admin/editeur/projet/' . $projectId . '/rapide', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode([
+                '_csrf_token' => $projCsrf,
+                'title' => 'Nonna Quick Edit',
+                'subtitle' => 'Sous-titre rapide',
+                'category' => 'universitaire',
+                'discipline' => 'Édition',
+                'yearLabel' => '2026',
+                'summary' => 'Résumé rapide',
+                'cover' => $origProjCover,
+                'published' => '1',
+            ], JSON_THROW_ON_ERROR));
+            self::assertResponseIsSuccessful();
+            self::assertSame('Nonna Quick Edit', self::getContainer()->get(ProjectRepository::class)->find($projectId)?->getTitle());
+
+            // 3. AJAX parcours rapide : CSRF invalide -> 403, image invalide -> 422, valide -> 200
+            $client->request('POST', '/admin/editeur/parcours/' . $journeyId . '/rapide', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode([
+                '_csrf_token' => 'bad',
+                'title' => 'X',
+            ], JSON_THROW_ON_ERROR));
+            self::assertResponseStatusCodeSame(403);
+
+            $client->request('POST', '/admin/editeur/parcours/' . $journeyId . '/rapide', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode([
+                '_csrf_token' => $journeyCsrf,
+                'title' => 'Stage Test',
+                'organization' => 'Org',
+                'period' => '2026',
+                'image' => '../etc/passwd',
+            ], JSON_THROW_ON_ERROR));
+            self::assertResponseStatusCodeSame(422);
+
+            $client->request('POST', '/admin/editeur/parcours/' . $journeyId . '/rapide', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode([
+                '_csrf_token' => $journeyCsrf,
+                'title' => 'Stage Quick Edit',
+                'organization' => $origJourneyOrg,
+                'period' => $origJourneyPeriod,
+                'isPublished' => '1',
+            ], JSON_THROW_ON_ERROR));
+            self::assertResponseIsSuccessful();
+            self::assertSame('Stage Quick Edit', self::getContainer()->get(JourneyEntryRepository::class)->find($journeyId)?->getTitle());
+
+            // 4. Anti-open-redirect sur ?retour=
+            $evil1 = $client->request('GET', '/admin/projets/' . $projectId . '/modifier?retour=https://evil.example');
+            self::assertStringNotContainsString('evil.example', (string) $evil1->filter('.studio-toolbar a')->attr('href'));
+            $evil2 = $client->request('GET', '/admin/projets/' . $projectId . '/modifier?retour=//evil.example');
+            self::assertStringNotContainsString('evil.example', (string) $evil2->filter('.studio-toolbar a')->attr('href'));
+            $validBack = $client->request('GET', '/admin/projets/' . $projectId . '/modifier?retour=/admin/editeur/a-la-carte');
+            self::assertSame('/admin/editeur/a-la-carte', $validBack->filter('.studio-toolbar a')->attr('href'));
+        } finally {
+            $em2 = self::getContainer()->get(EntityManagerInterface::class);
+            if ($origHeroTitle !== '') {
+                $contentEditor = self::getContainer()->get(\App\Service\SiteContentEditorService::class);
+                $contentEditor->saveSection('home_hero', ['hero_title' => $origHeroTitle]);
+            }
+            $managedProj = self::getContainer()->get(ProjectRepository::class)->find($projectId);
+            if ($managedProj !== null) {
+                $managedProj
+                    ->setTitle($origProjTitle)
+                    ->setSubtitle($origProjSubtitle)
+                    ->setDiscipline($origProjDiscipline)
+                    ->setYearLabel($origProjYear)
+                    ->setSummary($origProjSummary)
+                    ->setCover($origProjCover);
+            }
+            $managedJourney = self::getContainer()->get(JourneyEntryRepository::class)->find($journeyId);
+            if ($managedJourney !== null) {
+                $managedJourney->setTitle($origJourneyTitle);
             }
             $testAdmin = self::getContainer()->get(AdminUserRepository::class)->findOneByEmail(self::TEST_EMAIL);
             if ($testAdmin !== null) {

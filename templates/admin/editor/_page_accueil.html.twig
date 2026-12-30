@@ -1,0 +1,211 @@
+<div class="editor-outline" data-editor-outline>
+    <section class="admin-card">
+        <div class="admin-card__head">
+            <h2>Sections de la page Accueil</h2>
+            <span class="admin-help">Cliquez une section à gauche ou directement dans l’aperçu.</span>
+        </div>
+
+        <div class="editor-outline__list">
+            <button type="button" class="editor-outline__item" data-open-section="home_hero" data-section-title="Ouverture (En-tête)">
+                <span class="editor-outline__text">
+                    <strong>Ouverture (En-tête)</strong>
+                    <span>Accroche, sous-titre, présentation et statut d’alternance</span>
+                </span>
+                <span class="editor-outline__chevron" aria-hidden="true">›</span>
+            </button>
+
+            <button type="button" class="editor-outline__item" data-open-section="home_bio" data-section-title="Photos & « Mais qui suis-je ? »">
+                <span class="editor-outline__text">
+                    <strong>Photos &amp; « Mais qui suis-je ? »</strong>
+                    <span>Mosaïque de 3 photos et paragraphes de présentation</span>
+                </span>
+                <span class="editor-outline__chevron" aria-hidden="true">›</span>
+            </button>
+
+            <button type="button" class="editor-outline__item" data-open-section="home_skills" data-section-title="Les savoir-faire">
+                <span class="editor-outline__text">
+                    <strong>Les savoir-faire</strong>
+                    <span>Deux colonnes de compétences et méthodes</span>
+                </span>
+                <span class="editor-outline__chevron" aria-hidden="true">›</span>
+            </button>
+
+            <button type="button" class="editor-outline__item" data-open-section="home_blocks" data-section-title="Blocs ajoutés">
+                <span class="editor-outline__text">
+                    <strong>Blocs ajoutés</strong>
+                    <span>Sections libres (texte, galerie, chiffres clés…)</span>
+                </span>
+                <span class="editor-outline__chevron" aria-hidden="true">›</span>
+            </button>
+
+            <button type="button" class="editor-outline__item" data-open-section="home_display" data-section-title="Affichage des sections">
+                <span class="editor-outline__text">
+                    <strong>Affichage des sections</strong>
+                    <span>Style de À la carte et visibilité des rubriques</span>
+                </span>
+                <span class="editor-outline__chevron" aria-hidden="true">›</span>
+            </button>
+        </div>
+    </section>
+
+    <section class="admin-card">
+        <div class="admin-card__head">
+            <h2>Projets À la carte ({{ projects|length }})</h2>
+            <a href="{{ path('app_admin_project_new', {retour: path('app_admin_editor', {page: 'accueil'})}) }}" class="btn-primary admin-btn--sm">+ Nouveau projet</a>
+        </div>
+        <div class="editor-outline__list">
+            {% for project in projects %}
+                <button type="button" class="editor-outline__item editor-outline__item--project" data-open-project="{{ project.id }}" data-project-row="{{ project.id }}">
+                    <img src="{{ media_url(project.cover) }}" alt="{{ project.title }}" class="editor-outline__thumb" data-project-row-thumb>
+                    <span class="editor-outline__text">
+                        <strong data-project-row-title>{{ project.title }}</strong>
+                        <span data-project-row-meta>{{ project.category.label }} · {{ project.yearLabel }}</span>
+                    </span>
+                    <span class="admin-badge {{ project.published ? 'admin-badge--published' : 'admin-badge--draft' }}" data-project-row-badge>{{ project.published ? 'Publié' : 'Brouillon' }}</span>
+                    <span class="editor-outline__chevron" aria-hidden="true">›</span>
+                </button>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+
+<div class="editor-inspector" data-editor-inspector hidden>
+    <div class="editor-inspector__head">
+        <button type="button" class="btn-ghost admin-btn--sm" data-editor-back>← Retour à Accueil</button>
+        <strong class="editor-inspector__title" data-inspector-title>Section</strong>
+    </div>
+
+    <div class="editor-inspector__panel" data-inspector-panel="home_hero" hidden>
+        <form class="admin-card studio-editor__form" data-ajax-editor-form data-section="home_hero" data-contents-tab="accueil">
+            <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
+            <div class="admin-form-grid">
+                <div class="admin-field">
+                    <label for="ed_hero_eyebrow">Petite mention au-dessus du titre</label>
+                    <input type="text" id="ed_hero_eyebrow" name="hero_eyebrow" value="{{ hero.eyebrow|default('') }}">
+                </div>
+                <div class="admin-field">
+                    <label for="ed_hero_subtitle">Sous-titre</label>
+                    <input type="text" id="ed_hero_subtitle" name="hero_subtitle" value="{{ hero.subtitle|default('') }}">
+                </div>
+                <div class="admin-field admin-field--full">
+                    <label for="ed_hero_title">Accroche principale *</label>
+                    <input type="text" id="ed_hero_title" name="hero_title" value="{{ hero.title|default('') }}" required>
+                </div>
+                <div class="admin-field admin-field--full">
+                    <label for="ed_hero_lead">Texte de présentation</label>
+                    <textarea id="ed_hero_lead" name="hero_lead" rows="3">{{ hero.lead|default('') }}</textarea>
+                </div>
+                <div class="admin-field admin-field--full">
+                    <label for="ed_status_hero_meta">Phrase statut d’alternance (accueil)</label>
+                    <input type="text" id="ed_status_hero_meta" name="status_hero_meta" value="{{ status.heroMeta|default('') }}">
+                </div>
+                <div class="admin-field admin-field--full" data-field-location="Tableau de bord">
+                    <label for="ed_status_short">Badge court (affiché sur le Tableau de bord)</label>
+                    <input type="text" id="ed_status_short" name="status_short" value="{{ status.shortLabel|default('') }}">
+                </div>
+            </div>
+            <div class="admin-form-actions">
+                <button type="submit" class="btn-primary admin-btn--sm" data-save-btn>Enregistrer</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="editor-inspector__panel" data-inspector-panel="home_bio" hidden>
+        <form class="admin-card studio-editor__form" data-ajax-editor-form data-section="home_bio" data-contents-tab="accueil">
+            <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
+            <div class="admin-photo-trio">
+                {% for key, label in {dish: 'Assiette', portrait: 'Portrait', spices: 'Nature morte'} %}
+                    <div class="admin-photo-card" data-media-field>
+                        <strong>{{ label }}</strong>
+                        <input type="hidden" id="bio-img-{{ key }}" name="bio_img_{{ key }}" value="{{ bioImages[key] }}" data-resolved-url="{{ media_url(bioImages[key]) }}" data-media-target-input>
+                        <div class="admin-media-preview-box">
+                            <img src="{{ media_url(bioImages[key]) }}" alt="{{ label }}" data-media-target-preview>
+                        </div>
+                        <div class="admin-row__actions admin-row__actions--start">
+                            <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="bio-img-{{ key }}">Changer</button>
+                            <button type="button" class="btn-ghost admin-btn--sm" data-reset-media="bio-img-{{ key }}" data-default-path="{{ bioDefaultImages[key] }}" data-default-url="{{ media_url(bioDefaultImages[key]) }}">Défaut</button>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="admin-form-grid">
+                <div class="admin-field admin-field--full">
+                    <label for="ed_bio_title">Titre *</label>
+                    <input type="text" id="ed_bio_title" name="bio_title" value="{{ bioTitle }}" required>
+                </div>
+                <div class="admin-field admin-field--full">
+                    <label for="ed_bio_paragraphs">Paragraphes</label>
+                    <textarea id="ed_bio_paragraphs" name="bio_paragraphs" rows="8">{{ bioText }}</textarea>
+                    <span class="admin-help">Laissez une ligne vide entre deux paragraphes.</span>
+                </div>
+            </div>
+            <div class="admin-form-actions">
+                <button type="submit" class="btn-primary admin-btn--sm" data-save-btn>Enregistrer</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="editor-inspector__panel" data-inspector-panel="home_skills" hidden>
+        <form class="admin-card studio-editor__form" data-ajax-editor-form data-section="home_skills" data-contents-tab="accueil">
+            <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
+            <div class="admin-form-grid">
+                {% for col in skillEntries %}
+                    <div class="admin-field">
+                        <label for="ed_skill_title_{{ loop.index0 }}">Titre colonne {{ loop.index }}</label>
+                        <input type="text" id="ed_skill_title_{{ loop.index0 }}" name="skill_title_{{ loop.index0 }}" value="{{ col.title }}">
+                        <label for="ed_skill_items_{{ loop.index0 }}" class="admin-label--spaced">Éléments (un par ligne)</label>
+                        <textarea id="ed_skill_items_{{ loop.index0 }}" name="skill_items_{{ loop.index0 }}" rows="5">{{ col.items }}</textarea>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="admin-form-actions">
+                <button type="submit" class="btn-primary admin-btn--sm" data-save-btn>Enregistrer</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="editor-inspector__panel" data-inspector-panel="home_blocks" hidden>
+        <form class="studio-editor__form" data-ajax-editor-form data-section="home_blocks">
+            <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
+            {% include 'admin/partials/_block_builder.html.twig' with {blocksJson: blocksJson|default('[]')} only %}
+            <div class="admin-form-actions">
+                <button type="submit" class="btn-primary admin-btn--sm" data-save-btn>Enregistrer les blocs</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="editor-inspector__panel" data-inspector-panel="home_display" hidden>
+        <form class="admin-card studio-editor__form" data-ajax-editor-form data-section="home_display">
+            <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
+            <div class="admin-form-grid">
+                <div class="admin-field admin-field--full">
+                    <label for="ed_homeProjectsStyle">Style de « À la carte » sur l’accueil</label>
+                    <select id="ed_homeProjectsStyle" name="homeProjectsStyle">
+                        <option value="scrollytelling"{% if appearance.homeProjectsStyle == 'scrollytelling' %} selected{% endif %}>Scrollytelling animé au défilement</option>
+                        <option value="grid"{% if appearance.homeProjectsStyle == 'grid' %} selected{% endif %}>Grille éditoriale classique (3 colonnes)</option>
+                    </select>
+                </div>
+                <div class="admin-field">
+                    <label class="toggle-switch">
+                        <input type="checkbox" class="toggle-switch__input" name="showSkillsSection" value="1"{% if appearance.showSkillsSection %} checked{% endif %}>
+                        <span class="toggle-switch__track" aria-hidden="true"><span class="toggle-switch__thumb"></span></span>
+                        <span>Afficher « Les savoir-faire »</span>
+                    </label>
+                </div>
+                <div class="admin-field">
+                    <label class="toggle-switch">
+                        <input type="checkbox" class="toggle-switch__input" name="showNextStepsSection" value="1"{% if appearance.showNextStepsSection %} checked{% endif %}>
+                        <span class="toggle-switch__track" aria-hidden="true"><span class="toggle-switch__thumb"></span></span>
+                        <span>Afficher « Explorer le portfolio »</span>
+                    </label>
+                </div>
+            </div>
+            <div class="admin-form-actions">
+                <button type="submit" class="btn-primary admin-btn--sm" data-save-btn>Enregistrer</button>
+                <a href="{{ path('app_admin_appearance') }}" class="btn-ghost admin-btn--sm">Couleurs &amp; Google →</a>
+            </div>
+        </form>
+    </div>
+
+    {% include 'admin/editor/_quick_project_panel.html.twig' %}
+</div>

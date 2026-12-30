@@ -1,0 +1,112 @@
+<div class="editor-outline" data-editor-outline>
+    <section class="admin-card">
+        <div class="admin-card__head">
+            <h2>En haut de la page</h2>
+            <span class="admin-help">Cliquez pour modifier sur place</span>
+        </div>
+        <div class="editor-outline__list">
+            <button type="button" class="editor-outline__item" data-open-section="journey_highlight" data-section-title="Expérience marquante">
+                <span class="editor-outline__text">
+                    <strong>Expérience marquante</strong>
+                    <span>{{ highlight.title|default('Grande citation mise en avant') }}</span>
+                </span>
+                <span class="editor-outline__chevron" aria-hidden="true">›</span>
+            </button>
+        </div>
+    </section>
+
+    {% for group in journeyGroups %}
+        <section class="admin-card">
+            <div class="admin-card__head">
+                <h2>{{ group.title }} ({{ group.entries|length }})</h2>
+                <a href="{{ path('app_admin_journey_new', {section: group.key, retour: path('app_admin_editor', {page: 'le-parcours'})}) }}" class="btn-primary admin-btn--sm">+ Ajouter</a>
+            </div>
+
+            {% if group.entries is empty %}
+                <p class="admin-empty">Aucune entrée dans cette rubrique.</p>
+            {% else %}
+                <div class="admin-list" data-reorder-list data-reorder-url="{{ path('app_admin_journey_reorder') }}" data-reorder-csrf="{{ csrf_token('journey_reorder') }}" data-reorder-section="{{ group.key }}">
+                    {% for entry in group.entries %}
+                        <article class="admin-row admin-row--draggable{% if not entry.image %} admin-row--no-thumb{% endif %}{% if not entry.isPublished %} is-draft{% endif %}" data-reorder-id="{{ entry.id }}" data-editable-row="journey_{{ entry.id }}" data-journey-row="{{ entry.id }}">
+                            <span class="drag-handle" data-drag-handle title="Glisser pour réorganiser" aria-label="Déplacer {{ entry.title }}">⋮⋮</span>
+                            {% if entry.image %}
+                                <img src="{{ media_url(entry.image) }}" alt="{{ entry.imageAlt|default(entry.title) }}" class="admin-row__thumb" data-journey-row-thumb>
+                            {% endif %}
+
+                            <div>
+                                <h3 class="admin-row__title" data-journey-row-title>{{ entry.title }}</h3>
+                                <div class="admin-row__meta">
+                                    <span data-journey-row-meta>{{ entry.organization }} · {{ entry.period }}</span>
+                                    <span class="admin-badge {{ entry.isPublished ? 'admin-badge--published' : 'admin-badge--draft' }}" data-journey-row-badge>{{ entry.isPublished ? 'Visible' : 'Masqué' }}</span>
+                                </div>
+                            </div>
+
+                            <div class="admin-row__actions">
+                                <button type="button" class="btn-primary admin-btn--sm" data-open-journey="{{ entry.id }}">Modifier</button>
+                                <div class="admin-action-group" role="group" aria-label="Actions rapides pour {{ entry.title }}">
+                                    <button type="button" class="btn-icon" data-quick-toggle-journey="{{ entry.id }}" title="{{ entry.isPublished ? 'Masquer' : 'Afficher' }}" aria-label="{{ entry.isPublished ? 'Masquer ' ~ entry.title : 'Afficher ' ~ entry.title }}">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    </button>
+                                    <a href="{{ path('app_admin_journey_edit', {id: entry.id, retour: path('app_admin_editor', {page: 'le-parcours'})}) }}" class="btn-icon" title="Ouvrir la fiche complète" aria-label="Fiche complète de {{ entry.title }}">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                                    </a>
+                                </div>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </section>
+    {% endfor %}
+</div>
+
+<div class="editor-inspector" data-editor-inspector hidden>
+    <div class="editor-inspector__head">
+        <button type="button" class="btn-ghost admin-btn--sm" data-editor-back>← Retour à Le parcours</button>
+        <strong class="editor-inspector__title" data-inspector-title>Section</strong>
+    </div>
+
+    <div class="editor-inspector__panel" data-inspector-panel="journey_highlight" hidden>
+        <form class="admin-card studio-editor__form" data-ajax-editor-form data-section="journey_highlight" data-highlight-form>
+            <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
+            <div class="admin-form-grid">
+                <div class="admin-field">
+                    <label for="ed_hl_badge">Badge</label>
+                    <input type="text" id="ed_hl_badge" name="hl_badge" value="{{ highlight.badge|default('') }}">
+                </div>
+                <div class="admin-field">
+                    <label for="ed_hl_period">Période</label>
+                    <input type="text" id="ed_hl_period" name="hl_period" value="{{ highlight.period|default('') }}">
+                </div>
+                <div class="admin-field admin-field--full">
+                    <label for="ed_hl_title">Titre *</label>
+                    <input type="text" id="ed_hl_title" name="hl_title" value="{{ highlight.title|default('') }}" required>
+                </div>
+                <div class="admin-field admin-field--full">
+                    <label for="ed_hl_quote">Citation</label>
+                    <textarea id="ed_hl_quote" name="hl_quote" rows="3">{{ highlight.quote|default('') }}</textarea>
+                </div>
+                <div class="admin-field admin-field--full">
+                    <label for="ed_hl_description">Texte explicatif</label>
+                    <textarea id="ed_hl_description" name="hl_description" rows="4">{{ highlight.description|default('') }}</textarea>
+                </div>
+                <div class="admin-field admin-field--full" data-media-field>
+                    <label>Photo</label>
+                    <input type="hidden" id="hl-image" name="hl_image" value="{{ highlight.image|default(defaultHighlightImage) }}" data-resolved-url="{{ media_url(highlight.image|default(defaultHighlightImage)) }}" data-media-target-input>
+                    <div class="admin-media-preview-box admin-media-preview-box--wide">
+                        <img src="{{ media_url(highlight.image|default(defaultHighlightImage)) }}" alt="Expérience marquante" data-media-target-preview>
+                    </div>
+                    <div class="admin-row__actions admin-row__actions--start">
+                        <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="hl-image" data-media-folder="parcours">Changer la photo</button>
+                        <button type="button" class="btn-ghost admin-btn--sm" data-reset-media="hl-image" data-default-path="{{ defaultHighlightImage }}" data-default-url="{{ media_url(defaultHighlightImage) }}">Défaut</button>
+                    </div>
+                </div>
+            </div>
+            <div class="admin-form-actions">
+                <button type="submit" class="btn-primary admin-btn--sm" data-save-btn>Enregistrer</button>
+            </div>
+        </form>
+    </div>
+
+    {% include 'admin/editor/_quick_journey_panel.html.twig' %}
+</div>

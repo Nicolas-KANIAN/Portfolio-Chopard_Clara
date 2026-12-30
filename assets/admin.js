@@ -6,6 +6,7 @@ import { initAdminPreview } from './admin/preview.js';
 import { initMessagesInbox } from './admin/messages.js';
 import { initQuickSearch } from './admin/quick-search.js';
 import { initReorderLists } from './admin/reorder.js';
+import { initSiteEditor } from './admin/site-editor.js';
 
 function bootstrapAdminStudio() {
     if (!enforceAdminTabSession()) {
@@ -20,6 +21,7 @@ function bootstrapAdminStudio() {
         () => initMessagesInbox(),
         () => initQuickSearch(),
         () => initReorderLists(),
+        () => initSiteEditor(),
     ];
 
     tasks.forEach((task) => {

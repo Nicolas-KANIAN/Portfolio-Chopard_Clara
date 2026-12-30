@@ -851,6 +851,10 @@ final class PortfolioSmokeTest extends WebTestCase
         $adminEntryJs = (string) file_get_contents($projectDir . '/assets/admin.js');
         self::assertStringContainsString('console.error', $adminEntryJs);
         self::assertStringContainsString('./admin/session-guard.js', $adminEntryJs);
+        self::assertStringContainsString('./admin/site-editor.js', $adminEntryJs);
+        foreach (glob($projectDir . '/assets/admin/*.js') ?: [] as $adminJsFile) {
+            self::assertStringNotContainsString('innerHTML', (string) file_get_contents($adminJsFile), 'innerHTML interdit dans ' . basename($adminJsFile));
+        }
         $previewSyncJs = (string) file_get_contents($projectDir . '/assets/admin/preview-sync.js');
         self::assertStringContainsString('scrollTo(', $previewSyncJs);
         self::assertStringContainsString('preventScroll: true', $previewSyncJs);

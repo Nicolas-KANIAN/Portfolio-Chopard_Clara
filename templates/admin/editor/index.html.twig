@@ -1,0 +1,117 @@
+{% extends 'admin/base_admin.html.twig' %}
+
+{% block title %}Éditeur du site : {{ pageLabel }} | Administration{% endblock %}
+{% block page_title %}Éditeur du site{% endblock %}
+
+{% block topbar_actions %}
+    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open data-label-open="Afficher l’aperçu" data-label-close="Masquer l’aperçu">Masquer l’aperçu</button>
+{% endblock %}
+
+{% block body %}
+    {% set projectsQuickData = [] %}
+    {% for p in projects %}
+        {% set projectsQuickData = projectsQuickData|merge([{
+            id: p.id,
+            title: p.title,
+            subtitle: p.subtitle,
+            category: p.category.value,
+            categoryLabel: p.category.label,
+            discipline: p.discipline,
+            yearLabel: p.yearLabel,
+            summary: p.summary,
+            cover: p.cover,
+            coverUrl: p.cover ? media_url(p.cover) : '',
+            published: p.published,
+            editUrl: path('app_admin_project_edit', {id: p.id, retour: path('app_admin_editor', {page: page})})
+        }]) %}
+    {% endfor %}
+
+    {% set journeyQuickData = [] %}
+    {% for e in allJourneyEntries %}
+        {% set journeyQuickData = journeyQuickData|merge([{
+            id: e.id,
+            section: e.section,
+            title: e.title,
+            organization: e.organization,
+            period: e.period,
+            badge: e.badge ?? '',
+            image: e.image ?? '',
+            imageUrl: e.image ? media_url(e.image) : '',
+            bulletsText: e.bullets|join("\n"),
+            isPublished: e.isPublished,
+            editUrl: path('app_admin_journey_edit', {id: e.id, retour: path('app_admin_editor', {page: 'le-parcours'})})
+        }]) %}
+    {% endfor %}
+
+    <div class="studio-split">
+        <div
+            class="studio-editor"
+            data-site-editor
+            data-editor-page="{{ page }}"
+            data-editor-page-label="{{ pageLabel }}"
+            data-save-content-url="{{ path('app_admin_editor_save_content') }}"
+            data-save-content-csrf="{{ csrf_token('editor_save_content') }}"
+            data-project-quick-url-tpl="{{ path('app_admin_editor_project_quick', {id: 0})|replace({'/0/': '/__ID__/'}) }}"
+            data-project-toggle-url-tpl="{{ path('app_admin_editor_project_toggle', {id: 0})|replace({'/0/': '/__ID__/'}) }}"
+            data-project-quick-csrf="{{ csrf_token('editor_project_quick') }}"
+            data-journey-quick-url-tpl="{{ path('app_admin_editor_journey_quick', {id: 0})|replace({'/0/': '/__ID__/'}) }}"
+            data-journey-toggle-url-tpl="{{ path('app_admin_editor_journey_toggle', {id: 0})|replace({'/0/': '/__ID__/'}) }}"
+            data-journey-quick-csrf="{{ csrf_token('editor_journey_quick') }}"
+            data-editor-projects="{{ projectsQuickData|json_encode|e('html_attr') }}"
+            data-editor-journey="{{ journeyQuickData|json_encode|e('html_attr') }}"
+        >
+            <div class="studio-toolbar">
+                <nav class="admin-tabs admin-tabs--inline editor-page-tabs" aria-label="Pages du portfolio">
+                    {% for slug, info in pagesNav %}
+                        <a href="{{ path('app_admin_editor', {page: slug}) }}" class="admin-tab{% if page == slug %} is-active{% endif %}">{{ info.label }}</a>
+                    {% endfor %}
+                </nav>
+            </div>
+
+            {% if page == 'accueil' %}
+                {% include 'admin/editor/_page_accueil.html.twig' %}
+            {% elseif page == 'en-cuisine' %}
+                {% include 'admin/editor/_page_cuisine.html.twig' %}
+            {% elseif page == 'a-la-carte' %}
+                {% include 'admin/editor/_page_carte.html.twig' %}
+            {% elseif page == 'le-parcours' %}
+                {% include 'admin/editor/_page_parcours.html.twig' %}
+            {% else %}
+                {% include 'admin/editor/_page_reservation.html.twig' %}
+            {% endif %}
+        </div>
+
+        <div class="studio-resizer" data-split-resizer aria-hidden="true"></div>
+
+        <aside class="studio-preview" data-studio-preview aria-label="Aperçu temps réel de {{ pageLabel }}">
+            <div class="studio-preview-card studio-preview-card--fill">
+                <div class="studio-preview__bar">
+                    <div class="studio-preview__title-group">
+                        <span class="studio-preview__dot" aria-hidden="true"></span>
+                        <span class="studio-preview__page-name" data-preview-page-name>{{ pageLabel }}</span>
+                    </div>
+                    <div class="studio-preview__tools">
+                        <button type="button" class="btn-select-mode is-active" aria-pressed="true" data-preview-select-mode title="Cliquer directement sur un élément pour le modifier">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
+                            <span>Sélection directe</span>
+                        </button>
+                        <button type="button" class="btn-icon" data-preview-refresh title="Actualiser l’aperçu" aria-label="Actualiser l’aperçu">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                        </button>
+                        <a href="{{ path(previewRoute) }}" class="btn-icon" data-preview-open-tab target="_blank" rel="noopener noreferrer" title="Ouvrir dans un onglet" aria-label="Ouvrir dans un onglet">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                        </a>
+                        <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer l’aperçu">×</button>
+                    </div>
+                </div>
+                <div class="studio-preview__viewport" data-preview-viewport data-preview-adaptive>
+                    <iframe src="{{ path(previewRoute, {admin_preview: 1}) }}" title="Aperçu en direct de {{ pageLabel }}" class="studio-preview__iframe" data-preview-iframe></iframe>
+                </div>
+                <div class="studio-preview__status is-idle" data-preview-status aria-live="polite">
+                    <span class="studio-preview__status-dot" aria-hidden="true"></span>
+                    <span class="studio-preview__status-text" data-preview-status-text>Sélection directe active · cliquez un bloc à droite pour l’éditer</span>
+                </div>
+            </div>
+        </aside>
+    </div>
+{% endblock %}
