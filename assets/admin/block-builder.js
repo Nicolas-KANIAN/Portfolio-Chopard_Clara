@@ -25,9 +25,49 @@ const createDefaultBlock = (type) => {
 };
 
 export function initBlockBuilder() {
+    const mediaListUrl = document.body.getAttribute('data-media-list-url') || '';
+    const resolvedUrlByPath = new Map();
+    let mediaIndexPromise = null;
+
+    const resolveBlockMediaUrl = (rawPath) => {
+        if (!rawPath) return '';
+        if (rawPath.startsWith('blob:') || rawPath.startsWith('http://') || rawPath.startsWith('https://')) {
+            return rawPath;
+        }
+        const norm = rawPath.replace(/^\/+/, '');
+        if (norm.startsWith('uploads/')) return `/${norm}`;
+        return resolvedUrlByPath.get(norm) || '';
+    };
+
+    const ensureMediaIndexLoaded = (onReady) => {
+        if (!mediaListUrl) return;
+        if (!mediaIndexPromise) {
+            mediaIndexPromise = fetch(mediaListUrl, { credentials: 'same-origin' })
+                .then((res) => (res.ok ? res.json() : null))
+                .then((data) => {
+                    if (Array.isArray(data?.items)) {
+                        data.items.forEach((item) => {
+                            if (item?.path && item?.url) {
+                                resolvedUrlByPath.set(String(item.path).replace(/^\/+/, ''), item.url);
+                            }
+                        });
+                    }
+                })
+                .catch(() => {});
+        }
+        mediaIndexPromise.then(() => {
+            if (typeof onReady === 'function') onReady();
+        });
+    };
+
     const openMediaModal = (cb) => {
         if (typeof window.__portfolioOpenMediaModal === 'function') {
-            window.__portfolioOpenMediaModal(cb);
+            window.__portfolioOpenMediaModal((item) => {
+                if (item?.path && item?.url) {
+                    resolvedUrlByPath.set(String(item.path).replace(/^\/+/, ''), item.url);
+                }
+                cb(item);
+            });
         }
     };
 
@@ -132,11 +172,24 @@ export function initBlockBuilder() {
             wrap.appendChild(row);
 
             if (currentPath) {
+                const resolved = resolveBlockMediaUrl(currentPath);
                 const img = document.createElement('img');
-                img.src = currentPath.startsWith('uploads/') ? `/${currentPath}` : `/assets/${currentPath}`;
                 img.alt = '';
                 img.className = 'admin-preview';
-                wrap.appendChild(img);
+                if (resolved) {
+                    img.src = resolved;
+                    wrap.appendChild(img);
+                } else {
+                    img.hidden = true;
+                    wrap.appendChild(img);
+                    ensureMediaIndexLoaded(() => {
+                        const lazyUrl = resolveBlockMediaUrl(currentPath);
+                        if (lazyUrl) {
+                            img.src = lazyUrl;
+                            img.hidden = false;
+                        }
+                    });
+                }
             }
             return wrap;
         };

@@ -95,7 +95,7 @@
                             {% for key, label in {dish: 'Assiette (haut gauche)', portrait: 'Portrait (centre)', spices: 'Nature morte (bas)'} %}
                                 <div class="admin-photo-card" data-media-field>
                                     <strong>{{ label }}</strong>
-                                    <input type="hidden" id="bio-img-{{ key }}" name="bio_img_{{ key }}" value="{{ bioImages[key] }}" data-media-target-input>
+                                    <input type="hidden" id="bio-img-{{ key }}" name="bio_img_{{ key }}" value="{{ bioImages[key] }}" data-resolved-url="{{ media_url(bioImages[key]) }}" data-media-target-input>
                                     <div class="admin-media-preview-box">
                                         <img src="{{ media_url(bioImages[key]) }}" alt="{{ label }}" data-media-target-preview>
                                     </div>
@@ -148,7 +148,7 @@
                         <div class="admin-form-grid">
                             <div class="admin-field" data-media-field>
                                 <label>Photo portrait (colonne gauche)</label>
-                                <input type="hidden" id="about-intro-photo" name="about_intro_photo" value="{{ about.introPhoto|default(aboutDefaultIntroPhoto) }}" data-media-target-input>
+                                <input type="hidden" id="about-intro-photo" name="about_intro_photo" value="{{ about.introPhoto|default(aboutDefaultIntroPhoto) }}" data-resolved-url="{{ media_url(about.introPhoto|default(aboutDefaultIntroPhoto)) }}" data-media-target-input>
                                 <div class="admin-media-preview-box">
                                     <img src="{{ media_url(about.introPhoto|default(aboutDefaultIntroPhoto)) }}" alt="Portrait En cuisine" data-media-target-preview>
                                 </div>
@@ -183,7 +183,7 @@
                                     <input type="text" id="hat_title_{{ idx }}" name="hat_title_{{ idx }}" value="{{ hat.title }}">
                                     <label for="hat_text_{{ idx }}" class="admin-label--spaced">Description</label>
                                     <textarea id="hat_text_{{ idx }}" name="hat_text_{{ idx }}" rows="3">{{ hat.text }}</textarea>
-                                    <input type="hidden" id="hat-img-{{ idx }}" name="hat_image_{{ idx }}" value="{{ hat.image }}" data-media-target-input>
+                                    <input type="hidden" id="hat-img-{{ idx }}" name="hat_image_{{ idx }}" value="{{ hat.image }}" data-resolved-url="{{ media_url(hat.image) }}" data-media-target-input>
                                     <div class="admin-media-preview-box">
                                         <img src="{{ media_url(hat.image) }}" alt="{{ hat.title }}" data-media-target-preview>
                                     </div>
@@ -282,7 +282,7 @@
                             </div>
                             <div class="admin-field admin-field--full" data-media-field>
                                 <label>Photo de l’expérience marquante</label>
-                                <input type="hidden" id="hl-image" name="hl_image" value="{{ highlight.image|default(defaultHighlightImage) }}" data-media-target-input>
+                                <input type="hidden" id="hl-image" name="hl_image" value="{{ highlight.image|default(defaultHighlightImage) }}" data-resolved-url="{{ media_url(highlight.image|default(defaultHighlightImage)) }}" data-media-target-input>
                                 <div class="admin-media-preview-box admin-media-preview-box--wide">
                                     <img src="{{ media_url(highlight.image|default(defaultHighlightImage)) }}" alt="Expérience marquante" data-media-target-preview>
                                 </div>

@@ -80,7 +80,7 @@ export function initAdminControls() {
         notifyLayoutChange();
     };
 
-    if (shell && window.innerWidth > 860 && localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1') {
+    if (shell && window.innerWidth > 900 && localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1') {
         shell.classList.add('is-sidebar-collapsed');
         collapseBtn?.setAttribute('aria-expanded', 'false');
         expandBtn?.setAttribute('aria-expanded', 'false');
@@ -91,7 +91,7 @@ export function initAdminControls() {
 
     if (toggle && sidebar) {
         toggle.addEventListener('click', () => {
-            if (window.innerWidth <= 860) {
+            if (window.innerWidth <= 900) {
                 const isOpen = sidebar.classList.toggle('is-open');
                 toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
             } else if (shell) {
@@ -181,8 +181,15 @@ export function initAdminControls() {
             }
 
             if (previewEl && files && files[0] && files[0].type.startsWith('image/')) {
-                previewEl.src = URL.createObjectURL(files[0]);
+                const blobUrl = URL.createObjectURL(files[0]);
+                previewEl.src = blobUrl;
                 previewEl.hidden = false;
+                const mediaField = zone.closest('[data-media-field]');
+                const hiddenTarget = mediaField?.querySelector('[data-media-target-input]');
+                if (hiddenTarget) {
+                    hiddenTarget.setAttribute('data-resolved-url', blobUrl);
+                    hiddenTarget.dispatchEvent(new Event('change', { bubbles: true }));
+                }
             }
         };
 
@@ -230,13 +237,16 @@ export function initAdminControls() {
             const input = targetId ? document.getElementById(targetId) : null;
             const wrapper = btn.closest('[data-media-field]');
             const preview = wrapper?.querySelector('[data-media-target-preview]');
-            if (input) {
-                input.value = defPath;
-                input.dispatchEvent(new Event('change', { bubbles: true }));
-            }
             if (preview && defUrl) {
                 preview.src = defUrl;
                 preview.hidden = false;
+            }
+            if (input) {
+                if (defUrl) {
+                    input.setAttribute('data-resolved-url', defUrl);
+                }
+                input.value = defPath;
+                input.dispatchEvent(new Event('change', { bubbles: true }));
             }
         });
     });
@@ -280,12 +290,16 @@ export function initAdminControls() {
 
         const initialValues = new Map();
         const initialImages = new Map();
+        const initialResolvedUrls = new Map();
         trackedFields.forEach((el, idx) => {
             const key = el.type === 'radio' ? `radio:${el.name}:${el.value}` : `${el.name}:${idx}`;
             initialValues.set(key, getFieldValue(el));
         });
         form.querySelectorAll('[data-media-target-preview]').forEach((img) => {
             initialImages.set(img, { src: img.getAttribute('src') || '', hidden: img.hidden });
+        });
+        form.querySelectorAll('[data-media-target-input]').forEach((input) => {
+            initialResolvedUrls.set(input, input.getAttribute('data-resolved-url') || '');
         });
 
         const updateDirtyState = () => {
@@ -342,6 +356,9 @@ export function initAdminControls() {
             initialImages.forEach((state, img) => {
                 img.src = state.src;
                 img.hidden = state.hidden;
+            });
+            initialResolvedUrls.forEach((resolvedUrl, input) => {
+                input.setAttribute('data-resolved-url', resolvedUrl);
             });
             form.querySelectorAll('.preset-card input[type="radio"], .template-card input[type="radio"]').forEach((radio) => {
                 radio.closest('.preset-card, .template-card')?.classList.toggle('is-selected', radio.checked);

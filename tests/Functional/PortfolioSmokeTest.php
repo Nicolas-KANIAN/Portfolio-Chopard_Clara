@@ -830,12 +830,29 @@ final class PortfolioSmokeTest extends WebTestCase
         $carte = $client->request('GET', '/a-la-carte');
         self::assertSame(1, $carte->filter('[data-filter-status][aria-live="polite"]')->count());
 
-        // Intégrité non-régression des assets du Studio Admin (aperçu adaptatif sans pastille chevauchante)
+        // Intégrité non-régression des assets du Studio Admin (aperçu adaptatif sans pastille chevauchante ni URL non résolue)
         $previewJs = (string) file_get_contents($projectDir . '/assets/admin/preview.js');
         self::assertStringNotContainsString('data-preview-device', $previewJs);
+        self::assertStringNotContainsString('/assets/${', $previewJs);
         $bridgeCss = (string) file_get_contents($projectDir . '/assets/styles/admin-preview-bridge.css');
         self::assertStringNotContainsString('.studio-spotlight::after', $bridgeCss);
         self::assertStringNotContainsString(':hover::before', $bridgeCss);
+        $adminCss = (string) file_get_contents($projectDir . '/assets/styles/admin.css');
+        self::assertMatchesRegularExpression('/\.studio-preview__iframe\s*\{[^}]*max-width:\s*none/s', $adminCss);
+        foreach (glob($projectDir . '/assets/admin/*.js') ?: [] as $adminModuleFile) {
+            $adminModuleContent = (string) file_get_contents($adminModuleFile);
+            self::assertStringNotContainsString("setAttribute('style'", $adminModuleContent);
+            self::assertStringNotContainsString('setAttribute("style"', $adminModuleContent);
+        }
+
+        // Vérification que les 3 images de la mosaïque sur / sont résolues via /assets/ ou /uploads/
+        $homeMosaic = $client->request('GET', '/');
+        self::assertSame(3, $homeMosaic->filter('.bio-mosaic img')->count());
+        foreach ($homeMosaic->filter('.bio-mosaic img') as $imgNode) {
+            $src = $imgNode->getAttribute('src');
+            self::assertMatchesRegularExpression('#^/(assets|uploads)/#', $src, "URL mosaïque invalide : {$src}.");
+            self::assertFileExists($projectDir . '/public' . parse_url($src, PHP_URL_PATH));
+        }
     }
 
     public function testProjectSeederIsIdempotentAndPreservesContactMessages(): void

@@ -126,13 +126,16 @@ export function initMediaLibrary() {
         const wrapper = trigger.closest('[data-media-field]');
         const preview = wrapper?.querySelector('[data-media-target-preview]');
         openMediaModal((item) => {
-            if (input) {
-                input.value = item.path;
-                input.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-            if (preview) {
+            if (preview && item.url) {
                 preview.src = item.url;
                 preview.hidden = false;
+            }
+            if (input) {
+                if (item.url) {
+                    input.setAttribute('data-resolved-url', item.url);
+                }
+                input.value = item.path;
+                input.dispatchEvent(new Event('change', { bubbles: true }));
             }
         });
     });

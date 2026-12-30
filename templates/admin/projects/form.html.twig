@@ -238,7 +238,7 @@
                                 </div>
                                 <div class="dropzone__files" data-dropzone-files hidden></div>
                             </div>
-                            <input type="hidden" id="cover-input" name="cover" value="{{ project.cover }}" data-media-target-input>
+                            <input type="hidden" id="cover-input" name="cover" value="{{ project.cover }}" data-resolved-url="{{ project.cover ? media_url(project.cover) : '' }}" data-media-target-input>
                             <div class="admin-media-preview-box">
                                 <img src="{{ project.cover ? media_url(project.cover) : '' }}" id="cover-preview-img" alt="Aperçu couverture" data-media-target-preview{% if not project.cover %} hidden{% endif %}>
                             </div>

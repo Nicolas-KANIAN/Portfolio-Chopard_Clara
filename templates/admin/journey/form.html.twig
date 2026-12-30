@@ -98,7 +98,7 @@
                                 </div>
                                 <div class="dropzone__files" data-dropzone-files hidden></div>
                             </div>
-                            <input type="hidden" id="journey-image-input" name="imagePath" value="{{ entry.image|default('') }}" data-media-target-input>
+                            <input type="hidden" id="journey-image-input" name="imagePath" value="{{ entry.image|default('') }}" data-resolved-url="{{ entry.image ? media_url(entry.image) : '' }}" data-media-target-input>
                             <div class="admin-media-preview-box">
                                 <img src="{{ entry.image ? media_url(entry.image) : '' }}" id="journey-preview-img" alt="Aperçu photo" data-media-target-preview{% if not entry.image %} hidden{% endif %}>
                             </div>

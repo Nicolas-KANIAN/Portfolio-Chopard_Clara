@@ -212,6 +212,10 @@ final class AdminDashboardTest extends WebTestCase
         self::assertSame(1, $contentsCrawler->filter('[data-preview-status]')->count());
         self::assertSame(0, $contentsCrawler->filter('.preview-tip')->count());
         self::assertSame(1, $contentsCrawler->filter('[data-reset-dirty]')->count());
+        foreach (['bio-img-dish', 'bio-img-portrait', 'bio-img-spices'] as $bioFieldId) {
+            $resolvedBioUrl = (string) $contentsCrawler->filter('#' . $bioFieldId)->attr('data-resolved-url');
+            self::assertMatchesRegularExpression('#^/(assets|uploads)/#', $resolvedBioUrl, "URL résolue manquante sur #{$bioFieldId}.");
+        }
 
         $appearanceCrawler = $client->request('GET', '/admin/apparence');
         self::assertSame(1, $appearanceCrawler->filter('[data-studio-preview]')->count());
@@ -231,6 +235,16 @@ final class AdminDashboardTest extends WebTestCase
         $previewHomeHtml = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('admin-preview-bridge', $previewHomeHtml);
         self::assertSame(0, $previewHome->filter('.edit-mode-bar')->count());
+
+        // Les 3 images de la mosaïque sur /?admin_preview=1 pointent vers des URLs résolues existantes
+        $previewMosaicImgs = $previewHome->filter('.bio-mosaic img');
+        self::assertSame(3, $previewMosaicImgs->count());
+        $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
+        foreach ($previewMosaicImgs as $imgNode) {
+            $imgSrc = $imgNode->getAttribute('src');
+            self::assertMatchesRegularExpression('#^/(assets|uploads)/#', $imgSrc, "Image mosaïque non résolue : {$imgSrc}.");
+            self::assertFileExists($projectDir . '/public' . parse_url($imgSrc, PHP_URL_PATH));
+        }
 
         // Vérification présence data-editable-key sur les pages publiques clés
         foreach (['/', '/en-cuisine', '/a-la-carte', '/le-parcours', '/la-reservation'] as $editablePage) {
@@ -272,6 +286,21 @@ final class AdminDashboardTest extends WebTestCase
         self::assertIsArray($sourceAdminModules);
         $expectedAdminCount = count($sourceAdminModules);
         self::assertGreaterThanOrEqual(7, $expectedAdminCount);
+        foreach ($sourceAdminModules as $srcFile) {
+            $srcContent = (string) file_get_contents($srcFile);
+            self::assertStringNotContainsString("setAttribute('style'", $srcContent, 'setAttribute style interdit dans ' . basename($srcFile));
+            self::assertStringNotContainsString('setAttribute("style"', $srcContent, 'setAttribute style interdit dans ' . basename($srcFile));
+        }
+        $previewJsContent = (string) file_get_contents($projectDir . '/assets/admin/preview.js');
+        self::assertStringNotContainsString('/assets/${', $previewJsContent, 'preview.js ne doit pas construire d’URL /assets/${...} sans digest AssetMapper.');
+
+        $adminCss = (string) file_get_contents($projectDir . '/assets/styles/admin.css');
+        self::assertMatchesRegularExpression('/\.studio-preview__iframe\s*\{[^}]*max-width:\s*none/s', $adminCss);
+        $btnSecondaryPos = strpos($adminCss, '.btn-secondary');
+        $menuOverridePos = strpos($adminCss, '.admin-topbar .admin-menu-btn');
+        self::assertNotFalse($btnSecondaryPos);
+        self::assertNotFalse($menuOverridePos);
+        self::assertGreaterThan($btnSecondaryPos, $menuOverridePos, 'La règle .admin-topbar .admin-menu-btn doit surcharger .btn-secondary.');
         $compiledAdminJs = glob($projectDir . '/public/assets/admin-*.js');
         self::assertIsArray($compiledAdminJs);
         self::assertNotEmpty($compiledAdminJs);

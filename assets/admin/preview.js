@@ -207,8 +207,33 @@ export function initAdminPreview() {
         restoreIdleOrActiveStatus();
     }
 
+    // Résout une URL publique déjà digérée par AssetMapper (ou blob:/uploads/), sans jamais fabriquer /assets/<raw>.
+    const resolveInputMediaUrl = (form, fieldName) => {
+        if (!form || !fieldName) return '';
+        const input = form.querySelector(`[name="${fieldName}"]`);
+        if (!input) return '';
+        const resolvedAttr = (input.getAttribute('data-resolved-url') || '').trim();
+        if (resolvedAttr !== '') return resolvedAttr;
+        const fieldWrap = input.closest('[data-media-field]');
+        const previewImg = fieldWrap?.querySelector('[data-media-target-preview]');
+        const previewSrc = (previewImg?.getAttribute('src') || '').trim();
+        if (previewSrc !== '') return previewSrc;
+        const raw = (input.value || '').trim().replace(/^\/+/, '');
+        if (raw.startsWith('uploads/')) return `/${raw}`;
+        return '';
+    };
+
+    const setIframeImageSrc = (doc, selector, resolvedUrl) => {
+        if (!resolvedUrl) return;
+        const img = doc?.querySelector(selector);
+        if (!img) return;
+        if (img.getAttribute('src') !== resolvedUrl) {
+            img.src = resolvedUrl;
+        }
+    };
+
     // Aperçu 100 % adaptatif :
-    // - Desktop (>= 1280px) : préserve un rendu desktop fluide à 1280px virtuels mis à l'échelle du panneau droit
+    // - Desktop (>= 1280px) : préserve un rendu desktop fluide à 1280px virtuels mis à l'échelle du panneau droit (0 px de vide)
     // - Tablette / Mobile (< 1280px) : largeur naturelle 100 %, échelle 1
     const applyViewportScale = () => {
         if (!viewport || !iframe) return;
@@ -223,11 +248,11 @@ export function initAdminPreview() {
             viewport.classList.add('is-adaptive-scaled');
             iframe.style.width = `${DESKTOP_VIRTUAL_WIDTH}px`;
             iframe.style.height = `${Math.ceil(containerHeight / scale)}px`;
-            iframe.style.transform = `scale(${scale.toFixed(4)})`;
+            iframe.style.transform = `scale(${scale.toFixed(6)})`;
             iframe.style.transformOrigin = 'top left';
         } else {
             viewport.classList.remove('is-adaptive-scaled');
-            iframe.style.width = '100%';
+            iframe.style.width = isDesktop ? `${containerWidth}px` : '100%';
             iframe.style.height = '100%';
             iframe.style.transform = 'none';
             iframe.style.transformOrigin = 'top left';
@@ -530,6 +555,9 @@ export function initAdminPreview() {
         });
     });
 
+    let contentsEdited = false;
+    let appearanceEdited = false;
+
     const syncAppearanceToIframe = () => {
         const form = document.querySelector('[data-appearance-form]');
         const doc = getIframeDoc();
@@ -572,9 +600,7 @@ export function initAdminPreview() {
             setIframeParagraphs(doc, '.bio-content__card', val('bio_paragraphs'));
 
             ['dish', 'portrait', 'spices'].forEach((key) => {
-                const path = val(`bio_img_${key}`);
-                const img = doc.querySelector(`.bio-mosaic__frame--${key} img`);
-                if (img && path) img.src = path.startsWith('uploads/') ? `/${path}` : `/assets/${path}`;
+                setIframeImageSrc(doc, `.bio-mosaic__frame--${key} img`, resolveInputMediaUrl(form, `bio_img_${key}`));
             });
 
             const skillCards = doc.querySelectorAll('.skills-card');
@@ -597,9 +623,7 @@ export function initAdminPreview() {
         } else if (tab === 'cuisine') {
             setIframeText(doc, '.page-hero__subtitle', val('about_subtitle'));
             setIframeParagraphs(doc, '.about-intro__panel', val('about_presentation'));
-            const introImg = doc.querySelector('.about-intro__photo img');
-            const introPath = val('about_intro_photo');
-            if (introImg && introPath) introImg.src = introPath.startsWith('uploads/') ? `/${introPath}` : `/assets/${introPath}`;
+            setIframeImageSrc(doc, '.about-intro__photo img', resolveInputMediaUrl(form, 'about_intro_photo'));
 
             const hatCards = doc.querySelectorAll('.hat-card');
             [0, 1].forEach((idx) => {
@@ -607,11 +631,13 @@ export function initAdminPreview() {
                 if (!card) return;
                 const h3 = card.querySelector('h3');
                 const p = card.querySelector('p');
-                const img = card.querySelector('img');
                 if (h3 && form.querySelector(`[name="hat_title_${idx}"]`)) h3.textContent = val(`hat_title_${idx}`);
                 if (p && form.querySelector(`[name="hat_text_${idx}"]`)) p.textContent = val(`hat_text_${idx}`);
-                const path = val(`hat_image_${idx}`);
-                if (img && path) img.src = path.startsWith('uploads/') ? `/${path}` : `/assets/${path}`;
+                const hatImg = card.querySelector('img');
+                const resolvedHat = resolveInputMediaUrl(form, `hat_image_${idx}`);
+                if (hatImg && resolvedHat && hatImg.getAttribute('src') !== resolvedHat) {
+                    hatImg.src = resolvedHat;
+                }
             });
 
             if (doc.querySelector('[data-editable-key="passions"]')) setIframeList(doc, '[data-editable-key="passions"]', val('passions'));
@@ -625,9 +651,7 @@ export function initAdminPreview() {
             setIframeText(doc, '[data-editable-key="hl_badge"]', `${val('hl_badge')} · ${val('hl_period')}`);
             setIframeText(doc, '[data-editable-key="contact_city"]', val('contact_city'));
             setIframeText(doc, '[data-editable-key="contact_mobility"]', val('contact_mobility'));
-            const hlImg = doc.querySelector('.highlight-collage__main img');
-            const hlPath = val('hl_image');
-            if (hlImg && hlPath) hlImg.src = hlPath.startsWith('uploads/') ? `/${hlPath}` : `/assets/${hlPath}`;
+            setIframeImageSrc(doc, '.highlight-collage__main img', resolveInputMediaUrl(form, 'hl_image'));
         }
     };
 
@@ -637,8 +661,9 @@ export function initAdminPreview() {
         if (!doc) return;
         applySelectModeToIframe();
         bindIframeInteractiveClick(doc);
-        syncAppearanceToIframe();
-        syncContentsToIframe();
+        // Ne jamais écraser le HTML/les images AssetMapper rendus par Symfony avant une vraie modification utilisateur
+        if (appearanceEdited) syncAppearanceToIframe();
+        if (contentsEdited) syncContentsToIframe();
         if (lastSpotKey) {
             spotlightInIframe(lastSpotKey, false);
         } else if (focusParam) {
@@ -650,15 +675,15 @@ export function initAdminPreview() {
     const bindSpotlightFields = (form) => {
         if (!form) return;
         form.addEventListener('focusin', (event) => {
-            const key = event.target.getAttribute('name') || event.target.id || '';
+            const key = event.target.getAttribute?.('name') || event.target.id || '';
             if (key) spotlightInIframe(key, true);
         });
         form.addEventListener('input', (event) => {
-            const key = event.target.getAttribute('name') || event.target.id || '';
+            const key = event.target.getAttribute?.('name') || event.target.id || '';
             if (key) spotlightInIframe(key, true);
         });
         form.addEventListener('change', (event) => {
-            const key = event.target.getAttribute('name') || event.target.id || '';
+            const key = event.target.getAttribute?.('name') || event.target.id || '';
             if (key) spotlightInIframe(key, true);
         });
     };
@@ -666,6 +691,7 @@ export function initAdminPreview() {
     const appearanceForm = document.querySelector('[data-appearance-form]');
     if (appearanceForm) {
         const handleAppearanceChange = (event) => {
+            appearanceEdited = true;
             syncAppearanceToIframe();
             if (!event.target.closest?.('[data-seo-group]')) {
                 activatePreviewPane('site');
@@ -677,8 +703,12 @@ export function initAdminPreview() {
 
     const contentsForm = document.querySelector('[data-contents-form]');
     if (contentsForm) {
-        contentsForm.addEventListener('input', syncContentsToIframe);
-        contentsForm.addEventListener('change', syncContentsToIframe);
+        const handleContentsChange = () => {
+            contentsEdited = true;
+            syncContentsToIframe();
+        };
+        contentsForm.addEventListener('input', handleContentsChange);
+        contentsForm.addEventListener('change', handleContentsChange);
         bindSpotlightFields(contentsForm);
     }
 
@@ -802,13 +832,15 @@ export function initAdminPreview() {
                     bulletsEl.appendChild(li);
                 });
             }
-            const imgPath = val('cover') || val('imagePath');
+            const resolvedCardImg = resolveInputMediaUrl(liveForm, 'cover') || resolveInputMediaUrl(liveForm, 'imagePath');
             const localPreview = liveForm.querySelector('[data-media-target-preview]');
             if (imgEl && localPreview?.src && localPreview.src.startsWith('blob:')) {
                 imgEl.src = localPreview.src;
                 imgEl.hidden = false;
-            } else if (imgEl && imgPath) {
-                imgEl.src = imgPath.startsWith('uploads/') ? `/${imgPath}` : `/assets/${imgPath}`;
+            } else if (imgEl && resolvedCardImg) {
+                if (imgEl.getAttribute('src') !== resolvedCardImg) {
+                    imgEl.src = resolvedCardImg;
+                }
                 imgEl.hidden = false;
             }
         };

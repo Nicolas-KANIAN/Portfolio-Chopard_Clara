@@ -442,15 +442,6 @@ h1, h2, h3 {
     flex-shrink: 0;
 }
 
-/* Sur desktop, le bouton Menu mobile est masqué ; l'icône d'ouverture sidebar n'apparaît que si repliée */
-.admin-menu-btn {
-    display: none;
-}
-
-.admin-sidebar-expand-btn {
-    display: none;
-}
-
 .admin-shell.is-sidebar-collapsed {
     grid-template-columns: 0 minmax(0, 1fr);
 }
@@ -460,10 +451,6 @@ h1, h2, h3 {
     border-right: 0;
     overflow: hidden;
     visibility: hidden;
-}
-
-.admin-shell.is-sidebar-collapsed .admin-sidebar-expand-btn {
-    display: inline-flex;
 }
 
 .admin-preview-toggle-btn {
@@ -480,7 +467,7 @@ h1, h2, h3 {
 /* -------------------- Système Split-View strictement aligné -------------------- */
 .studio-split {
     display: grid;
-    grid-template-columns: minmax(340px, var(--split-left, 50%)) 14px minmax(360px, 1fr);
+    grid-template-columns: minmax(360px, var(--split-left, 47%)) 14px minmax(460px, 1fr);
     gap: 0;
     align-items: start;
 }
@@ -711,10 +698,9 @@ h1, h2, h3 {
 .studio-preview__viewport {
     flex: 1;
     min-height: 0;
+    width: 100%;
     background: #EFE9E3;
-    display: flex;
-    justify-content: flex-start;
-    align-items: flex-start;
+    display: block;
     overflow: hidden;
     position: relative;
 }
@@ -724,11 +710,26 @@ h1, h2, h3 {
 }
 
 .studio-preview__iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
     width: 100%;
     height: 100%;
+    max-width: none;
+    max-height: none;
+    flex: none;
     border: 0;
     background: #FFFFFF;
     display: block;
+    transform-origin: top left;
+}
+
+.studio-preview__viewport--pdf .studio-preview__iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: none;
 }
 
 .studio-preview__viewport.is-adaptive-scaled .studio-preview__iframe {
@@ -1196,6 +1197,16 @@ h1, h2, h3 {
     color: var(--adm-danger-text);
     border-color: var(--adm-danger-border);
     background: var(--adm-danger-bg);
+}
+
+/* Visibilité des boutons sidebar/menu placée APRÈS .btn-secondary et .btn-icon pour garantir la cascade */
+.admin-topbar .admin-menu-btn,
+.admin-topbar .admin-sidebar-expand-btn {
+    display: none;
+}
+
+.admin-shell.is-sidebar-collapsed .admin-topbar .admin-sidebar-expand-btn {
+    display: inline-flex;
 }
 
 .btn-icon svg,
@@ -2966,7 +2977,7 @@ h1, h2, h3 {
     }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 900px) {
     .admin-shell {
         grid-template-columns: 1fr;
     }
@@ -2984,12 +2995,12 @@ h1, h2, h3 {
     }
 
     .admin-sidebar__collapse,
-    .admin-sidebar-expand-btn,
-    .admin-shell.is-sidebar-collapsed .admin-sidebar-expand-btn {
+    .admin-topbar .admin-sidebar-expand-btn,
+    .admin-shell.is-sidebar-collapsed .admin-topbar .admin-sidebar-expand-btn {
         display: none;
     }
 
-    .admin-menu-btn {
+    .admin-topbar .admin-menu-btn {
         display: inline-flex;
     }
 
