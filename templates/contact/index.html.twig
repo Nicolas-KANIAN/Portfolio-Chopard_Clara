@@ -28,7 +28,7 @@
                 {# --- COLONNE COORDONNÉES PROTÉGÉES --- #}
                 {% set contactInfo = site_contact_info() %}
                 {% set altStatus = site_alternance_status() %}
-                <aside class="contact-info" aria-labelledby="coords-title"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_contents', {onglet: 'coordonnees'}) }}" data-edit-label="Modifier les coordonnées"{% endif %}>
+                <aside class="contact-info" aria-labelledby="coords-title"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_contents', {onglet: 'reservation'}) }}" data-edit-label="Modifier les coordonnées"{% endif %}>
                     <h2 id="coords-title">Coordonnées</h2>
                     <ul class="contact-list">
                         <li class="contact-list__item">
@@ -46,7 +46,7 @@
                             </span>
                             <div>
                                 <span class="contact-list__label">Localisation</span>
-                                <span data-editable-key="contact_city" data-editable-label="Ville et localisation" data-editable-target="contents:coordonnees">{{ contactInfo.city }}</span>
+                                <span data-editable-key="contact_city" data-editable-label="Ville et localisation" data-editable-target="contents:reservation">{{ contactInfo.city }}</span>
                             </div>
                         </li>
                         <li class="contact-list__item">
@@ -73,7 +73,7 @@
                             </span>
                             <div>
                                 <span class="contact-list__label">Réseau professionnel</span>
-                                <a href="{{ contactInfo.linkedinUrl }}" target="_blank" rel="noopener noreferrer">LinkedIn, Clara Chopard</a>
+                                <a href="{{ contactInfo.linkedinUrl }}" target="_blank" rel="noopener noreferrer" data-editable-key="linkedin_url" data-editable-label="Lien LinkedIn" data-editable-target="contents:reservation">LinkedIn, Clara Chopard</a>
                             </div>
                         </li>
                         <li class="contact-list__item">
@@ -82,13 +82,14 @@
                             </span>
                             <div>
                                 <span class="contact-list__label">Mobilité</span>
-                                <span data-editable-key="contact_mobility" data-editable-label="Mobilité" data-editable-target="contents:coordonnees">{{ contactInfo.mobility }}</span>
+                                <span data-editable-key="contact_mobility" data-editable-label="Mobilité" data-editable-target="contents:reservation">{{ contactInfo.mobility }}</span>
                             </div>
                         </li>
                     </ul>
 
-                    <div class="contact-availability" data-editable-key="status_contact_text" data-editable-label="Disponibilité et alternance" data-editable-target="contents:accueil">
-                        <strong>{{ altStatus.contactTitle }} :</strong> {{ altStatus.contactText }}
+                    <div class="contact-availability">
+                        <strong data-editable-key="status_contact_title" data-editable-label="Titre disponibilité" data-editable-target="contents:reservation">{{ altStatus.contactTitle }} :</strong>
+                        <span data-editable-key="status_contact_text" data-editable-label="Texte disponibilité" data-editable-target="contents:reservation">{{ altStatus.contactText }}</span>
                     </div>
 
                     <a class="btn btn--wine btn--block" href="{{ path('app_download_cv') }}">

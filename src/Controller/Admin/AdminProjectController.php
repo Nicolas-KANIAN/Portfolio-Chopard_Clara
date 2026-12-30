@@ -11,6 +11,7 @@ use App\Repository\ProjectRepository;
 use App\Service\ContentBlockSanitizer;
 use App\Service\MediaLibraryService;
 use App\Service\MediaUploader;
+use App\Service\SiteContentEditorService;
 use App\Service\SortableOrderService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -64,7 +65,7 @@ final class AdminProjectController extends AbstractController
             return $this->handleSave($request, $project, true);
         }
 
-        return $this->renderForm($project, true);
+        return $this->renderForm($project, true, Response::HTTP_OK, false, SiteContentEditorService::sanitizeAdminReturnUrl($request->query->getString('retour', '')));
     }
 
     #[Route('/{id}/modifier', name: 'app_admin_project_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
@@ -74,7 +75,7 @@ final class AdminProjectController extends AbstractController
             return $this->handleSave($request, $project, false);
         }
 
-        return $this->renderForm($project, false);
+        return $this->renderForm($project, false, Response::HTTP_OK, false, SiteContentEditorService::sanitizeAdminReturnUrl($request->query->getString('retour', '')));
     }
 
     #[Route('/{id}/publier', name: 'app_admin_project_toggle', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -276,16 +277,20 @@ final class AdminProjectController extends AbstractController
 
         // Validations avec retour HTTP 422 et conservation intégrale des saisies
         $validationError = null;
+        $openAdvanced = false;
         if ($title === '') {
             $validationError = 'Le titre du projet est obligatoire.';
         } else {
             $existingWithSlug = $this->projectRepository->findOneBy(['slug' => $slug]);
             if ($existingWithSlug !== null && $existingWithSlug->getId() !== $project->getId()) {
                 $validationError = 'Cette adresse web courte est déjà utilisée par un autre projet.';
+                $openAdvanced = true;
             } elseif ($externalUrl !== '' && !preg_match('#^https?://#i', $externalUrl)) {
                 $validationError = 'Le lien externe doit commencer par http:// ou https://.';
+                $openAdvanced = true;
             } elseif ($videoPath !== '' && !MediaLibraryService::isValidMediaPath($videoPath)) {
                 $validationError = 'Le chemin de la vidéo locale est invalide (format attendu : uploads/... ou images/...).';
+                $openAdvanced = true;
             }
         }
 
@@ -299,6 +304,8 @@ final class AdminProjectController extends AbstractController
             }
         }
 
+        $returnUrl = SiteContentEditorService::sanitizeAdminReturnUrl((string) $request->query->get('retour', ''));
+
         if ($validationError !== null) {
             if ($videoPath === '' && array_key_exists('videoPath', $media)) {
                 $media['videoPath'] = null;
@@ -308,7 +315,7 @@ final class AdminProjectController extends AbstractController
             $project->setMedia($media);
             $this->addFlash('error', $validationError);
 
-            return $this->renderForm($project, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->renderForm($project, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY, $openAdvanced, $returnUrl);
         }
 
         if ($videoPath !== '') {
@@ -359,7 +366,7 @@ final class AdminProjectController extends AbstractController
 
         $this->addFlash('success', $isNew ? 'Le nouveau projet a bien été créé.' : 'Les modifications du projet ont été enregistrées.');
 
-        $returnUrl = $this->safeReturnUrl((string) $request->query->get('retour', ''));
+        $returnUrl = SiteContentEditorService::sanitizeAdminReturnUrl((string) $request->query->get('retour', ''));
 
         return $this->redirectToRoute('app_admin_project_edit', array_filter([
             'id' => $project->getId(),
@@ -367,17 +374,7 @@ final class AdminProjectController extends AbstractController
         ]));
     }
 
-    private function safeReturnUrl(string $raw): ?string
-    {
-        $raw = trim($raw);
-        if ($raw === '' || !str_starts_with($raw, '/') || str_starts_with($raw, '//')) {
-            return null;
-        }
-
-        return $raw;
-    }
-
-    private function renderForm(Project $project, bool $isNew, int $status = Response::HTTP_OK): Response
+    private function renderForm(Project $project, bool $isNew, int $status = Response::HTTP_OK, bool $openAdvanced = false, ?string $returnUrl = null): Response
     {
         $ingredientsLines = [];
         foreach ($project->getIngredients() as $k => $v) {
@@ -389,6 +386,8 @@ final class AdminProjectController extends AbstractController
         return $this->render('admin/projects/form.html.twig', [
             'project' => $project,
             'isNew' => $isNew,
+            'openAdvanced' => $openAdvanced,
+            'returnUrl' => $returnUrl,
             'categories' => ProjectCategory::cases(),
             'templates' => ProjectTemplate::cases(),
             'descriptionText' => implode("\n\n", $project->getDescription()),

@@ -1,0 +1,569 @@
+import { showAdminToast } from './controls.js';
+
+const KEY_TO_SECTION_MAP = {
+    accueil: {
+        hero_eyebrow: 'home_hero',
+        hero_title: 'home_hero',
+        hero_subtitle: 'home_hero',
+        hero_lead: 'home_hero',
+        status_hero_meta: 'home_hero',
+        status_short: 'home_hero',
+        bio_title: 'home_bio',
+        bio_paragraphs: 'home_bio',
+        'bio-img-dish': 'home_bio',
+        'bio-img-portrait': 'home_bio',
+        'bio-img-spices': 'home_bio',
+        skill_title_0: 'home_skills',
+        skill_title_1: 'home_skills',
+        skill_items_0: 'home_skills',
+        skill_items_1: 'home_skills',
+        skills: 'home_display',
+        'next-steps': 'home_display',
+    },
+    'en-cuisine': {
+        about_subtitle: 'about_intro',
+        about_presentation: 'about_intro',
+        'about-intro-photo': 'about_intro',
+        about_intro_photo_alt: 'about_intro',
+        hat_title_0: 'about_hats',
+        hat_title_1: 'about_hats',
+        hat_text_0: 'about_hats',
+        hat_text_1: 'about_hats',
+        'hat-img-0': 'about_hats',
+        'hat-img-1': 'about_hats',
+        passions: 'about_pillars',
+        qualities: 'about_pillars',
+        values: 'about_pillars',
+        technical_skills: 'about_expertise',
+        languages: 'about_expertise',
+    },
+    'le-parcours': {
+        hl_badge: 'journey_highlight',
+        hl_period: 'journey_highlight',
+        hl_title: 'journey_highlight',
+        hl_quote: 'journey_highlight',
+        hl_description: 'journey_highlight',
+        'hl-image': 'journey_highlight',
+    },
+    'la-reservation': {
+        status_contact_title: 'reservation_availability',
+        status_contact_text: 'reservation_availability',
+        contact_email: 'reservation_contact',
+        contact_phone: 'reservation_contact',
+        contact_city: 'reservation_contact',
+        contact_mobility: 'reservation_contact',
+        linkedin_url: 'reservation_contact',
+    },
+};
+
+const parseJsonAttr = (el, name, fallback) => {
+    try {
+        return JSON.parse(el.getAttribute(name) || '') || fallback;
+    } catch {
+        return fallback;
+    }
+};
+
+const renderAjaxErrors = (box, errors) => {
+    if (!box) return;
+    box.textContent = '';
+    if (!Array.isArray(errors) || errors.length === 0) {
+        box.hidden = true;
+        return;
+    }
+    errors.forEach((msg) => {
+        const p = document.createElement('p');
+        p.textContent = String(msg);
+        box.appendChild(p);
+    });
+    box.hidden = false;
+};
+
+const collectFormPayload = (form) => {
+    const data = {};
+    form.querySelectorAll('input, select, textarea').forEach((el) => {
+        const name = el.getAttribute('name');
+        if (!name || el.disabled) return;
+        if (el.type === 'checkbox') {
+            data[name] = el.checked ? '1' : '0';
+        } else if (el.type === 'radio') {
+            if (el.checked) data[name] = el.value;
+        } else if (el.type !== 'file') {
+            data[name] = el.value ?? '';
+        }
+    });
+    return data;
+};
+
+export function initSiteEditor() {
+    const root = document.querySelector('[data-site-editor]');
+    if (!root) return;
+
+    const page = root.getAttribute('data-editor-page') || 'accueil';
+    const saveContentUrl = root.getAttribute('data-save-content-url') || '';
+    const saveContentCsrf = root.getAttribute('data-save-content-csrf') || '';
+    const projQuickTpl = root.getAttribute('data-project-quick-url-tpl') || '';
+    const projToggleTpl = root.getAttribute('data-project-toggle-url-tpl') || '';
+    const projCsrf = root.getAttribute('data-project-quick-csrf') || '';
+    const jourQuickTpl = root.getAttribute('data-journey-quick-url-tpl') || '';
+    const jourToggleTpl = root.getAttribute('data-journey-toggle-url-tpl') || '';
+    const jourCsrf = root.getAttribute('data-journey-quick-csrf') || '';
+
+    const projectsMap = new Map();
+    parseJsonAttr(root, 'data-editor-projects', []).forEach((p) => {
+        if (p && p.id) projectsMap.set(String(p.id), p);
+    });
+
+    const journeyMap = new Map();
+    parseJsonAttr(root, 'data-editor-journey', []).forEach((e) => {
+        if (e && e.id) journeyMap.set(String(e.id), e);
+    });
+
+    const outline = root.querySelector('[data-editor-outline]');
+    const inspector = root.querySelector('[data-editor-inspector]');
+    const inspectorTitle = root.querySelector('[data-inspector-title]');
+    const backBtn = root.querySelector('[data-editor-back]');
+    const panels = Array.from(root.querySelectorAll('[data-inspector-panel]'));
+
+    const showOutline = () => {
+        if (inspector) inspector.hidden = true;
+        if (outline) outline.hidden = false;
+        panels.forEach((p) => { p.hidden = true; });
+    };
+
+    const focusKeyInPanel = (panel, key) => {
+        if (!panel || !key) return;
+        const field = panel.querySelector(`#${CSS.escape(key)}`)
+            || panel.querySelector(`[name="${CSS.escape(key)}"]`);
+        if (!field) return;
+        window.requestAnimationFrame(() => {
+            const target = (field.type === 'hidden')
+                ? (field.closest('[data-media-field]')?.querySelector('[data-open-media-picker]') || field)
+                : field;
+            if (target && typeof target.focus === 'function') {
+                target.focus({ preventScroll: false });
+            }
+        });
+    };
+
+    const openSection = (sectionId, explicitTitle = '', focusKey = '') => {
+        const panel = root.querySelector(`[data-inspector-panel="${sectionId}"]`);
+        if (!panel || !inspector || !outline) return false;
+
+        outline.hidden = true;
+        inspector.hidden = false;
+        panels.forEach((p) => { p.hidden = p !== panel; });
+
+        const btn = root.querySelector(`[data-open-section="${sectionId}"]`);
+        const title = explicitTitle || btn?.getAttribute('data-section-title') || sectionId;
+        if (inspectorTitle) inspectorTitle.textContent = title;
+        renderAjaxErrors(panel.querySelector('[data-ajax-errors]'), []);
+        focusKeyInPanel(panel, focusKey);
+        return true;
+    };
+
+    const openProjectQuick = (id) => {
+        const proj = projectsMap.get(String(id));
+        const panel = root.querySelector('[data-inspector-panel="quick_project"]');
+        if (!proj || !panel || !inspector || !outline) return false;
+
+        outline.hidden = true;
+        inspector.hidden = false;
+        panels.forEach((p) => { p.hidden = p !== panel; });
+
+        if (inspectorTitle) inspectorTitle.textContent = `Projet : ${proj.title}`;
+        const form = panel.querySelector('[data-quick-project-form]');
+        if (!form) return false;
+        renderAjaxErrors(form.querySelector('[data-ajax-errors]'), []);
+
+        const setVal = (sel, val) => {
+            const el = form.querySelector(sel);
+            if (el) el.value = val ?? '';
+        };
+        setVal('[data-qp-id]', String(proj.id));
+        setVal('[data-qp-title]', proj.title);
+        setVal('[data-qp-subtitle]', proj.subtitle);
+        setVal('[data-qp-category]', proj.category);
+        setVal('[data-qp-year]', proj.yearLabel);
+        setVal('[data-qp-discipline]', proj.discipline);
+        setVal('[data-qp-summary]', proj.summary);
+        setVal('[data-qp-cover]', proj.cover);
+
+        const coverInput = form.querySelector('[data-qp-cover]');
+        if (coverInput) coverInput.setAttribute('data-resolved-url', proj.coverUrl || '');
+        const coverImg = form.querySelector('[data-qp-cover-preview]');
+        if (coverImg) {
+            if (proj.coverUrl) {
+                coverImg.src = proj.coverUrl;
+                coverImg.hidden = false;
+            } else {
+                coverImg.hidden = true;
+            }
+        }
+        const pubCheck = form.querySelector('[data-qp-published]');
+        if (pubCheck) pubCheck.checked = Boolean(proj.published);
+        const fullLink = form.querySelector('[data-qp-full-link]');
+        if (fullLink) fullLink.href = proj.editUrl || '#';
+        return true;
+    };
+
+    const openJourneyQuick = (id) => {
+        const entry = journeyMap.get(String(id));
+        const panel = root.querySelector('[data-inspector-panel="quick_journey"]');
+        if (!entry || !panel || !inspector || !outline) return false;
+
+        outline.hidden = true;
+        inspector.hidden = false;
+        panels.forEach((p) => { p.hidden = p !== panel; });
+
+        if (inspectorTitle) inspectorTitle.textContent = `Parcours : ${entry.title}`;
+        const form = panel.querySelector('[data-quick-journey-form]');
+        if (!form) return false;
+        renderAjaxErrors(form.querySelector('[data-ajax-errors]'), []);
+
+        const setVal = (sel, val) => {
+            const el = form.querySelector(sel);
+            if (el) el.value = val ?? '';
+        };
+        setVal('[data-qj-id]', String(entry.id));
+        setVal('[data-qj-title]', entry.title);
+        setVal('[data-qj-org]', entry.organization);
+        setVal('[data-qj-period]', entry.period);
+        setVal('[data-qj-badge]', entry.badge);
+        setVal('[data-qj-bullets]', entry.bulletsText);
+        setVal('[data-qj-image]', entry.image);
+
+        const imgInput = form.querySelector('[data-qj-image]');
+        if (imgInput) imgInput.setAttribute('data-resolved-url', entry.imageUrl || '');
+        const imgEl = form.querySelector('[data-qj-image-preview]');
+        if (imgEl) {
+            if (entry.imageUrl) {
+                imgEl.src = entry.imageUrl;
+                imgEl.hidden = false;
+            } else {
+                imgEl.hidden = true;
+            }
+        }
+        const pubCheck = form.querySelector('[data-qj-published]');
+        if (pubCheck) pubCheck.checked = Boolean(entry.isPublished);
+        const fullLink = form.querySelector('[data-qj-full-link]');
+        if (fullLink) fullLink.href = entry.editUrl || '#';
+        return true;
+    };
+
+    const setBtnLoading = (btn, loading) => {
+        if (!btn) return;
+        btn.disabled = loading;
+        btn.classList.toggle('is-loading', loading);
+        btn.setAttribute('aria-busy', loading ? 'true' : 'false');
+    };
+
+    const refreshPreviewPreserveScroll = () => {
+        if (typeof window.__portfolioRefreshPreview === 'function') {
+            window.__portfolioRefreshPreview();
+        }
+    };
+
+    const updateProjectRowDom = (proj) => {
+        root.querySelectorAll(`[data-project-row="${proj.id}"]`).forEach((row) => {
+            const titleEl = row.querySelector('[data-project-row-title]');
+            if (titleEl) titleEl.textContent = proj.title;
+            const metaEl = row.querySelector('[data-project-row-meta]');
+            if (metaEl) {
+                metaEl.textContent = row.classList.contains('editor-outline__item--project')
+                    ? `${proj.categoryLabel} · ${proj.yearLabel}`
+                    : `${proj.discipline} · ${proj.yearLabel}`;
+            }
+            const catEl = row.querySelector('[data-project-row-cat]');
+            if (catEl) catEl.textContent = proj.categoryLabel;
+            const badgeEl = row.querySelector('[data-project-row-badge]');
+            if (badgeEl) {
+                badgeEl.textContent = proj.published ? 'Publié' : 'Brouillon';
+                badgeEl.classList.toggle('admin-badge--published', Boolean(proj.published));
+                badgeEl.classList.toggle('admin-badge--draft', !proj.published);
+            }
+            row.classList.toggle('is-draft', !proj.published);
+            const thumb = row.querySelector('[data-project-row-thumb]');
+            if (thumb && proj.coverUrl) thumb.src = proj.coverUrl;
+        });
+    };
+
+    const updateJourneyRowDom = (entry) => {
+        root.querySelectorAll(`[data-journey-row="${entry.id}"]`).forEach((row) => {
+            const titleEl = row.querySelector('[data-journey-row-title]');
+            if (titleEl) titleEl.textContent = entry.title;
+            const metaEl = row.querySelector('[data-journey-row-meta]');
+            if (metaEl) metaEl.textContent = `${entry.organization} · ${entry.period}`;
+            const badgeEl = row.querySelector('[data-journey-row-badge]');
+            if (badgeEl) {
+                badgeEl.textContent = entry.isPublished ? 'Visible' : 'Masqué';
+                badgeEl.classList.toggle('admin-badge--published', Boolean(entry.isPublished));
+                badgeEl.classList.toggle('admin-badge--draft', !entry.isPublished);
+            }
+            row.classList.toggle('is-draft', !entry.isPublished);
+            const thumb = row.querySelector('[data-journey-row-thumb]');
+            if (thumb && entry.imageUrl) thumb.src = entry.imageUrl;
+        });
+    };
+
+    // Liens Plan -> Inspecteur
+    root.querySelectorAll('[data-open-section]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            openSection(btn.getAttribute('data-open-section') || '', btn.getAttribute('data-section-title') || '');
+        });
+    });
+    root.querySelectorAll('[data-open-project]').forEach((btn) => {
+        btn.addEventListener('click', () => openProjectQuick(btn.getAttribute('data-open-project') || ''));
+    });
+    root.querySelectorAll('[data-open-journey]').forEach((btn) => {
+        btn.addEventListener('click', () => openJourneyQuick(btn.getAttribute('data-open-journey') || ''));
+    });
+    backBtn?.addEventListener('click', showOutline);
+
+    // Retour via Échap quand aucune modale n'est ouverte
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        const modalOpen = Boolean(document.querySelector('[data-media-modal]:not([hidden])'));
+        if (modalOpen) return;
+        if (inspector && !inspector.hidden) {
+            event.preventDefault();
+            showOutline();
+        }
+    });
+
+    // Interception des clics dans l'aperçu (Sélection directe sans redirection)
+    window.addEventListener('studio:preview-select', (event) => {
+        const key = event.detail?.key || '';
+        if (!key) return;
+
+        if (key.startsWith('project_')) {
+            const id = key.slice('project_'.length);
+            if (openProjectQuick(id)) {
+                event.preventDefault();
+                return;
+            }
+        }
+        if (key.startsWith('journey_')) {
+            const id = key.slice('journey_'.length);
+            if (openJourneyQuick(id)) {
+                event.preventDefault();
+                return;
+            }
+        }
+        const pageMap = KEY_TO_SECTION_MAP[page] || {};
+        const sectionId = pageMap[key];
+        if (sectionId && openSection(sectionId, '', key)) {
+            event.preventDefault();
+        }
+    });
+
+    // Sauvegarde AJAX des sections de contenu
+    root.querySelectorAll('[data-ajax-editor-form]').forEach((form) => {
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const section = form.getAttribute('data-section') || '';
+            const errorBox = form.querySelector('[data-ajax-errors]');
+            const submitBtn = form.querySelector('[data-save-btn]');
+            renderAjaxErrors(errorBox, []);
+            setBtnLoading(submitBtn, true);
+
+            try {
+                const payload = {
+                    ...collectFormPayload(form),
+                    _csrf_token: saveContentCsrf,
+                    section,
+                };
+                const res = await fetch(saveContentUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    renderAjaxErrors(errorBox, data.errors || ['Impossible d’enregistrer cette section.']);
+                    return;
+                }
+                showAdminToast(data.message || 'Section enregistrée.');
+                if (Array.isArray(data.warnings)) {
+                    data.warnings.forEach((w) => showAdminToast(w, 'error'));
+                }
+                refreshPreviewPreserveScroll();
+            } catch {
+                renderAjaxErrors(errorBox, ['Erreur réseau pendant l’enregistrement. Veuillez réessayer.']);
+            } finally {
+                setBtnLoading(submitBtn, false);
+            }
+        });
+    });
+
+    // Quick-Edit AJAX Projet
+    const qpForm = root.querySelector('[data-quick-project-form]');
+    qpForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const id = qpForm.querySelector('[data-qp-id]')?.value || '';
+        const errorBox = qpForm.querySelector('[data-ajax-errors]');
+        const submitBtn = qpForm.querySelector('[data-save-btn]');
+        if (!id || !projQuickTpl) return;
+
+        renderAjaxErrors(errorBox, []);
+        setBtnLoading(submitBtn, true);
+        try {
+            const payload = { ...collectFormPayload(qpForm), _csrf_token: projCsrf };
+            const res = await fetch(projQuickTpl.replace('__ID__', encodeURIComponent(id)), {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                renderAjaxErrors(errorBox, data.errors || ['Impossible de sauvegarder ce projet.']);
+                return;
+            }
+            const existing = projectsMap.get(String(id)) || {};
+            const coverImg = qpForm.querySelector('[data-qp-cover-preview]');
+            const updated = {
+                ...existing,
+                ...data.project,
+                coverUrl: (coverImg && !coverImg.hidden && coverImg.getAttribute('src')) || existing.coverUrl || '',
+            };
+            projectsMap.set(String(id), updated);
+            updateProjectRowDom(updated);
+            if (inspectorTitle) inspectorTitle.textContent = `Projet : ${updated.title}`;
+            showAdminToast(data.message || 'Projet mis à jour.');
+            refreshPreviewPreserveScroll();
+        } catch {
+            renderAjaxErrors(errorBox, ['Erreur réseau pendant l’enregistrement du projet.']);
+        } finally {
+            setBtnLoading(submitBtn, false);
+        }
+    });
+
+    // Quick-Edit AJAX Parcours
+    const qjForm = root.querySelector('[data-quick-journey-form]');
+    qjForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const id = qjForm.querySelector('[data-qj-id]')?.value || '';
+        const errorBox = qjForm.querySelector('[data-ajax-errors]');
+        const submitBtn = qjForm.querySelector('[data-save-btn]');
+        if (!id || !jourQuickTpl) return;
+
+        renderAjaxErrors(errorBox, []);
+        setBtnLoading(submitBtn, true);
+        try {
+            const payload = { ...collectFormPayload(qjForm), _csrf_token: jourCsrf };
+            const res = await fetch(jourQuickTpl.replace('__ID__', encodeURIComponent(id)), {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                renderAjaxErrors(errorBox, data.errors || ['Impossible de sauvegarder cette étape.']);
+                return;
+            }
+            const existing = journeyMap.get(String(id)) || {};
+            const imgEl = qjForm.querySelector('[data-qj-image-preview]');
+            const updated = {
+                ...existing,
+                ...data.entry,
+                imageUrl: (imgEl && !imgEl.hidden && imgEl.getAttribute('src')) || (data.entry.image ? existing.imageUrl : ''),
+            };
+            journeyMap.set(String(id), updated);
+            updateJourneyRowDom(updated);
+            if (inspectorTitle) inspectorTitle.textContent = `Parcours : ${updated.title}`;
+            showAdminToast(data.message || 'Étape mise à jour.');
+            refreshPreviewPreserveScroll();
+        } catch {
+            renderAjaxErrors(errorBox, ['Erreur réseau pendant l’enregistrement de l’étape.']);
+        } finally {
+            setBtnLoading(submitBtn, false);
+        }
+    });
+
+    qjForm?.querySelector('[data-qj-clear-image]')?.addEventListener('click', () => {
+        const input = qjForm.querySelector('[data-qj-image]');
+        const img = qjForm.querySelector('[data-qj-image-preview]');
+        if (input) {
+            input.value = '';
+            input.setAttribute('data-resolved-url', '');
+        }
+        if (img) {
+            img.src = '';
+            img.hidden = true;
+        }
+    });
+
+    // Bascules de visibilité rapides AJAX
+    root.querySelectorAll('[data-quick-toggle-project]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const id = btn.getAttribute('data-quick-toggle-project') || '';
+            if (!id || !projToggleTpl) return;
+            try {
+                const res = await fetch(projToggleTpl.replace('__ID__', encodeURIComponent(id)), {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify({ _csrf_token: projCsrf }),
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error('toggle_failed');
+                const proj = projectsMap.get(String(id));
+                if (proj) {
+                    proj.published = Boolean(data.published);
+                    updateProjectRowDom(proj);
+                }
+                showAdminToast(data.message || 'Visibilité mise à jour.');
+                refreshPreviewPreserveScroll();
+            } catch {
+                showAdminToast('Impossible de changer la visibilité.', 'error');
+            }
+        });
+    });
+
+    root.querySelectorAll('[data-quick-toggle-journey]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const id = btn.getAttribute('data-quick-toggle-journey') || '';
+            if (!id || !jourToggleTpl) return;
+            try {
+                const res = await fetch(jourToggleTpl.replace('__ID__', encodeURIComponent(id)), {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify({ _csrf_token: jourCsrf }),
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error('toggle_failed');
+                const entry = journeyMap.get(String(id));
+                if (entry) {
+                    entry.isPublished = Boolean(data.isPublished);
+                    updateJourneyRowDom(entry);
+                }
+                showAdminToast(data.message || 'Visibilité mise à jour.');
+                refreshPreviewPreserveScroll();
+            } catch {
+                showAdminToast('Impossible de changer la visibilité.', 'error');
+            }
+        });
+    });
+
+    // Ouverture automatique par paramètres URL (?section=, ?focus=, ?projet=, ?etape=)
+    const params = new URLSearchParams(window.location.search);
+    const sectionParam = params.get('section');
+    const focusParam = params.get('focus');
+    const projectParam = params.get('projet');
+    const journeyParam = params.get('etape');
+
+    if (projectParam) {
+        openProjectQuick(projectParam);
+    } else if (journeyParam) {
+        openJourneyQuick(journeyParam);
+    } else if (sectionParam) {
+        openSection(sectionParam, '', focusParam || '');
+    } else if (focusParam) {
+        const mapped = (KEY_TO_SECTION_MAP[page] || {})[focusParam];
+        if (mapped) openSection(mapped, '', focusParam);
+    }
+}

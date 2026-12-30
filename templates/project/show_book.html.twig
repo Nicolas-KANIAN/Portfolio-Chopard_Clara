@@ -18,17 +18,17 @@
                 <span aria-hidden="true">/</span>
                 <a href="{{ path('app_projects') }}">À la carte</a>
                 <span aria-hidden="true">/</span>
-                <span aria-current="page">{{ project.title }}</span>
+                <span aria-current="page" data-project-title-crumb>{{ project.title }}</span>
             </nav>
 
             <header class="book-page-header">
                 <div class="book-page-header__meta recipe-row__meta">
-                    <span class="badge badge--{{ project.category }}">{{ project.categoryLabel }}</span>
-                    <span class="discipline-pill">{{ project.discipline }}</span>
-                    <span class="recipe-row__number">{{ project.number }} · {{ project.year }}</span>
+                    <span class="badge badge--{{ project.category }}" data-editable-key="category" data-editable-label="Catégorie">{{ project.categoryLabel }}</span>
+                    <span class="discipline-pill" data-editable-key="discipline" data-editable-label="Discipline">{{ project.discipline }}</span>
+                    <span class="recipe-row__number">{{ project.number }} · <span data-editable-key="yearLabel" data-editable-label="Année">{{ project.year }}</span></span>
                 </div>
-                <h1 class="book-page-header__title">{{ project.title }}</h1>
-                <p class="detail-context__subtitle detail-context__subtitle--compact">{{ project.subtitle }}</p>
+                <h1 class="book-page-header__title" data-editable-key="title" data-editable-label="Titre du projet">{{ project.title }}</h1>
+                <p class="detail-context__subtitle detail-context__subtitle--compact" data-editable-key="subtitle" data-editable-label="Sous-titre">{{ project.subtitle }}</p>
             </header>
 
             {# --- FLIPBOOK INTERACTIF --- #}
@@ -133,9 +133,11 @@
             <div class="book-meta-grid">
                 <article class="detail-context">
                     <h2 class="detail-context__heading">Le parti pris éditorial</h2>
-                    {% for paragraph in project.description %}
-                        <p>{{ paragraph }}</p>
-                    {% endfor %}
+                    <div class="detail-context__paragraphs" data-editable-key="description" data-editable-label="Description détaillée">
+                        {% for paragraph in project.description %}
+                            <p>{{ paragraph }}</p>
+                        {% endfor %}
+                    </div>
 
                     <h2 class="detail-context__subheading">Les ingrédients</h2>
                     <dl class="ingredients-dl">
@@ -162,7 +164,9 @@
                     <p class="variant-card__caption">{{ project.coverVariant.caption }}</p>
                 </aside>
             </div>
-            {% include 'partials/_content_blocks.html.twig' with {blocks: project.contentBlocks|default([])} only %}
+            <div class="live-blocks-slot" data-live-blocks-container>
+                {% include 'partials/_content_blocks.html.twig' with {blocks: project.contentBlocks|default([])} only %}
+            </div>
         </div>
     </section>
 

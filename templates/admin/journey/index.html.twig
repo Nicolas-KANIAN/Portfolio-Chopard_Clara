@@ -17,9 +17,56 @@
 
     <div class="studio-split">
         <div class="studio-editor">
-            <div class="admin-notice">
-                Le bloc « Expérience marquante » (grande citation en haut de la page) se modifie dans <a href="{{ path('app_admin_contents', {onglet: 'coordonnees'}) }}"><strong>Textes et pages → Coordonnées et Parcours</strong></a>.
-            </div>
+            <details class="admin-card admin-details" id="journey-highlight-card" data-journey-highlight-details>
+                <summary class="admin-details__summary">
+                    <span class="admin-details__title-group">
+                        <span>Expérience marquante (en haut de la page)</span>
+                        <span class="admin-help">{{ highlight.title|default('') }}</span>
+                    </span>
+                    <span class="admin-details__chevron" aria-hidden="true">▾</span>
+                </summary>
+                <div class="admin-details__body">
+                    <form method="post" action="{{ path('app_admin_journey_highlight') }}" class="studio-editor__form" data-dirty-form data-highlight-form data-loading-submit>
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('journey_highlight') }}">
+                        <div class="admin-form-grid">
+                            <div class="admin-field">
+                                <label for="hl_badge">Badge</label>
+                                <input type="text" id="hl_badge" name="hl_badge" value="{{ highlight.badge|default('') }}">
+                            </div>
+                            <div class="admin-field">
+                                <label for="hl_period">Période</label>
+                                <input type="text" id="hl_period" name="hl_period" value="{{ highlight.period|default('') }}">
+                            </div>
+                            <div class="admin-field admin-field--full">
+                                <label for="hl_title">Titre</label>
+                                <input type="text" id="hl_title" name="hl_title" value="{{ highlight.title|default('') }}">
+                            </div>
+                            <div class="admin-field admin-field--full">
+                                <label for="hl_quote">Citation</label>
+                                <textarea id="hl_quote" name="hl_quote" rows="3">{{ highlight.quote|default('') }}</textarea>
+                            </div>
+                            <div class="admin-field admin-field--full">
+                                <label for="hl_description">Texte explicatif</label>
+                                <textarea id="hl_description" name="hl_description" rows="4">{{ highlight.description|default('') }}</textarea>
+                            </div>
+                            <div class="admin-field admin-field--full" data-media-field>
+                                <label>Photo de l’expérience marquante</label>
+                                <input type="hidden" id="hl-image" name="hl_image" value="{{ highlight.image|default(defaultHighlightImage) }}" data-resolved-url="{{ media_url(highlight.image|default(defaultHighlightImage)) }}" data-media-target-input>
+                                <div class="admin-media-preview-box admin-media-preview-box--wide">
+                                    <img src="{{ media_url(highlight.image|default(defaultHighlightImage)) }}" alt="Expérience marquante" data-media-target-preview>
+                                </div>
+                                <div class="admin-row__actions admin-row__actions--start">
+                                    <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="hl-image" data-media-folder="parcours">Changer la photo</button>
+                                    <button type="button" class="btn-ghost admin-btn--sm" data-reset-media="hl-image" data-default-path="{{ defaultHighlightImage }}" data-default-url="{{ media_url(defaultHighlightImage) }}">Défaut</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="admin-form-actions">
+                            <button type="submit" class="btn-primary admin-btn--sm" data-loading-label="Enregistrement…">Enregistrer l’expérience marquante</button>
+                        </div>
+                    </form>
+                </div>
+            </details>
 
             {% for group in groups %}
                 <section class="admin-card">

@@ -17,25 +17,27 @@
                 <span aria-hidden="true">/</span>
                 <a href="{{ path('app_projects') }}">À la carte</a>
                 <span aria-hidden="true">/</span>
-                <span aria-current="page">{{ project.title }}</span>
+                <span aria-current="page" data-project-title-crumb>{{ project.title }}</span>
             </nav>
 
             {% set coverDim = image_dimensions(project.cover) %}
             <div class="bento-hero-grid">
                 <a class="bento-card bento-card--hero glightbox" href="{{ media_url(project.cover) }}" data-gallery="bento-{{ project.slug }}" data-title="{{ project.title }}">
-                    <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %}>
+                    <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}" data-editable-key="cover" data-editable-label="Image de couverture"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %}>
                 </a>
                 <article class="bento-card bento-card--copy">
                     <div class="detail-context__meta recipe-row__meta">
-                        <span class="badge badge--{{ project.category }}">{{ project.categoryLabel }}</span>
-                        <span class="discipline-pill">{{ project.discipline }}</span>
-                        <span class="recipe-row__number">{{ project.number }} · {{ project.year }}</span>
+                        <span class="badge badge--{{ project.category }}" data-editable-key="category" data-editable-label="Catégorie">{{ project.categoryLabel }}</span>
+                        <span class="discipline-pill" data-editable-key="discipline" data-editable-label="Discipline">{{ project.discipline }}</span>
+                        <span class="recipe-row__number">{{ project.number }} · <span data-editable-key="yearLabel" data-editable-label="Année">{{ project.year }}</span></span>
                     </div>
-                    <h1 class="detail-context__title">{{ project.title }}</h1>
-                    <p class="detail-context__subtitle">{{ project.subtitle }}</p>
-                    {% for paragraph in project.description %}
-                        <p>{{ paragraph }}</p>
-                    {% endfor %}
+                    <h1 class="detail-context__title" data-editable-key="title" data-editable-label="Titre du projet">{{ project.title }}</h1>
+                    <p class="detail-context__subtitle" data-editable-key="subtitle" data-editable-label="Sous-titre">{{ project.subtitle }}</p>
+                    <div class="detail-context__paragraphs" data-editable-key="description" data-editable-label="Description détaillée">
+                        {% for paragraph in project.description %}
+                            <p>{{ paragraph }}</p>
+                        {% endfor %}
+                    </div>
                     {% if project.ingredients|length > 0 %}
                         <dl class="ingredients-dl">
                             {% for label, value in project.ingredients %}
@@ -65,7 +67,9 @@
                 </div>
             {% endif %}
 
-            {% include 'partials/_content_blocks.html.twig' with {blocks: project.contentBlocks|default([])} only %}
+            <div class="live-blocks-slot" data-live-blocks-container>
+                {% include 'partials/_content_blocks.html.twig' with {blocks: project.contentBlocks|default([])} only %}
+            </div>
         </div>
     </section>
 

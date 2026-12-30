@@ -36,7 +36,7 @@ final class ProjectController extends AbstractController
     }
 
     #[Route('/a-la-carte/{slug}', name: 'app_project_show', requirements: ['slug' => '[a-z0-9-]+'], methods: ['GET'])]
-    public function show(string $slug, ProjectRepository $projectRepository): Response
+    public function show(string $slug, Request $request, ProjectRepository $projectRepository): Response
     {
         $all = $projectRepository->findPublished();
         $currentIndex = null;
@@ -48,6 +48,19 @@ final class ProjectController extends AbstractController
         }
 
         if ($currentIndex === null) {
+            $isAdminPreview = $request->query->get('admin_preview') === '1' && $this->isGranted('ROLE_ADMIN');
+            if ($isAdminPreview) {
+                $draftEntity = $projectRepository->findOneBy(['slug' => $slug]);
+                if ($draftEntity !== null) {
+                    return $this->render($draftEntity->getTemplate()->twigTemplate(), [
+                        'project' => $draftEntity->toViewArray(),
+                        'prevProject' => null,
+                        'nextProject' => null,
+                        'isDraftPreview' => true,
+                    ]);
+                }
+            }
+
             throw $this->createNotFoundException('Cette réalisation est introuvable.');
         }
 
@@ -61,6 +74,7 @@ final class ProjectController extends AbstractController
             'project' => $project,
             'prevProject' => $prevProject,
             'nextProject' => $nextProject,
+            'isDraftPreview' => false,
         ]);
     }
 }

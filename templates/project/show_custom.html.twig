@@ -17,30 +17,32 @@
                 <span aria-hidden="true">/</span>
                 <a href="{{ path('app_projects') }}">À la carte</a>
                 <span aria-hidden="true">/</span>
-                <span aria-current="page">{{ project.title }}</span>
+                <span aria-current="page" data-project-title-crumb>{{ project.title }}</span>
             </nav>
 
             <header class="book-page-header">
                 <div class="book-page-header__meta recipe-row__meta">
-                    <span class="badge badge--{{ project.category }}">{{ project.categoryLabel }}</span>
-                    <span class="discipline-pill">{{ project.discipline }}</span>
-                    <span class="recipe-row__number">{{ project.number }} · {{ project.year }}</span>
+                    <span class="badge badge--{{ project.category }}" data-editable-key="category" data-editable-label="Catégorie">{{ project.categoryLabel }}</span>
+                    <span class="discipline-pill" data-editable-key="discipline" data-editable-label="Discipline">{{ project.discipline }}</span>
+                    <span class="recipe-row__number">{{ project.number }} · <span data-editable-key="yearLabel" data-editable-label="Année">{{ project.year }}</span></span>
                 </div>
-                <h1 class="book-page-header__title">{{ project.title }}</h1>
-                {% if project.subtitle %}
-                    <p class="detail-context__subtitle detail-context__subtitle--compact">{{ project.subtitle }}</p>
-                {% endif %}
+                <h1 class="book-page-header__title" data-editable-key="title" data-editable-label="Titre du projet">{{ project.title }}</h1>
+                <p class="detail-context__subtitle detail-context__subtitle--compact" data-editable-key="subtitle" data-editable-label="Sous-titre"{% if not project.subtitle %} hidden{% endif %}>{{ project.subtitle }}</p>
             </header>
 
-            {% if (project.contentBlocks|default([]))|length > 0 %}
-                {% include 'partials/_content_blocks.html.twig' with {blocks: project.contentBlocks} only %}
-            {% else %}
-                <article class="detail-context detail-context--centered">
-                    {% for paragraph in project.description %}
-                        <p>{{ paragraph }}</p>
-                    {% endfor %}
-                </article>
-            {% endif %}
+            <div class="live-blocks-slot" data-live-blocks-container>
+                {% if (project.contentBlocks|default([]))|length > 0 %}
+                    {% include 'partials/_content_blocks.html.twig' with {blocks: project.contentBlocks} only %}
+                {% else %}
+                    <article class="detail-context detail-context--centered">
+                        <div class="detail-context__paragraphs" data-editable-key="description" data-editable-label="Description détaillée">
+                            {% for paragraph in project.description %}
+                                <p>{{ paragraph }}</p>
+                            {% endfor %}
+                        </div>
+                    </article>
+                {% endif %}
+            </div>
         </div>
     </section>
 

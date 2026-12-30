@@ -15,7 +15,7 @@
 
                 <div class="studio-toolbar" data-sticky-save>
                     <div class="studio-toolbar__left">
-                        <a href="{{ path('app_admin_journey') }}" class="btn-ghost admin-btn--sm">← Parcours</a>
+                        <a href="{{ returnUrl|default(null) ?: path('app_admin_journey') }}" class="btn-ghost admin-btn--sm">{{ returnUrl|default(null) ? '← Retour à l’éditeur' : '← Parcours' }}</a>
                         <span class="studio-toolbar__state" data-dirty-indicator>Enregistré</span>
                     </div>
                     <div class="studio-toolbar__right">
@@ -137,7 +137,7 @@
 
                     <div class="admin-form-actions">
                         <button type="submit" class="btn-primary" data-loading-label="Enregistrement…">{{ isNew ? 'Ajouter au parcours' : 'Enregistrer les modifications' }}</button>
-                        <a href="{{ path('app_admin_journey') }}" class="btn-secondary">Annuler</a>
+                        <a href="{{ returnUrl|default(null) ?: path('app_admin_journey') }}" class="btn-secondary">Annuler</a>
                     </div>
                 </section>
             </form>
@@ -160,10 +160,10 @@
                     </div>
                 </div>
                 <div class="studio-preview__tabs">
-                    <button type="button" class="studio-preview__tab is-active" data-preview-pane-toggle="card">Carte en direct</button>
-                    <button type="button" class="studio-preview__tab" data-preview-pane-toggle="page">Page Le parcours</button>
+                    <button type="button" class="studio-preview__tab{% if isNew %} is-active{% endif %}" data-preview-pane-toggle="card">Carte en direct</button>
+                    <button type="button" class="studio-preview__tab{% if not isNew %} is-active{% endif %}" data-preview-pane-toggle="page">Page Le parcours</button>
                 </div>
-                <div class="studio-preview__pane" data-preview-pane="card">
+                <div class="studio-preview__pane" data-preview-pane="card"{% if not isNew %} hidden{% endif %}>
                     <div class="studio-preview__body">
                         <article class="live-card-preview" data-live-card-preview>
                             <div class="live-card-preview__media">
@@ -181,9 +181,9 @@
                         </article>
                     </div>
                 </div>
-                <div class="studio-preview__pane" data-preview-pane="page" hidden>
+                <div class="studio-preview__pane" data-preview-pane="page"{% if isNew %} hidden{% endif %}>
                     <div class="studio-preview__viewport" data-preview-viewport data-preview-adaptive>
-                        <iframe src="{{ path('app_journey', {admin_preview: 1}) }}" title="Page Le parcours" class="studio-preview__iframe" data-preview-iframe loading="lazy"></iframe>
+                        <iframe src="{{ path('app_journey', {admin_preview: 1}) }}" title="Page Le parcours" class="studio-preview__iframe" data-preview-iframe{% if isNew %} loading="lazy"{% endif %}></iframe>
                     </div>
                     <div class="studio-preview__status is-idle" data-preview-status aria-live="polite">
                         <span class="studio-preview__status-dot" aria-hidden="true"></span>

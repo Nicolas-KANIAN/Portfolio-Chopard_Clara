@@ -8,9 +8,9 @@
 {% endblock %}
 
 {% block body %}
-    {% set previewUrl = tab == 'accueil' ? path('app_home') : (tab == 'cuisine' ? path('app_about') : path('app_journey')) %}
-    {% set previewPageName = tab == 'accueil' ? 'Accueil' : (tab == 'cuisine' ? 'En cuisine' : 'Le parcours') %}
-    {% set previewIframeUrl = tab == 'accueil' ? path('app_home', {admin_preview: 1}) : (tab == 'cuisine' ? path('app_about', {admin_preview: 1}) : path('app_journey', {admin_preview: 1})) %}
+    {% set previewUrl = tab == 'accueil' ? path('app_home') : (tab == 'cuisine' ? path('app_about') : path('app_contact')) %}
+    {% set previewPageName = tab == 'accueil' ? 'Accueil' : (tab == 'cuisine' ? 'En cuisine' : 'La réservation') %}
+    {% set previewIframeUrl = tab == 'accueil' ? path('app_home', {admin_preview: 1}) : (tab == 'cuisine' ? path('app_about', {admin_preview: 1}) : path('app_contact', {admin_preview: 1})) %}
     {% set returnParam = app.request.query.get('retour') %}
     {% set formAction = returnParam ? path('app_admin_contents', {onglet: tab, retour: returnParam}) : path('app_admin_contents', {onglet: tab}) %}
 
@@ -24,7 +24,7 @@
                         <nav class="admin-tabs admin-tabs--inline" aria-label="Sections de contenu">
                             <a href="{{ path('app_admin_contents', {onglet: 'accueil'}) }}" class="admin-tab{% if tab == 'accueil' %} is-active{% endif %}">Accueil</a>
                             <a href="{{ path('app_admin_contents', {onglet: 'cuisine'}) }}" class="admin-tab{% if tab == 'cuisine' %} is-active{% endif %}">En cuisine</a>
-                            <a href="{{ path('app_admin_contents', {onglet: 'coordonnees'}) }}" class="admin-tab{% if tab == 'coordonnees' %} is-active{% endif %}">Coordonnées et Parcours</a>
+                            <a href="{{ path('app_admin_contents', {onglet: 'reservation'}) }}" class="admin-tab{% if tab == 'reservation' %} is-active{% endif %}">La réservation</a>
                         </nav>
                     </div>
                     <div class="studio-toolbar__right">
@@ -65,24 +65,27 @@
 
                     <section class="admin-card">
                         <div class="admin-card__head">
-                            <h2>Statut de recherche (alternance)</h2>
+                            <h2>Statut de recherche (Accueil)</h2>
+                            <span class="admin-help">Affiché sous les boutons d’ouverture sur l’accueil.</span>
                         </div>
                         <div class="admin-form-grid">
-                            <div class="admin-field">
-                                <label for="status_short">Libellé court (tableau de bord)</label>
-                                <input type="text" id="status_short" name="status_short" value="{{ status.shortLabel|default('') }}">
-                            </div>
-                            <div class="admin-field">
-                                <label for="status_contact_title">Titre dans La réservation</label>
-                                <input type="text" id="status_contact_title" name="status_contact_title" value="{{ status.contactTitle|default('') }}">
-                            </div>
                             <div class="admin-field admin-field--full">
                                 <label for="status_hero_meta">Phrase affichée sous les boutons de l’accueil</label>
                                 <input type="text" id="status_hero_meta" name="status_hero_meta" value="{{ status.heroMeta|default('') }}">
                             </div>
-                            <div class="admin-field admin-field--full">
-                                <label for="status_contact_text">Texte affiché dans l’encadré Contact</label>
-                                <textarea id="status_contact_text" name="status_contact_text" rows="2">{{ status.contactText|default('') }}</textarea>
+                        </div>
+                    </section>
+
+                    <section class="admin-card admin-card--subtle">
+                        <div class="admin-card__head">
+                            <h2>Badge du Tableau de bord</h2>
+                            <span class="admin-badge admin-badge--gold">Affiché sur le Tableau de bord</span>
+                        </div>
+                        <div class="admin-form-grid">
+                            <div class="admin-field admin-field--full" data-field-location="Tableau de bord">
+                                <label for="status_short">Libellé court de disponibilité</label>
+                                <input type="text" id="status_short" name="status_short" value="{{ status.shortLabel|default('') }}">
+                                <span class="admin-help">Apparaît dans la carte « Statut actuel » de votre tableau de bord admin.</span>
                             </div>
                         </div>
                     </section>
@@ -229,14 +232,31 @@
 
                     <section class="admin-card">
                         <div class="admin-card__head">
+                            <h2>Encadré disponibilité (alternance)</h2>
+                            <span class="admin-help">Visible dans la colonne de gauche sur La réservation.</span>
+                        </div>
+                        <div class="admin-form-grid">
+                            <div class="admin-field admin-field--full">
+                                <label for="status_contact_title">Titre dans l’encadré Contact</label>
+                                <input type="text" id="status_contact_title" name="status_contact_title" value="{{ status.contactTitle|default('') }}">
+                            </div>
+                            <div class="admin-field admin-field--full">
+                                <label for="status_contact_text">Texte affiché dans l’encadré Contact</label>
+                                <textarea id="status_contact_text" name="status_contact_text" rows="2">{{ status.contactText|default('') }}</textarea>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="admin-card">
+                        <div class="admin-card__head">
                             <h2>Coordonnées et réseaux</h2>
                         </div>
                         <div class="admin-form-grid">
-                            <div class="admin-field">
+                            <div class="admin-field" data-field-location="La réservation (protégé anti-spam, affiché au clic)">
                                 <label for="contact_email">Adresse e-mail affichée au clic</label>
                                 <input type="email" id="contact_email" name="contact_email" value="{{ contact.email }}">
                             </div>
-                            <div class="admin-field">
+                            <div class="admin-field" data-field-location="La réservation (protégé anti-spam, affiché au clic)">
                                 <label for="contact_phone">Téléphone affiché au clic</label>
                                 <input type="text" id="contact_phone" name="contact_phone" value="{{ contact.phone }}">
                             </div>
@@ -254,48 +274,11 @@
                             </div>
                         </div>
                     </section>
-
-                    <section class="admin-card">
-                        <div class="admin-card__head">
-                            <h2>Expérience marquante (haut de la page Le parcours)</h2>
-                        </div>
-                        <div class="admin-form-grid">
-                            <div class="admin-field">
-                                <label for="hl_badge">Badge</label>
-                                <input type="text" id="hl_badge" name="hl_badge" value="{{ highlight.badge|default('') }}">
-                            </div>
-                            <div class="admin-field">
-                                <label for="hl_period">Période</label>
-                                <input type="text" id="hl_period" name="hl_period" value="{{ highlight.period|default('') }}">
-                            </div>
-                            <div class="admin-field admin-field--full">
-                                <label for="hl_title">Titre</label>
-                                <input type="text" id="hl_title" name="hl_title" value="{{ highlight.title|default('') }}">
-                            </div>
-                            <div class="admin-field admin-field--full">
-                                <label for="hl_quote">Citation</label>
-                                <textarea id="hl_quote" name="hl_quote" rows="3">{{ highlight.quote|default('') }}</textarea>
-                            </div>
-                            <div class="admin-field admin-field--full">
-                                <label for="hl_description">Texte explicatif</label>
-                                <textarea id="hl_description" name="hl_description" rows="4">{{ highlight.description|default('') }}</textarea>
-                            </div>
-                            <div class="admin-field admin-field--full" data-media-field>
-                                <label>Photo de l’expérience marquante</label>
-                                <input type="hidden" id="hl-image" name="hl_image" value="{{ highlight.image|default(defaultHighlightImage) }}" data-resolved-url="{{ media_url(highlight.image|default(defaultHighlightImage)) }}" data-media-target-input>
-                                <div class="admin-media-preview-box admin-media-preview-box--wide">
-                                    <img src="{{ media_url(highlight.image|default(defaultHighlightImage)) }}" alt="Expérience marquante" data-media-target-preview>
-                                </div>
-                                <div class="admin-row__actions admin-row__actions--start">
-                                    <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="hl-image" data-media-folder="parcours">Changer la photo</button>
-                                    <button type="button" class="btn-ghost admin-btn--sm" data-reset-media="hl-image" data-default-path="{{ defaultHighlightImage }}" data-default-url="{{ media_url(defaultHighlightImage) }}">Défaut</button>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
                 {% endif %}
 
-                {% include 'admin/partials/_block_builder.html.twig' with {blocksJson: blocksJson|default('[]')} only %}
+                {% if tab in ['accueil', 'cuisine'] %}
+                    {% include 'admin/partials/_block_builder.html.twig' with {blocksJson: blocksJson|default('[]')} only %}
+                {% endif %}
 
                 <div class="admin-form-actions">
                     <button type="submit" class="btn-primary">Enregistrer les modifications</button>
@@ -326,12 +309,6 @@
                         <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer l’aperçu">×</button>
                     </div>
                 </div>
-                {% if tab == 'coordonnees' %}
-                    <div class="studio-preview__tabs">
-                        <button type="button" class="studio-preview__tab is-active" data-preview-src="{{ path('app_journey') }}" data-preview-label="Le parcours">Le parcours</button>
-                        <button type="button" class="studio-preview__tab" data-preview-src="{{ path('app_contact') }}" data-preview-label="La réservation">La réservation</button>
-                    </div>
-                {% endif %}
                 <div class="studio-preview__viewport" data-preview-viewport data-preview-adaptive>
                     <iframe src="{{ previewIframeUrl }}" title="Aperçu en direct" class="studio-preview__iframe" data-preview-iframe></iframe>
                 </div>

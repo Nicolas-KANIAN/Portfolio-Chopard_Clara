@@ -1,0 +1,51 @@
+<div class="editor-outline" data-editor-outline>
+    <section class="admin-card">
+        <div class="admin-card__head">
+            <h2>Projets À la carte ({{ projects|length }})</h2>
+            <a href="{{ path('app_admin_project_new', {retour: path('app_admin_editor', {page: 'a-la-carte'})}) }}" class="btn-primary admin-btn--sm">+ Nouveau projet</a>
+        </div>
+
+        {% if projects is empty %}
+            <p class="admin-empty">Aucun projet enregistré pour le moment.</p>
+        {% else %}
+            <div class="admin-list" data-reorder-list data-reorder-url="{{ path('app_admin_project_reorder') }}" data-reorder-csrf="{{ csrf_token('project_reorder') }}">
+                {% for project in projects %}
+                    <article class="admin-row admin-row--draggable{% if not project.published %} is-draft{% endif %}" data-reorder-id="{{ project.id }}" data-editable-row="project_{{ project.id }}" data-project-row="{{ project.id }}">
+                        <span class="drag-handle" data-drag-handle title="Glisser pour réorganiser" aria-label="Déplacer {{ project.title }}">⋮⋮</span>
+                        <img src="{{ media_url(project.cover) }}" alt="{{ project.title }}" class="admin-row__thumb" data-project-row-thumb>
+
+                        <div>
+                            <h3 class="admin-row__title" data-project-row-title>{{ project.title }}</h3>
+                            <div class="admin-row__meta">
+                                <span class="admin-badge admin-badge--wine" data-project-row-cat>{{ project.category.label }}</span>
+                                <span class="admin-badge {{ project.published ? 'admin-badge--published' : 'admin-badge--draft' }}" data-project-row-badge>{{ project.published ? 'Publié' : 'Brouillon' }}</span>
+                                <span data-project-row-meta>{{ project.discipline }} · {{ project.yearLabel }}</span>
+                            </div>
+                        </div>
+
+                        <div class="admin-row__actions">
+                            <button type="button" class="btn-primary admin-btn--sm" data-open-project="{{ project.id }}">Modifier</button>
+                            <div class="admin-action-group" role="group" aria-label="Actions rapides pour {{ project.title }}">
+                                <button type="button" class="btn-icon" data-quick-toggle-project="{{ project.id }}" title="{{ project.published ? 'Passer en brouillon' : 'Publier' }}" aria-label="{{ project.published ? 'Masquer ' ~ project.title : 'Publier ' ~ project.title }}">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </button>
+                                <a href="{{ path('app_admin_project_edit', {id: project.id, retour: path('app_admin_editor', {page: 'a-la-carte'})}) }}" class="btn-icon" title="Ouvrir la fiche complète" aria-label="Fiche complète de {{ project.title }}">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+</div>
+
+<div class="editor-inspector" data-editor-inspector hidden>
+    <div class="editor-inspector__head">
+        <button type="button" class="btn-ghost admin-btn--sm" data-editor-back>← Retour à À la carte</button>
+        <strong class="editor-inspector__title" data-inspector-title>Projet</strong>
+    </div>
+
+    {% include 'admin/editor/_quick_project_panel.html.twig' %}
+</div>
