@@ -9,6 +9,7 @@ parameters:
     app.hosting_url: '%env(APP_HOSTING_URL)%'
     app.granola_url: '%env(APP_GRANOLA_URL)%'
     app.granola_live: '%env(bool:APP_GRANOLA_LIVE)%'
+    app.default_trusted_hosts: '^((www\.)?portfolio\.chopard-clara\.fr|localhost|127\.0\.0\.1)$'
 
 services:
     _defaults:
@@ -29,6 +30,20 @@ services:
         tags:
             - { name: 'asset_mapper.compiler', priority: -10 }
 
+    cache.security_bruteforce:
+        class: Symfony\Component\Cache\Adapter\FilesystemAdapter
+        arguments:
+            $namespace: 'security_bruteforce'
+            $defaultLifetime: 86400
+            $directory: '%kernel.project_dir%/var/security-cache'
+
+    cache.contact_dedup:
+        class: Symfony\Component\Cache\Adapter\FilesystemAdapter
+        arguments:
+            $namespace: 'contact_dedup'
+            $defaultLifetime: 21600
+            $directory: '%kernel.project_dir%/var/security-cache'
+
 when@dev:
     services:
         _defaults:
@@ -44,3 +59,15 @@ when@test:
             autoconfigure: true
         App\DataFixtures\:
             resource: '../src/DataFixtures/'
+        cache.security_bruteforce:
+            class: Symfony\Component\Cache\Adapter\FilesystemAdapter
+            arguments:
+                $namespace: 'security_bruteforce'
+                $defaultLifetime: 86400
+                $directory: '%kernel.cache_dir%/security-cache'
+        cache.contact_dedup:
+            class: Symfony\Component\Cache\Adapter\FilesystemAdapter
+            arguments:
+                $namespace: 'contact_dedup'
+                $defaultLifetime: 21600
+                $directory: '%kernel.cache_dir%/security-cache'

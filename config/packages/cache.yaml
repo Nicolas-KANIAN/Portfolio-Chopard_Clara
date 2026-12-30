@@ -1,9 +1,5 @@
 framework:
     cache:
-        pools:
-            cache.security_bruteforce:
-                adapter: cache.adapter.filesystem
-                default_lifetime: 86400
-            cache.contact_dedup:
-                adapter: cache.adapter.filesystem
-                default_lifetime: 21600
+        app: cache.adapter.filesystem
+        # Les pools sécurité (cache.security_bruteforce, cache.contact_dedup)
+        # sont définis dans config/services.yaml hors de var/cache/ pour survivre aux déploiements.

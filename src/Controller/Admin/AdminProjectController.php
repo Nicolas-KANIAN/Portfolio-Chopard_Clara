@@ -22,6 +22,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\String\Slugger\AsciiSlugger;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[IsGranted('ROLE_ADMIN')]
 #[Route('/admin/projets')]
@@ -33,6 +34,7 @@ final class AdminProjectController extends AbstractController
         private readonly MediaUploader $mediaUploader,
         private readonly ContentBlockSanitizer $blockSanitizer,
         private readonly SortableOrderService $orderService,
+        private readonly ValidatorInterface $validator,
     ) {
     }
 
@@ -194,6 +196,9 @@ final class AdminProjectController extends AbstractController
         $slugger = new AsciiSlugger('fr');
         $slugSource = $rawSlug !== '' ? $rawSlug : $title;
         $slug = $slugSource !== '' ? strtolower($slugger->slug($slugSource)->toString()) : '';
+        if ($rawSlug === '' && strlen($slug) > 120) {
+            $slug = rtrim(substr($slug, 0, 120), '-');
+        }
         if ($slug === '' && $title !== '') {
             $slug = 'projet-' . time();
         }
@@ -310,6 +315,16 @@ final class AdminProjectController extends AbstractController
                 $validationError = 'Le chemin de l’image de couverture est invalide (format attendu : uploads/... ou images/...).';
             } else {
                 $project->setCover($coverPath);
+            }
+        }
+
+        if ($validationError === null) {
+            $violations = $this->validator->validate($project);
+            if ($violations->count() > 0) {
+                $validationError = (string) $violations->get(0)->getMessage();
+                if ($violations->get(0)->getPropertyPath() === 'slug' || str_starts_with($violations->get(0)->getPropertyPath(), 'external')) {
+                    $openAdvanced = true;
+                }
             }
         }
 

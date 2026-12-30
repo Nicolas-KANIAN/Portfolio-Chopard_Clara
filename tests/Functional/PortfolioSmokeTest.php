@@ -1117,8 +1117,28 @@ final class PortfolioSmokeTest extends WebTestCase
 
         $client->request('GET', '/theme-custom.css');
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('max-age=31536000', (string) $client->getResponse()->headers->get('Cache-Control'));
-        self::assertStringContainsString('immutable', (string) $client->getResponse()->headers->get('Cache-Control'));
+        $unversionedCache = (string) $client->getResponse()->headers->get('Cache-Control');
+        self::assertStringContainsString('max-age=60', $unversionedCache);
+        self::assertStringContainsString('must-revalidate', $unversionedCache);
+        self::assertStringNotContainsString('immutable', $unversionedCache);
+        self::assertNotEmpty($client->getResponse()->headers->get('ETag'));
+
+        /** @var \App\Service\SiteContentProvider $contentProvider */
+        $contentProvider = self::getContainer()->get(\App\Service\SiteContentProvider::class);
+        /** @var \App\Service\ThemePaletteService $paletteService */
+        $paletteService = self::getContainer()->get(\App\Service\ThemePaletteService::class);
+        $themeVersion = $paletteService->getVersionHash($contentProvider->getAppearance());
+        $client->request('GET', '/theme-custom.css?v=' . rawurlencode($themeVersion));
+        self::assertResponseIsSuccessful();
+        $versionedCache = (string) $client->getResponse()->headers->get('Cache-Control');
+        self::assertStringContainsString('max-age=31536000', $versionedCache);
+        self::assertStringContainsString('immutable', $versionedCache);
+
+        $tokensCss = (string) file_get_contents(self::getContainer()->getParameter('kernel.project_dir') . '/assets/styles/tokens.css');
+        self::assertStringContainsString('body.card-style-shadow :is(', $tokensCss);
+        self::assertStringContainsString('.carte-grid-card', $tokensCss);
+        self::assertStringContainsString('.recipe-row', $tokensCss);
+        self::assertStringContainsString('body.card-style-minimal :is(', $tokensCss);
 
         $client->request('GET', '/sitemap.xml');
         self::assertResponseIsSuccessful();

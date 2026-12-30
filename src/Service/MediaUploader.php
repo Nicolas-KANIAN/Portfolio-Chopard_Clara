@@ -22,6 +22,7 @@ final class MediaUploader
 
     private const ALLOWED_SUBDIRS = ['projects', 'parcours'];
     private const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // 4 Mo
+    private const MAX_IMAGE_DIMENSION = 6000;
     private const MAX_PDF_BYTES = 5 * 1024 * 1024; // 5 Mo
 
     public function __construct(
@@ -49,8 +50,19 @@ final class MediaUploader
             throw new \RuntimeException('Format non pris en charge. Utilisez un fichier JPG, PNG ou WebP.');
         }
 
-        if (@getimagesize($file->getPathname()) === false) {
+        $imageInfo = @getimagesize($file->getPathname());
+        if ($imageInfo === false) {
             throw new \RuntimeException('Le fichier envoyé ne semble pas être une image valide.');
+        }
+
+        $width = (int) ($imageInfo[0] ?? 0);
+        $height = (int) ($imageInfo[1] ?? 0);
+        if ($width <= 0 || $height <= 0 || $width > self::MAX_IMAGE_DIMENSION || $height > self::MAX_IMAGE_DIMENSION) {
+            throw new \RuntimeException(sprintf(
+                'Les dimensions de l’image dépassent la limite autorisée (%d × %d px).',
+                self::MAX_IMAGE_DIMENSION,
+                self::MAX_IMAGE_DIMENSION
+            ));
         }
 
         $slugger = new AsciiSlugger('fr');
@@ -66,6 +78,7 @@ final class MediaUploader
         }
 
         $file->move($targetDir, $filename);
+        $this->stripExifMetadata($targetDir . '/' . $filename, $mime);
 
         return 'uploads/' . $subDir . '/' . $filename;
     }
@@ -119,5 +132,53 @@ final class MediaUploader
         $finfo = new \finfo(\FILEINFO_MIME_TYPE);
 
         return (string) $finfo->file($path);
+    }
+
+    /**
+     * Ré-encode proprement l'image via GD si disponible afin de supprimer
+     * les métadonnées EXIF (GPS, appareil, etc.) tout en préservant la transparence PNG/WebP.
+     */
+    private function stripExifMetadata(string $filePath, string $mime): void
+    {
+        if (!\extension_loaded('gd')) {
+            return;
+        }
+
+        $resource = match ($mime) {
+            'image/jpeg' => \function_exists('imagecreatefromjpeg') ? @imagecreatefromjpeg($filePath) : false,
+            'image/png' => \function_exists('imagecreatefrompng') ? @imagecreatefrompng($filePath) : false,
+            'image/webp' => \function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($filePath) : false,
+            default => false,
+        };
+
+        if (!$resource instanceof \GdImage) {
+            return;
+        }
+
+        $tmpPath = $filePath . '.' . bin2hex(random_bytes(4)) . '.tmp';
+        $saved = false;
+        try {
+            if ($mime === 'image/png' || $mime === 'image/webp') {
+                imagealphablending($resource, false);
+                imagesavealpha($resource, true);
+            }
+
+            $saved = match ($mime) {
+                'image/jpeg' => \function_exists('imagejpeg') && imagejpeg($resource, $tmpPath, 88),
+                'image/png' => \function_exists('imagepng') && imagepng($resource, $tmpPath, 6),
+                'image/webp' => \function_exists('imagewebp') && imagewebp($resource, $tmpPath, 86),
+                default => false,
+            };
+
+            if ($saved && is_file($tmpPath) && filesize($tmpPath) > 0) {
+                @chmod($tmpPath, 0644);
+                @rename($tmpPath, $filePath);
+            }
+        } finally {
+            imagedestroy($resource);
+            if (is_file($tmpPath)) {
+                @unlink($tmpPath);
+            }
+        }
     }
 }

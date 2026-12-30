@@ -1144,10 +1144,10 @@ final class AdminDashboardTest extends WebTestCase
             self::assertStringContainsString('no-store', (string) $client->getResponse()->headers->get('Cache-Control'));
             self::assertSame(1, $dashCrawler->filter('.dashboard-hero')->count());
             self::assertSame(1, $dashCrawler->filter('[data-dashboard-health]')->count());
-            self::assertSame(7, $dashCrawler->filter('.dashboard-health-details .admin-health-grid .status-row--link')->count());
+            self::assertSame(8, $dashCrawler->filter('.dashboard-health-details .admin-health-grid .status-row--link')->count());
             $okBanner = $dashCrawler->filter('.dashboard-health-ok');
             if ($okBanner->count() > 0) {
-                self::assertStringContainsString('7 / 7 vérifications conformes', $okBanner->text());
+                self::assertStringContainsString('8 / 8 vérifications conformes', $okBanner->text());
             } else {
                 self::assertGreaterThanOrEqual(1, $dashCrawler->filter('.dashboard-health-warnings .status-row--link')->count());
             }
@@ -1312,9 +1312,23 @@ final class AdminDashboardTest extends WebTestCase
 
             $unbanCmd = $app->find('app:security:ip-unban');
             $unbanTester = new \Symfony\Component\Console\Tester\CommandTester($unbanCmd);
-            self::assertSame(0, $unbanTester->execute(['ip' => $cliIp]));
+            self::assertSame(0, $unbanTester->execute(['ip' => $cliIp, '--email' => self::TEST_EMAIL]));
             self::assertStringContainsString('débloquée', $unbanTester->getDisplay());
+            self::assertStringContainsString(self::TEST_EMAIL, $unbanTester->getDisplay());
             self::assertFalse($guard->isBlocked($cliIp));
+
+            // 6. TooManyLoginAttemptsAuthenticationException ne doit pas ré-incrémenter AdminBruteForceGuard
+            $subscriber = self::getContainer()->get(\App\EventSubscriber\AdminBruteForceSubscriber::class);
+            $throttledReq = \Symfony\Component\HttpFoundation\Request::create('/admin/connexion', 'POST', [], [], [], ['REMOTE_ADDR' => $cliIp]);
+            $throttledEvt = new \Symfony\Component\Security\Http\Event\LoginFailureEvent(
+                new \Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException(),
+                $this->createStub(\Symfony\Component\Security\Http\Authenticator\AuthenticatorInterface::class),
+                $throttledReq,
+                null,
+                'main',
+            );
+            $subscriber->onLoginFailure($throttledEvt);
+            self::assertSame(0, $guard->getStatus($cliIp)['failures']);
         } finally {
             $guard->unban($testIp);
             $guard->unban($honeypotIp);
@@ -1350,5 +1364,147 @@ final class AdminDashboardTest extends WebTestCase
         self::assertStringContainsString('panel.inert = !open;', $previewLayoutJs);
         self::assertStringContainsString("event.key === 'Escape'", $previewLayoutJs);
         self::assertStringContainsString('data-loading-submit', $loginTwig);
+    }
+
+    public function testLot1VarcharValidationContactPurgeAndUiGuards(): void
+    {
+        $client = static::createClient();
+        $container = self::getContainer();
+        /** @var EntityManagerInterface $em */
+        $em = $container->get(EntityManagerInterface::class);
+        /** @var AdminUserRepository $userRepo */
+        $userRepo = $container->get(AdminUserRepository::class);
+        /** @var UserPasswordHasherInterface $hasher */
+        $hasher = $container->get(UserPasswordHasherInterface::class);
+
+        $createdAdmin = false;
+        $admin = $userRepo->findOneByEmail(self::TEST_EMAIL);
+        if ($admin === null) {
+            $admin = new AdminUser(self::TEST_EMAIL);
+            $admin->setRoles(['ROLE_ADMIN']);
+            $admin->setPassword($hasher->hashPassword($admin, self::TEST_PASS));
+            $em->persist($admin);
+            $em->flush();
+            $createdAdmin = true;
+        }
+        $client->loginUser($admin);
+
+        $projectDir = (string) dirname(__DIR__, 2);
+
+        // 1. Guards JS des correctifs P0-3, P0-4, P0-5, P0-6
+        $previewSyncJs = (string) file_get_contents($projectDir . '/assets/admin/preview-sync.js');
+        $headerJs = (string) file_get_contents($projectDir . '/assets/modules/header.js');
+        $mediaLibJs = (string) file_get_contents($projectDir . '/assets/admin/media-library.js');
+        $mediaTwig = (string) file_get_contents($projectDir . '/templates/admin/media/index.html.twig');
+
+        self::assertStringContainsString('bodyStyle.setProperty(k, v)', $previewSyncJs);
+        self::assertStringContainsString("titleEl?.querySelector('a') || titleEl", $previewSyncJs);
+        self::assertStringContainsString('.timeline-item__org', $previewSyncJs);
+        self::assertStringContainsString('.timeline-item__period', $previewSyncJs);
+        self::assertStringContainsString('brandMark.inert = false;', $headerJs);
+        self::assertStringContainsString('hasHydratedInspector', $mediaLibJs);
+        self::assertStringNotContainsString('<img src="" alt="" class="media-inspector__image"', $mediaTwig);
+
+        // 2. Validation VARCHAR stricte (HTTP 422) sur Projet & Parcours Quick-Edit
+        $editorCrawler = $client->request('GET', '/admin/editeur/a-la-carte');
+        self::assertResponseIsSuccessful();
+        $editorRoot = $editorCrawler->filter('[data-site-editor]');
+        $projCsrf = (string) $editorRoot->attr('data-proj-csrf');
+        $projQuickTpl = (string) $editorRoot->attr('data-proj-quick-url-template');
+        $firstProject = $em->getRepository(\App\Entity\Project::class)->findOneBy([]);
+        self::assertNotNull($firstProject);
+
+        $client->request(
+            'POST',
+            str_replace('__ID__', (string) $firstProject->getId(), $projQuickTpl),
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'],
+            json_encode([
+                '_csrf_token' => $projCsrf,
+                'title' => $firstProject->getTitle(),
+                'yearLabel' => str_repeat('2', 40),
+            ], \JSON_THROW_ON_ERROR),
+        );
+        self::assertResponseStatusCodeSame(422);
+
+        $journeyEditorCrawler = $client->request('GET', '/admin/editeur/le-parcours');
+        self::assertResponseIsSuccessful();
+        $jRoot = $journeyEditorCrawler->filter('[data-site-editor]');
+        $jourCsrf = (string) $jRoot->attr('data-jour-csrf');
+        $jourQuickTpl = (string) $jRoot->attr('data-jour-quick-url-template');
+        $firstJourney = $em->getRepository(\App\Entity\JourneyEntry::class)->findOneBy([]);
+        self::assertNotNull($firstJourney);
+
+        $client->request(
+            'POST',
+            str_replace('__ID__', (string) $firstJourney->getId(), $jourQuickTpl),
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'],
+            json_encode([
+                '_csrf_token' => $jourCsrf,
+                'title' => $firstJourney->getTitle(),
+                'organization' => $firstJourney->getOrganization(),
+                'period' => str_repeat('P', 95),
+            ], \JSON_THROW_ON_ERROR),
+        );
+        self::assertResponseStatusCodeSame(422);
+
+        // 3. Commande RGPD app:contact:purge (--dry-run puis suppression réelle)
+        $oldMsg = new \App\Entity\ContactMessage(
+            'Ancien Contact',
+            'ancien@exemple.fr',
+            null,
+            'Ancien objet RGPD',
+            'Message de test ancien pour la purge RGPD.',
+            true,
+        );
+        $ref = new \ReflectionProperty(\App\Entity\ContactMessage::class, 'createdAt');
+        $ref->setValue($oldMsg, new \DateTimeImmutable('-14 months'));
+        $recentMsg = new \App\Entity\ContactMessage(
+            'Contact Recent',
+            'recent@exemple.fr',
+            null,
+            'Objet recent RGPD',
+            'Message de test recent à conserver.',
+            true,
+        );
+        $em->persist($oldMsg);
+        $em->persist($recentMsg);
+        $em->flush();
+
+        $oldId = $oldMsg->getId();
+        $recentId = $recentMsg->getId();
+        try {
+            $app = new \Symfony\Bundle\FrameworkBundle\Console\Application($client->getKernel());
+            $purgeCmd = $app->find('app:contact:purge');
+            $tester = new \Symfony\Component\Console\Tester\CommandTester($purgeCmd);
+
+            self::assertSame(0, $tester->execute(['--months' => '12', '--dry-run' => true]));
+            self::assertStringContainsString('DRY-RUN', $tester->getDisplay());
+            $em->clear();
+            self::assertNotNull($em->find(\App\Entity\ContactMessage::class, $oldId));
+
+            self::assertSame(0, $tester->execute(['--months' => '12']));
+            $em->clear();
+            self::assertNull($em->find(\App\Entity\ContactMessage::class, $oldId));
+            self::assertNotNull($em->find(\App\Entity\ContactMessage::class, $recentId));
+        } finally {
+            $em->clear();
+            foreach ([$oldId, $recentId] as $id) {
+                $managed = $id !== null ? $em->find(\App\Entity\ContactMessage::class, $id) : null;
+                if ($managed !== null) {
+                    $em->remove($managed);
+                }
+            }
+            if ($createdAdmin) {
+                $testAdmin = self::getContainer()->get(AdminUserRepository::class)->findOneByEmail(self::TEST_EMAIL);
+                if ($testAdmin !== null) {
+                    $em->remove($testAdmin);
+                }
+            }
+            $em->flush();
+        }
     }
 }

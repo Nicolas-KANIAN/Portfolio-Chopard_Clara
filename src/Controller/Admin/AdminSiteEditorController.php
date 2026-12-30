@@ -19,6 +19,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[IsGranted('ROLE_ADMIN')]
 #[Route('/admin/editeur')]
@@ -38,6 +39,7 @@ final class AdminSiteEditorController extends AbstractController
         private readonly ProjectRepository $projectRepository,
         private readonly JourneyEntryRepository $journeyRepository,
         private readonly EntityManagerInterface $entityManager,
+        private readonly ValidatorInterface $validator,
     ) {
     }
 
@@ -93,6 +95,16 @@ final class AdminSiteEditorController extends AbstractController
             ->setYearLabel(trim((string) ($payload['yearLabel'] ?? '')))
             ->setSummary(trim((string) ($payload['summary'] ?? '')))
             ->setPublished(SiteContentEditorService::toBool($payload['published'] ?? false));
+
+        $violations = $this->validator->validate($project);
+        if ($violations->count() > 0) {
+            $errors = [];
+            foreach ($violations as $violation) {
+                $errors[] = (string) $violation->getMessage();
+            }
+
+            return new JsonResponse(['ok' => false, 'errors' => $errors], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
 
         $this->entityManager->flush();
 
@@ -182,6 +194,16 @@ final class AdminSiteEditorController extends AbstractController
             ->setBullets($bullets)
             ->setImage($normalizedImage)
             ->setIsPublished(SiteContentEditorService::toBool($payload['isPublished'] ?? false));
+
+        $violations = $this->validator->validate($entry);
+        if ($violations->count() > 0) {
+            $errors = [];
+            foreach ($violations as $violation) {
+                $errors[] = (string) $violation->getMessage();
+            }
+
+            return new JsonResponse(['ok' => false, 'errors' => $errors], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
 
         $this->entityManager->flush();
 

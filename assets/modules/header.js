@@ -24,6 +24,10 @@ export function initHeader(prefersReducedMotion) {
         if (!isMobile) {
             navMenu.inert = false;
             navMenu.removeAttribute('aria-hidden');
+            if (brandMark) {
+                brandMark.inert = false;
+                brandMark.removeAttribute('aria-hidden');
+            }
             return;
         }
         navMenu.inert = !isOpen;

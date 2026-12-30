@@ -9,6 +9,7 @@ use App\Enum\ProjectTemplate;
 use App\Repository\ProjectRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ProjectRepository::class)]
 #[ORM\Table(name: 'project')]
@@ -20,30 +21,37 @@ class Project implements SortableEntityInterface
     private ?int $id = null;
 
     #[ORM\Column(length: 120, unique: true)]
+    #[Assert\Length(max: 120, maxMessage: 'L’adresse web courte (slug) ne peut pas dépasser {{ limit }} caractères.')]
     private string $slug = '';
 
     #[ORM\Column]
     private int $position = 1;
 
     #[ORM\Column(length: 40)]
+    #[Assert\Length(max: 40, maxMessage: 'Le numéro du projet ne peut pas dépasser {{ limit }} caractères.')]
     private string $numberLabel = '';
 
     #[ORM\Column(length: 180)]
+    #[Assert\Length(max: 180, maxMessage: 'Le titre du projet ne peut pas dépasser {{ limit }} caractères.')]
     private string $title = '';
 
     #[ORM\Column(length: 255)]
+    #[Assert\Length(max: 255, maxMessage: 'Le sous-titre ne peut pas dépasser {{ limit }} caractères.')]
     private string $subtitle = '';
 
     #[ORM\Column(type: 'string', length: 40, enumType: ProjectCategory::class)]
     private ProjectCategory $category;
 
     #[ORM\Column(length: 80)]
+    #[Assert\Length(max: 80, maxMessage: 'Le libellé de catégorie ne peut pas dépasser {{ limit }} caractères.')]
     private string $categoryLabel = '';
 
     #[ORM\Column(length: 100)]
+    #[Assert\Length(max: 100, maxMessage: 'La discipline ne peut pas dépasser {{ limit }} caractères.')]
     private string $discipline = '';
 
     #[ORM\Column(length: 30)]
+    #[Assert\Length(max: 30, maxMessage: 'L’année ne peut pas dépasser {{ limit }} caractères.')]
     private string $yearLabel = '';
 
     #[ORM\Column(type: Types::TEXT)]
@@ -56,21 +64,26 @@ class Project implements SortableEntityInterface
     private string $deliverablesShort = '';
 
     #[ORM\Column(length: 80)]
+    #[Assert\Length(max: 80, maxMessage: 'Le titre de note ne peut pas dépasser {{ limit }} caractères.')]
     private string $noteLabel = '';
 
     #[ORM\Column(length: 160)]
+    #[Assert\Length(max: 160, maxMessage: 'Le texte de note ne peut pas dépasser {{ limit }} caractères.')]
     private string $noteText = '';
 
     #[ORM\Column(length: 30)]
+    #[Assert\Length(max: 30, maxMessage: 'Le type de maquette ne peut pas dépasser {{ limit }} caractères.')]
     private string $mockup = 'editorial';
 
     #[ORM\Column(type: 'string', length: 30, enumType: ProjectTemplate::class)]
     private ProjectTemplate $template;
 
     #[ORM\Column(length: 255)]
+    #[Assert\Length(max: 255, maxMessage: 'Le chemin de l’image de couverture ne peut pas dépasser {{ limit }} caractères.')]
     private string $cover = '';
 
     #[ORM\Column(length: 255)]
+    #[Assert\Length(max: 255, maxMessage: 'Le texte alternatif de la couverture ne peut pas dépasser {{ limit }} caractères.')]
     private string $coverAlt = '';
 
     /** @var list<string> */
@@ -98,12 +111,15 @@ class Project implements SortableEntityInterface
     private array $contentBlocks = [];
 
     #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255, maxMessage: 'Le lien externe ne peut pas dépasser {{ limit }} caractères.')]
     private ?string $externalUrl = null;
 
     #[ORM\Column(length: 120, nullable: true)]
+    #[Assert\Length(max: 120, maxMessage: 'Le libellé du lien externe ne peut pas dépasser {{ limit }} caractères.')]
     private ?string $externalLabel = null;
 
     #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255, maxMessage: 'La note de lien externe ne peut pas dépasser {{ limit }} caractères.')]
     private ?string $externalNote = null;
 
     #[ORM\Column]

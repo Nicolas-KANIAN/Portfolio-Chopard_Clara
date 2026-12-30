@@ -233,8 +233,8 @@
 .card {
     background-color: var(--color-surface);
     border-radius: var(--radius-md);
-    border: 1px solid rgba(54, 46, 37, 0.08);
-    box-shadow: var(--shadow-soft);
+    border: var(--card-border);
+    box-shadow: var(--card-shadow);
     overflow: hidden;
     transition: transform var(--transition-base), box-shadow var(--transition-base);
 }

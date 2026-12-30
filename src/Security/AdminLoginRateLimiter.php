@@ -53,6 +53,16 @@ final class AdminLoginRateLimiter implements RequestRateLimiterInterface
         $this->ipLimiter->create($ipKey)->reset();
     }
 
+    public function resetForIp(string $ip, ?string $username = null): void
+    {
+        $normalizedIp = trim($ip) !== '' ? trim($ip) : 'unknown';
+        $this->ipLimiter->create($this->buildIpKey($normalizedIp))->reset();
+
+        if ($username !== null && trim($username) !== '') {
+            $this->localLimiter->create($this->buildLocalKey($normalizedIp, $username))->reset();
+        }
+    }
+
     /**
      * @return array{0: string, 1: string}
      */
@@ -62,11 +72,21 @@ final class AdminLoginRateLimiter implements RequestRateLimiterInterface
         if ($ip === '') {
             $ip = 'unknown';
         }
-        $username = mb_strtolower(trim((string) $request->request->get('_username', '')));
+        $username = (string) $request->request->get('_username', '');
 
         return [
-            hash('sha256', 'login-local|' . $ip . '|' . $username),
-            hash('sha256', 'login-ip|' . $ip),
+            $this->buildLocalKey($ip, $username),
+            $this->buildIpKey($ip),
         ];
+    }
+
+    private function buildLocalKey(string $ip, string $username): string
+    {
+        return hash('sha256', 'login-local|' . $ip . '|' . mb_strtolower(trim($username)));
+    }
+
+    private function buildIpKey(string $ip): string
+    {
+        return hash('sha256', 'login-ip|' . $ip);
     }
 }
