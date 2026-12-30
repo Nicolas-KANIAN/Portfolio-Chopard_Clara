@@ -1119,4 +1119,48 @@ final class PortfolioSmokeTest extends WebTestCase
         }
         self::assertStringContainsString(':focus:not(:focus-visible)', $layoutCss, 'Les contours de focus au clic/tap doivent être supprimés.');
     }
+
+    public function testContactFormPreventsDuplicateSubmissionAndDoubleClickSpam(): void
+    {
+        $client = static::createClient([], ['REMOTE_ADDR' => '10.3.0.42']);
+        $crawler = $client->request('GET', '/la-reservation');
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $crawler->filter('button[data-contact-submit]')->count());
+
+        /** @var ContactMessageRepository $msgRepo */
+        $msgRepo = self::getContainer()->get(ContactMessageRepository::class);
+        $before = count($msgRepo->findAll());
+
+        /** @var ContactFormGuard $guard */
+        $guard = self::getContainer()->get(ContactFormGuard::class);
+        $past = $guard->createTimestampToken(time() - 10);
+
+        $values = [
+            'contact[fullName]' => 'Camille Doubleclic',
+            'contact[email]' => 'doubleclic@maison-exemple.fr',
+            'contact[subject]' => 'Test anti doublon',
+            'contact[message]' => 'Ce message ne doit être envoyé et enregistré qu’une seule fois.',
+            'contact[issuedAt]' => $past['ts'],
+            'contact[issuedSig]' => $past['sig'],
+        ];
+
+        // 1er envoi -> 1 message persisté + 1 e-mail envoyé
+        $form1 = $crawler->selectButton('Envoyer la réservation')->form($values);
+        $form1['contact[rgpdConsent]']->tick();
+        $client->submit($form1);
+        self::assertResponseRedirects('/la-reservation');
+        self::assertEmailCount(1);
+        self::assertCount($before + 1, $msgRepo->findAll());
+
+        // 2e et 3e envois rapides (double/triple clic) -> 0 doublon BDD, 0 e-mail supplémentaire
+        for ($i = 0; $i < 2; $i++) {
+            $crawlerReload = $client->request('GET', '/la-reservation');
+            $dupForm = $crawlerReload->selectButton('Envoyer la réservation')->form($values);
+            $dupForm['contact[rgpdConsent]']->tick();
+            $client->submit($dupForm);
+            self::assertResponseRedirects('/la-reservation');
+            self::assertEmailCount(0);
+            self::assertCount($before + 1, $msgRepo->findAll());
+        }
+    }
 }

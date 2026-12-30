@@ -6,8 +6,44 @@ export function initContactForm(prefersReducedMotion = false) {
     const checkbox = form.querySelector('[data-rgpd-checkbox]');
     const errorEl = form.querySelector('[data-rgpd-error]');
     const errorTextEl = form.querySelector('[data-rgpd-error-text]');
+    const submitBtn = form.querySelector('[data-contact-submit]');
 
-    if (!box || !checkbox || !errorEl) return;
+    const defaultBtnLabel = submitBtn?.textContent?.trim() || 'Envoyer la réservation';
+    const loadingBtnLabel = submitBtn?.getAttribute('data-loading-label') || 'Envoi en cours…';
+    let isSubmitting = false;
+
+    const resetSubmitState = () => {
+        isSubmitting = false;
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('is-submitting');
+            submitBtn.removeAttribute('aria-busy');
+            submitBtn.textContent = defaultBtnLabel;
+        }
+    };
+
+    const lockSubmitState = () => {
+        isSubmitting = true;
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.classList.add('is-submitting');
+            submitBtn.setAttribute('aria-busy', 'true');
+            submitBtn.textContent = loadingBtnLabel;
+        }
+    };
+
+    window.addEventListener('pageshow', resetSubmitState);
+
+    if (!box || !checkbox || !errorEl) {
+        form.addEventListener('submit', (event) => {
+            if (isSubmitting) {
+                event.preventDefault();
+                return;
+            }
+            lockSubmitState();
+        });
+        return;
+    }
 
     const errorId = errorEl.id || 'rgpd-consent-error';
     const defaultMessage = errorEl.dataset.defaultMessage
@@ -31,6 +67,11 @@ export function initContactForm(prefersReducedMotion = false) {
     };
 
     form.addEventListener('submit', (event) => {
+        if (isSubmitting) {
+            event.preventDefault();
+            return;
+        }
+
         if (!checkbox.checked) {
             event.preventDefault();
             showRgpdError();
@@ -39,7 +80,10 @@ export function initContactForm(prefersReducedMotion = false) {
                 block: 'center',
             });
             checkbox.focus({ preventScroll: true });
+            return;
         }
+
+        lockSubmitState();
     });
 
     checkbox.addEventListener('change', () => {

@@ -77,9 +77,8 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
 
         if ($isAdmin) {
             $headers->set('Cache-Control', 'no-store, private');
-        }
-
-        if ($isAdmin || $response->getStatusCode() >= 400) {
+            $headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        } elseif ($response->getStatusCode() >= 400) {
             $headers->set('X-Robots-Tag', 'noindex, nofollow');
         }
 
