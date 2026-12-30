@@ -1,58 +1,67 @@
 <div class="editor-inspector__panel" data-inspector-panel="quick_journey" hidden>
-    <form class="admin-card studio-editor__form" data-quick-journey-form>
-        <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
-        <input type="hidden" name="id" data-qj-id>
+    <form class="admin-card editor-inspector__form" data-quick-journey-form>
+        <div class="editor-quick-topbar">
+            <span class="admin-help">Édition rapide des champs principaux</span>
+            <a href="#" class="admin-inline-link" data-qj-full-link>Ouvrir la fiche complète →</a>
+        </div>
+        <div class="editor-inspector__body">
+            <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
+            <input type="hidden" name="id" data-qj-id>
 
-        <div class="admin-form-grid">
-            <div class="admin-field admin-field--full">
-                <label for="qj_title">Titre / Intitulé *</label>
-                <input type="text" id="qj_title" name="title" data-qj-title required>
-            </div>
-
-            <div class="admin-field admin-field--full">
-                <label for="qj_org">Organisation / Lieu *</label>
-                <input type="text" id="qj_org" name="organization" data-qj-org required>
-            </div>
-
-            <div class="admin-field">
-                <label for="qj_period">Période *</label>
-                <input type="text" id="qj_period" name="period" data-qj-period required>
-            </div>
-
-            <div class="admin-field">
-                <label for="qj_badge">Badge (optionnel)</label>
-                <input type="text" id="qj_badge" name="badge" data-qj-badge>
-            </div>
-
-            <div class="admin-field admin-field--full">
-                <label for="qj_bullets">Points clés (une puce par ligne)</label>
-                <textarea id="qj_bullets" name="bullets" rows="4" data-qj-bullets></textarea>
-            </div>
-
-            <div class="admin-field admin-field--full" data-media-field>
-                <label>Image</label>
-                <input type="hidden" id="qj-image-input" name="image" data-qj-image data-media-target-input>
-                <div class="admin-media-preview-box">
-                    <img src="" alt="Aperçu image" data-qj-image-preview data-media-target-preview hidden>
+            <div class="admin-form-grid">
+                <div class="admin-field admin-field--full">
+                    <label for="qj_title">Titre / Intitulé *</label>
+                    <input type="text" id="qj_title" name="title" data-qj-title required>
                 </div>
-                <div class="admin-row__actions admin-row__actions--start">
-                    <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="qj-image-input" data-media-folder="parcours">Changer la photo</button>
-                    <button type="button" class="btn-ghost admin-btn--sm" data-qj-clear-image>Retirer</button>
-                </div>
-            </div>
 
-            <div class="admin-field admin-field--full">
-                <label class="toggle-switch">
-                    <input type="checkbox" class="toggle-switch__input" name="isPublished" value="1" data-qj-published>
-                    <span class="toggle-switch__track" aria-hidden="true"><span class="toggle-switch__thumb"></span></span>
-                    <span>Visible sur Le parcours</span>
-                </label>
+                <div class="admin-field admin-field--full">
+                    <label for="qj_org">Organisation / Lieu *</label>
+                    <input type="text" id="qj_org" name="organization" data-qj-org required>
+                </div>
+
+                <div class="admin-field">
+                    <label for="qj_period">Période *</label>
+                    <input type="text" id="qj_period" name="period" data-qj-period required>
+                </div>
+
+                <div class="admin-field">
+                    <label for="qj_badge">Badge (optionnel)</label>
+                    <input type="text" id="qj_badge" name="badge" data-qj-badge>
+                </div>
+
+                <div class="admin-field admin-field--full">
+                    <label for="qj_bullets">Points clés (une puce par ligne)</label>
+                    <textarea id="qj_bullets" name="bullets" rows="4" data-qj-bullets></textarea>
+                </div>
+
+                <div class="admin-field admin-field--full" data-media-field>
+                    <label>Image</label>
+                    <input type="hidden" id="qj-image-input" name="image" data-qj-image data-media-target-input>
+                    <div class="admin-media-preview-box">
+                        <img src="" alt="Aperçu image" data-qj-image-preview data-media-target-preview hidden>
+                    </div>
+                    <div class="admin-row__actions admin-row__actions--start">
+                        <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="qj-image-input" data-media-folder="parcours">Changer la photo</button>
+                        <button type="button" class="btn-ghost admin-btn--sm" data-qj-clear-image>Retirer</button>
+                    </div>
+                </div>
+
+                <div class="admin-field admin-field--full">
+                    <label class="toggle-switch">
+                        <input type="checkbox" class="toggle-switch__input" name="isPublished" value="1" data-qj-published>
+                        <span class="toggle-switch__track" aria-hidden="true"><span class="toggle-switch__thumb"></span></span>
+                        <span>Visible sur Le parcours</span>
+                    </label>
+                </div>
             </div>
         </div>
 
-        <div class="admin-form-actions editor-quick-footer">
-            <button type="submit" class="btn-primary admin-btn--sm" data-save-btn>Enregistrer</button>
-            <a href="#" class="btn-secondary admin-btn--sm" data-qj-full-link>Ouvrir la fiche complète →</a>
+        <div class="editor-inspector__footer">
+            <span class="editor-dirty-pill" data-inspector-dirty-indicator><span class="editor-dirty-pill__dot" aria-hidden="true"></span><span data-dirty-text>Enregistré</span></span>
+            <div class="editor-inspector__footer-actions">
+                <button type="button" class="btn-secondary admin-btn--sm" data-editor-cancel>Annuler</button>
+                <button type="submit" class="btn-primary admin-btn--sm editor-save-btn" data-save-btn><span>Enregistrer</span><kbd class="btn-kbd" aria-hidden="true">Ctrl S</kbd></button>
+            </div>
         </div>
     </form>
 </div>

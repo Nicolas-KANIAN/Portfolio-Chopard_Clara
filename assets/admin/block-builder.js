@@ -1,3 +1,5 @@
+import { openStudioConfirm } from './controls.js';
+
 const BLOCK_LABELS = {
     text: 'Texte éditorial',
     text_image: 'Duo Texte + Image',
@@ -321,9 +323,16 @@ export function initBlockBuilder() {
                     render();
                 });
 
-                addBtn('Supprimer', 'Supprimer le bloc', () => {
-                    if (hasBlockContent(block) && !window.confirm(`Supprimer le bloc « ${BLOCK_LABELS[block.type] || block.type} » et son contenu ?`)) {
-                        return;
+                addBtn('Supprimer', 'Supprimer le bloc', async () => {
+                    if (hasBlockContent(block)) {
+                        const choice = await openStudioConfirm({
+                            title: 'Supprimer ce bloc ?',
+                            message: `Le bloc « ${BLOCK_LABELS[block.type] || block.type} » contient déjà du texte ou une image. Voulez-vous vraiment le retirer ?`,
+                            primaryLabel: 'Supprimer le bloc',
+                            primaryDanger: true,
+                            cancelLabel: 'Annuler',
+                        });
+                        if (choice !== 'primary') return;
                     }
                     blocks.splice(idx, 1);
                     collapsed.clear();
@@ -482,6 +491,17 @@ export function initBlockBuilder() {
                 syncHidden();
                 render();
             });
+        });
+
+        builder.addEventListener('studio:blocks-restore', () => {
+            try {
+                const parsed = JSON.parse(hiddenInput.value || '[]');
+                blocks = Array.isArray(parsed) ? parsed : [];
+            } catch {
+                blocks = [];
+            }
+            collapsed.clear();
+            render();
         });
 
         render();

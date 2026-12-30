@@ -304,7 +304,9 @@ final class AdminProjectController extends AbstractController
             }
         }
 
-        $returnUrl = SiteContentEditorService::sanitizeAdminReturnUrl((string) $request->query->get('retour', ''));
+        $returnUrl = SiteContentEditorService::sanitizeAdminReturnUrl(
+            $request->request->getString('retour', '') ?: $request->query->getString('retour', '')
+        );
 
         if ($validationError !== null) {
             if ($videoPath === '' && array_key_exists('videoPath', $media)) {
@@ -333,7 +335,7 @@ final class AdminProjectController extends AbstractController
                 $project->setMedia($media);
                 $this->addFlash('error', $e->getMessage());
 
-                return $this->renderForm($project, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY);
+                return $this->renderForm($project, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY, false, $returnUrl);
             }
         }
 
@@ -353,7 +355,7 @@ final class AdminProjectController extends AbstractController
                 $project->setMedia($media);
                 $this->addFlash('error', $e->getMessage());
 
-                return $this->renderForm($project, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY);
+                return $this->renderForm($project, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY, false, $returnUrl);
             }
         }
 
@@ -366,12 +368,13 @@ final class AdminProjectController extends AbstractController
 
         $this->addFlash('success', $isNew ? 'Le nouveau projet a bien été créé.' : 'Les modifications du projet ont été enregistrées.');
 
-        $returnUrl = SiteContentEditorService::sanitizeAdminReturnUrl((string) $request->query->get('retour', ''));
+        if ($returnUrl !== null) {
+            return $this->redirect($returnUrl);
+        }
 
-        return $this->redirectToRoute('app_admin_project_edit', array_filter([
+        return $this->redirectToRoute('app_admin_project_edit', [
             'id' => $project->getId(),
-            'retour' => $returnUrl,
-        ]));
+        ]);
     }
 
     private function renderForm(Project $project, bool $isNew, int $status = Response::HTTP_OK, bool $openAdvanced = false, ?string $returnUrl = null): Response

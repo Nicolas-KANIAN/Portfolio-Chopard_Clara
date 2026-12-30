@@ -12,10 +12,13 @@
         <div class="studio-editor">
             <form method="post" enctype="multipart/form-data" class="studio-editor__form" data-dirty-form data-live-card-form data-loading-submit>
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token(isNew ? 'journey_new' : 'journey_edit_' ~ entry.id) }}">
+                {% if returnUrl|default(null) %}
+                    <input type="hidden" name="retour" value="{{ returnUrl }}">
+                {% endif %}
 
                 <div class="studio-toolbar" data-sticky-save>
                     <div class="studio-toolbar__left">
-                        <a href="{{ returnUrl|default(null) ?: path('app_admin_journey') }}" class="btn-ghost admin-btn--sm">{{ returnUrl|default(null) ? '← Retour à l’éditeur' : '← Parcours' }}</a>
+                        <a href="{{ returnUrl|default(null) ?: path('app_admin_journey') }}" class="btn-ghost admin-btn--sm" data-dirty-exit-link>{{ returnUrl|default(null) ? '← Retour à l’éditeur' : '← Parcours' }}</a>
                         <span class="studio-toolbar__state" data-dirty-indicator>Enregistré</span>
                     </div>
                     <div class="studio-toolbar__right">
@@ -137,7 +140,7 @@
 
                     <div class="admin-form-actions">
                         <button type="submit" class="btn-primary" data-loading-label="Enregistrement…">{{ isNew ? 'Ajouter au parcours' : 'Enregistrer les modifications' }}</button>
-                        <a href="{{ returnUrl|default(null) ?: path('app_admin_journey') }}" class="btn-secondary">Annuler</a>
+                        <a href="{{ returnUrl|default(null) ?: path('app_admin_journey') }}" class="btn-secondary" data-dirty-exit-link>Annuler</a>
                     </div>
                 </section>
             </form>

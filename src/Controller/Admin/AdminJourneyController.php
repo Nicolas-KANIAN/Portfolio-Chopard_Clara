@@ -208,7 +208,9 @@ final class AdminJourneyController extends AbstractController
             ->setIsUpcoming($request->request->getBoolean('isUpcoming'))
             ->setIsPublished($request->request->getBoolean('isPublished'));
 
-        $returnUrl = SiteContentEditorService::sanitizeAdminReturnUrl($request->query->getString('retour', ''));
+        $returnUrl = SiteContentEditorService::sanitizeAdminReturnUrl(
+            $request->request->getString('retour', '') ?: $request->query->getString('retour', '')
+        );
 
         if ($title === '' || $org === '' || $period === '') {
             $this->addFlash('error', 'L’intitulé, l’établissement et la période sont obligatoires.');

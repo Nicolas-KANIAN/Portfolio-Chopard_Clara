@@ -179,5 +179,22 @@
                 <div class="admin-media-picker-grid" data-media-modal-grid></div>
             </div>
         </div>
+
+        {# Modale partagée : Confirmation / Anti-perte de modifications (100 % CSP 'self') #}
+        <div class="admin-modal admin-modal--confirm" data-studio-confirm-modal hidden aria-modal="true" role="dialog" aria-labelledby="studio-confirm-title">
+            <div class="admin-modal__backdrop" data-confirm-backdrop></div>
+            <div class="admin-modal__panel admin-modal__panel--confirm">
+                <div class="admin-modal__head admin-modal__head--confirm">
+                    <h2 id="studio-confirm-title" data-confirm-title>Confirmation</h2>
+                    <button type="button" class="btn-icon" data-confirm-close aria-label="Fermer la boîte de dialogue">×</button>
+                </div>
+                <p class="admin-confirm__message" data-confirm-message></p>
+                <div class="admin-confirm__actions">
+                    <button type="button" class="btn-ghost admin-btn--sm" data-confirm-cancel>Rester ici</button>
+                    <button type="button" class="btn-secondary admin-btn--sm" data-confirm-secondary hidden>Ignorer les modifications</button>
+                    <button type="button" class="btn-primary admin-btn--sm" data-confirm-primary>Confirmer</button>
+                </div>
+            </div>
+        </div>
     </body>
 </html>
