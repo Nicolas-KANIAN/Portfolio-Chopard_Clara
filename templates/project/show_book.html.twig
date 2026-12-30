@@ -9,6 +9,10 @@
 {% block vendor_stylesheets %}
     <link rel="stylesheet" href="{{ asset('lib/glightbox/glightbox.min.css') }}">
 {% endblock %}
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/projects.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/flipbook.css') }}">
+{% endblock %}
 {% block vendor_javascripts %}
     <script src="{{ asset('lib/glightbox/glightbox.min.js') }}" defer></script>
 {% endblock %}
@@ -188,7 +192,7 @@
                     </aside>
                 {% endif %}
             </div>
-            {% set isAdminPreview = app.request and app.request.query.getBoolean('admin_preview') %}
+            {% set isAdminPreview = is_granted('ROLE_ADMIN') and app.request and app.request.query.getBoolean('admin_preview') %}
             {% if project.contentBlocks|default([])|length > 0 or isAdminPreview %}
                 <div class="live-blocks-slot" data-live-blocks-container>
                     {% include 'partials/_content_blocks.html.twig' with {blocks: project.contentBlocks|default([])} only %}

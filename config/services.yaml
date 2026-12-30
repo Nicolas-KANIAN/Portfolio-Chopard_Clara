@@ -1,7 +1,8 @@
 parameters:
     app.contact_recipient_email: '%env(CONTACT_RECIPIENT_EMAIL)%'
     app.contact_sender_email: '%env(MAILER_FROM)%'
-    app.contact_phone: '07 71 82 91 48'
+    app.default_contact_phone: '07 71 82 91 48'
+    app.contact_phone: '%env(default:app.default_contact_phone:CONTACT_PHONE)%'
     app.contact_min_fill_seconds: 2
     app.linkedin_url: '%env(APP_LINKEDIN_URL)%'
     app.hosting_name: '%env(APP_HOSTING_NAME)%'

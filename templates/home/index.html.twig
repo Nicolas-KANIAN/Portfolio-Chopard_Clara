@@ -11,6 +11,10 @@
         {% include 'partials/_glightbox_css.html.twig' %}
     {% endif %}
 {% endblock %}
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/scrollytelling.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/home.css') }}">
+{% endblock %}
 {% block vendor_javascripts %}
     <script src="{{ asset('lib/swiper/swiper-bundle.min.js') }}" defer></script>
     {% if homeBlocks|default([])|length > 0 %}
@@ -102,13 +106,13 @@
             <div class="bio-grid">
                 <div class="bio-mosaic" data-anim="bio-mosaic">
                     <figure class="bio-mosaic__frame bio-mosaic__frame--dish" data-bio-parallax="-8" data-editable-key="bio-img-dish" data-editable-label="Photo assiette" data-editable-target="contents:accueil">
-                        <img src="{{ media_url(dishSrc) }}" alt="Dressage gastronomique de Saint-Jacques snackées, tuile dentelle et émulsion safranée"{% if dishDim %} width="{{ dishDim.width }}" height="{{ dishDim.height }}"{% endif %}>
+                        <img src="{{ media_url(dishSrc) }}" alt="Dressage gastronomique de Saint-Jacques snackées, tuile dentelle et émulsion safranée"{% if dishDim %} width="{{ dishDim.width }}" height="{{ dishDim.height }}"{% endif %} loading="lazy" decoding="async">
                     </figure>
                     <figure class="bio-mosaic__frame bio-mosaic__frame--portrait" data-bio-parallax="4" data-editable-key="bio-img-portrait" data-editable-label="Photo portrait" data-editable-target="contents:accueil">
-                        <img src="{{ media_url(portraitSrc) }}" alt="Portrait de Clara Chopard"{% if portraitDim %} width="{{ portraitDim.width }}" height="{{ portraitDim.height }}"{% endif %}>
+                        <img src="{{ media_url(portraitSrc) }}" alt="Portrait de Clara Chopard"{% if portraitDim %} width="{{ portraitDim.width }}" height="{{ portraitDim.height }}"{% endif %} loading="lazy" decoding="async">
                     </figure>
                     <figure class="bio-mosaic__frame bio-mosaic__frame--spices" data-bio-parallax="8" data-editable-key="bio-img-spices" data-editable-label="Photo nature morte" data-editable-target="contents:accueil">
-                        <img src="{{ media_url(spicesSrc) }}" alt="Nature morte culinaire sur travertin : figues, tomates anciennes, romarin, baies roses et huile d’olive"{% if spicesDim %} width="{{ spicesDim.width }}" height="{{ spicesDim.height }}"{% endif %}>
+                        <img src="{{ media_url(spicesSrc) }}" alt="Nature morte culinaire sur travertin : figues, tomates anciennes, romarin, baies roses et huile d’olive"{% if spicesDim %} width="{{ spicesDim.width }}" height="{{ spicesDim.height }}"{% endif %} loading="lazy" decoding="async">
                     </figure>
                 </div>
 
@@ -272,7 +276,7 @@
                                             <span>
                                                 {% if project.template == 'book' %}
                                                     Feuilleter l’ouvrage
-                                                {% elseif project.slug == 'pub-caudalie' %}
+                                                {% elseif project.template == 'audiovisual' %}
                                                     Voir le film publicitaire
                                                 {% else %}
                                                     Consulter le projet
@@ -359,7 +363,7 @@
                             <div class="swiper-slide">
                                 <article class="carte-mobile-card">
                                     <a class="carte-mobile-card__frame" href="{{ path('app_project_show', {slug: project.slug}) }}">
-                                        <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %}{% if loop.first %} fetchpriority="high"{% else %} loading="lazy" decoding="async"{% endif %}>
+                                        <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %} loading="lazy" decoding="async">
                                     </a>
                                     <div class="carte-mobile-card__body">
                                         <div class="carte-mobile-card__meta">
@@ -374,7 +378,7 @@
                                             <a class="btn btn--outline-wine btn--sm" href="{{ path('app_project_show', {slug: project.slug}) }}">
                                                 {% if project.template == 'book' %}
                                                     Feuilleter l’ouvrage
-                                                {% elseif project.slug == 'pub-caudalie' %}
+                                                {% elseif project.template == 'audiovisual' %}
                                                     Voir le film publicitaire
                                                 {% else %}
                                                     Consulter le projet

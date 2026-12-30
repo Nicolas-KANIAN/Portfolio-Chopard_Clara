@@ -6,6 +6,10 @@
 {% block canonical_tag %}{% endblock %}
 {% block og_url_tag %}{% endblock %}
 
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/error.css') }}">
+{% endblock %}
+
 {% block body %}
     <section class="error-page">
         <div class="container container--narrow">

@@ -17,6 +17,9 @@
 {% block vendor_stylesheets %}
     {% include 'partials/_glightbox_css.html.twig' %}
 {% endblock %}
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/projects.css') }}">
+{% endblock %}
 {% block vendor_javascripts %}
     {% include 'partials/_glightbox_js.html.twig' %}
 {% endblock %}
@@ -174,7 +177,7 @@
                                 <a class="btn btn--wine btn--sm" href="{{ path('app_project_show', {slug: project.slug}) }}">
                                     {% if project.template == 'book' %}
                                         Feuilleter l’ouvrage
-                                    {% elseif project.slug == 'pub-caudalie' %}
+                                    {% elseif project.template == 'audiovisual' %}
                                         Voir le film publicitaire
                                     {% else %}
                                         Découvrir l’étude de cas

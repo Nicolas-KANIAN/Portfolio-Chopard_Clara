@@ -70,6 +70,7 @@ export function initScrollytelling(getHeaderH) {
         const isAdminPreview = document.body.classList.contains('is-admin-preview')
             || new URLSearchParams(window.location.search).get('admin_preview') === '1';
         const mqDisabled = window.matchMedia('(max-width: 960px), (prefers-reduced-motion: reduce)');
+        const isMotionDisabled = () => mqDisabled.matches || document.body.classList.contains('motion-static');
         const mqFinePointer = window.matchMedia('(pointer: fine)');
         const staggerLists = copies.map((c) => Array.from(c.querySelectorAll('[data-stagger]')));
         let currentActive = -1;
@@ -198,7 +199,7 @@ export function initScrollytelling(getHeaderH) {
 
         const tick = () => {
             rafId = null;
-            if (mqDisabled.matches) return;
+            if (isMotionDisabled()) return;
 
             const diff = targetProgress - smoothProgress;
             if (!hasRenderedOnce || Math.abs(diff) < 0.00035) {
@@ -214,7 +215,7 @@ export function initScrollytelling(getHeaderH) {
         };
 
         const scheduleUpdate = () => {
-            if (mqDisabled.matches) return;
+            if (isMotionDisabled()) return;
             targetProgress = computeTargetProgress();
             if (rafId === null) {
                 rafId = window.requestAnimationFrame(tick);
@@ -265,7 +266,7 @@ export function initScrollytelling(getHeaderH) {
                 });
             };
             sticky.addEventListener('pointermove', (e) => {
-                if (mqDisabled.matches) return;
+                if (isMotionDisabled()) return;
                 const activeFrame = visuals[currentActive]?.querySelector('[data-story-tilt]');
                 if (!activeFrame) return;
                 const rect = sticky.getBoundingClientRect();
@@ -280,7 +281,7 @@ export function initScrollytelling(getHeaderH) {
         }
 
         document.addEventListener('keydown', (e) => {
-            if (mqDisabled.matches) return;
+            if (isMotionDisabled()) return;
             if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
             const tag = (document.activeElement?.tagName || '').toLowerCase();
             if (tag === 'input' || tag === 'textarea' || tag === 'select') return;

@@ -10,6 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: ContactMessageRepository::class)]
 #[ORM\Table(name: 'contact_message')]
+#[ORM\Index(name: 'idx_contact_read_created', columns: ['is_read', 'created_at'])]
 class ContactMessage
 {
     #[ORM\Id]

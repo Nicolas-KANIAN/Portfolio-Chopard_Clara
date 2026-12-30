@@ -8,7 +8,8 @@ import { initProjectFilters } from './modules/filters.js';
 import { initContactForm } from './modules/contact-form.js';
 
 function bootstrapPortfolio() {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        || document.body.classList.contains('motion-static');
     if (!prefersReducedMotion) {
         document.documentElement.classList.add('js-anim');
     }

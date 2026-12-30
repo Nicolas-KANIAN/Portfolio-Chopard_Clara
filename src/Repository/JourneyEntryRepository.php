@@ -21,14 +21,11 @@ final class JourneyEntryRepository extends ServiceEntityRepository
     /**
      * @return list<JourneyEntry>
      */
-    public function findPublishedBySection(string $section): array
+    public function findAllOrdered(): array
     {
         return $this->createQueryBuilder('j')
-            ->where('j.section = :section')
-            ->andWhere('j.isPublished = :pub')
-            ->setParameter('section', $section)
-            ->setParameter('pub', true)
-            ->orderBy('j.position', 'ASC')
+            ->orderBy('j.section', 'ASC')
+            ->addOrderBy('j.position', 'ASC')
             ->addOrderBy('j.id', 'ASC')
             ->getQuery()
             ->getResult();

@@ -103,7 +103,7 @@
     margin: 0 -1.65rem 1.15rem;
     padding: 0.6rem 1rem 0;
     background-color: var(--color-sand-light);
-    border-bottom: 4px solid #C6A992;
+    border-bottom: 4px solid var(--color-gold-light);
     display: flex;
     justify-content: center;
     align-items: flex-end;
@@ -152,9 +152,9 @@
     position: relative;
     height: 14px;
     margin-top: 0;
-    background-color: #C6A992;
+    background-color: var(--color-gold-light);
     border-radius: 2px 2px 4px 4px;
-    border-top: 2px solid #D9C3B0;
+    border-top: 2px solid var(--color-sand);
     box-shadow: 0 8px 14px rgba(54, 46, 37, 0.14);
 }
 
@@ -163,7 +163,7 @@
     top: 14px;
     width: 18px;
     height: 26px;
-    background-color: #A98B75;
+    background-color: var(--color-gold);
     border-radius: 0 0 3px 3px;
 }
 

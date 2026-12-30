@@ -12,6 +12,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: JourneyEntryRepository::class)]
 #[ORM\Table(name: 'journey_entry')]
+#[ORM\Index(name: 'idx_journey_section_published_position', columns: ['section', 'is_published', 'position'])]
 #[ORM\HasLifecycleCallbacks]
 class JourneyEntry implements SortableEntityInterface
 {

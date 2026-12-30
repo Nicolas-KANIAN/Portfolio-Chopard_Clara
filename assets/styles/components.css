@@ -165,6 +165,16 @@
     text-align: center;
 }
 
+.btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.99);
+}
+
+.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
 .btn__arrow {
     display: inline-block;
     transition: transform 240ms var(--ease);
@@ -542,7 +552,6 @@
         scroll-behavior: auto;
     }
 
-    .reveal,
     .card,
     .btn,
     .mockup-book,

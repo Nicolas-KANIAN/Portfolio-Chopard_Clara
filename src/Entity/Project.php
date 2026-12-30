@@ -14,6 +14,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ProjectRepository::class)]
 #[ORM\Table(name: 'project')]
+#[ORM\Index(name: 'idx_project_published_position', columns: ['published', 'position'])]
 #[ORM\HasLifecycleCallbacks]
 class Project implements SortableEntityInterface
 {
@@ -42,7 +43,7 @@ class Project implements SortableEntityInterface
     private string $subtitle = '';
 
     #[ORM\Column(type: 'string', length: 40, enumType: ProjectCategory::class)]
-    private ProjectCategory $category;
+    private ProjectCategory $category = ProjectCategory::Universitaire;
 
     #[ORM\Column(length: 80)]
     #[Assert\Length(max: 80, maxMessage: 'Le libellé de catégorie ne peut pas dépasser {{ limit }} caractères.')]
@@ -78,7 +79,7 @@ class Project implements SortableEntityInterface
     private string $mockup = 'editorial';
 
     #[ORM\Column(type: 'string', length: 30, enumType: ProjectTemplate::class)]
-    private ProjectTemplate $template;
+    private ProjectTemplate $template = ProjectTemplate::Editorial;
 
     #[ORM\Column(length: 255)]
     #[Assert\Length(max: 255, maxMessage: 'Le chemin de l’image de couverture ne peut pas dépasser {{ limit }} caractères.')]

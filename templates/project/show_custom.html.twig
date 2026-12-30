@@ -9,6 +9,9 @@
 {% block vendor_stylesheets %}
     {% include 'partials/_glightbox_css.html.twig' %}
 {% endblock %}
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/projects.css') }}">
+{% endblock %}
 {% block vendor_javascripts %}
     {% include 'partials/_glightbox_js.html.twig' %}
 {% endblock %}
@@ -39,7 +42,7 @@
                 <p class="detail-context__subtitle detail-context__subtitle--compact" data-editable-key="subtitle" data-editable-label="Sous-titre"{% if not project.subtitle %} hidden{% endif %}>{{ project.subtitle }}</p>
             </header>
 
-            {% set isAdminPreview = app.request and app.request.query.getBoolean('admin_preview') %}
+            {% set isAdminPreview = is_granted('ROLE_ADMIN') and app.request and app.request.query.getBoolean('admin_preview') %}
             {% if (project.contentBlocks|default([]))|length > 0 or isAdminPreview or (project.description|default([]))|length > 0 %}
                 <div class="live-blocks-slot" data-live-blocks-container>
                     {% if (project.contentBlocks|default([]))|length > 0 %}

@@ -1,15 +1,5 @@
-@import './fonts.css';
-@import './tokens.css';
-@import './layout.css';
-@import './components.css';
-@import './scrollytelling.css';
-@import './home.css';
-@import './about.css';
-@import './projects.css';
-@import './flipbook.css';
-@import './journey.css';
-@import './contact.css';
-@import './legal.css';
-@import './blocks.css';
-@import './error.css';
-@import './animations.css';
+/*
+ * Les feuilles de style publiques sont désormais chargées directement via <link rel="stylesheet">
+ * dans templates/base.html.twig et les blocs {% block stylesheets %} de chaque page
+ * afin d'éliminer la cascade d'imports CSS et d'optimiser le rendu critique.
+ */

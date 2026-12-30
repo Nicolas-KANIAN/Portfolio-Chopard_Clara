@@ -9,6 +9,9 @@
 {% block vendor_stylesheets %}
     {% include 'partials/_glightbox_css.html.twig' %}
 {% endblock %}
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/projects.css') }}">
+{% endblock %}
 {% block vendor_javascripts %}
     {% include 'partials/_glightbox_js.html.twig' %}
 {% endblock %}
@@ -84,7 +87,7 @@
                 {% include 'partials/_project_external_link.html.twig' with {project: project} only %}
             </article>
 
-            {% set isAdminPreview = app.request and app.request.query.getBoolean('admin_preview') %}
+            {% set isAdminPreview = is_granted('ROLE_ADMIN') and app.request and app.request.query.getBoolean('admin_preview') %}
             {% if project.contentBlocks|default([])|length > 0 or isAdminPreview %}
                 <div class="live-blocks-slot" data-live-blocks-container>
                     {% include 'partials/_content_blocks.html.twig' with {blocks: project.contentBlocks|default([])} only %}

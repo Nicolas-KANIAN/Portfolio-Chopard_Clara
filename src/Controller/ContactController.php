@@ -147,7 +147,7 @@ final class ContactController extends AbstractController
 
                         try {
                             $mailer->send($email);
-                        } catch (TransportExceptionInterface $exception) {
+                        } catch (\Throwable $exception) {
                             $logger->error('Échec d’envoi de l’e-mail de contact (message sauvegardé en base).', [
                                 'exception' => $exception,
                                 'message_id' => $stored->getId(),

@@ -6,6 +6,7 @@ namespace App\Twig;
 
 use Symfony\Component\Asset\Packages;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Service\ResetInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -13,10 +14,15 @@ use Twig\TwigFunction;
  * Expose les dimensions natives (width/height) et l'URL finale des médias,
  * qu'ils viennent d'AssetMapper (assets/) ou d'un téléversement admin (public/uploads/).
  */
-final class MediaExtension extends AbstractExtension
+final class MediaExtension extends AbstractExtension implements ResetInterface
 {
     /** @var array<string, array{width: int, height: int}|null> */
     private array $cache = [];
+
+    public function reset(): void
+    {
+        $this->cache = [];
+    }
 
     public function __construct(
         #[Autowire('%kernel.project_dir%')]

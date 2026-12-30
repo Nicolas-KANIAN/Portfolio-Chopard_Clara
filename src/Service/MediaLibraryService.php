@@ -53,13 +53,6 @@ final class MediaLibraryService implements ResetInterface
         return preg_match('#^(images|uploads)/[a-zA-Z0-9._/\-]+$#', $path) === 1;
     }
 
-    public static function safeMediaPath(?string $raw, string $fallback): string
-    {
-        $path = self::normalizeMediaPath($raw);
-
-        return self::isValidMediaPath($path) ? $path : $fallback;
-    }
-
     /**
      * @return list<string>
      */
