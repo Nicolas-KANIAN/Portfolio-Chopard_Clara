@@ -2,10 +2,13 @@ export function initHeader(prefersReducedMotion) {
     const rootStyle = document.documentElement.style;
     const siteHeader = document.querySelector('.site-header');
     const navToggle = document.querySelector('[data-nav-toggle]');
+    const navToggleLabel = document.querySelector('[data-nav-toggle-label]');
     const navMenu = document.querySelector('[data-nav-menu]');
+    const navBackdrop = document.querySelector('[data-nav-backdrop]');
+    const mobileMedia = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 980px)') : null;
 
     const getHeaderHeight = () => {
-        if (!siteHeader) return 84;
+        if (!siteHeader) return 64;
         return Math.round(siteHeader.getBoundingClientRect().height);
     };
 
@@ -15,27 +18,86 @@ export function initHeader(prefersReducedMotion) {
         return h;
     };
 
+    const setMenuInertState = (isOpen) => {
+        if (!navMenu) return;
+        const isMobile = mobileMedia ? mobileMedia.matches : window.innerWidth <= 980;
+        if (!isMobile) {
+            navMenu.inert = false;
+            navMenu.removeAttribute('aria-hidden');
+            return;
+        }
+        navMenu.inert = !isOpen;
+        navMenu.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+    };
+
+    const syncToggleUi = (isOpen) => {
+        if (!navToggle) return;
+        navToggle.setAttribute('aria-expanded', String(isOpen));
+        navToggle.setAttribute('aria-label', isOpen ? 'Fermer le menu de navigation' : 'Ouvrir le menu de navigation');
+        if (navToggleLabel) {
+            navToggleLabel.textContent = isOpen ? 'Fermer' : 'Menu';
+        }
+    };
+
     const closeNav = (restoreFocus = false) => {
-        if (!navToggle || !navMenu || !navMenu.classList.contains('is-open')) return;
+        if (!navToggle || !navMenu) return;
+        const wasOpen = navMenu.classList.contains('is-open');
         navMenu.classList.remove('is-open');
-        navToggle.setAttribute('aria-expanded', 'false');
-        if (restoreFocus) {
+        navBackdrop?.classList.remove('is-open');
+        document.body.classList.remove('is-nav-open');
+        syncToggleUi(false);
+        setMenuInertState(false);
+        if (wasOpen && restoreFocus) {
             navToggle.focus();
         }
     };
 
+    const openNav = () => {
+        if (!navToggle || !navMenu) return;
+        syncGlobalHeaderHeight();
+        navMenu.classList.add('is-open');
+        navBackdrop?.classList.add('is-open');
+        document.body.classList.add('is-nav-open');
+        syncToggleUi(true);
+        setMenuInertState(true);
+        const firstLink = navMenu.querySelector('a, button');
+        firstLink?.focus({ preventScroll: true });
+    };
+
     if (navToggle && navMenu) {
+        setMenuInertState(false);
+
         navToggle.addEventListener('click', (e) => {
             e.stopPropagation();
-            const isOpen = navMenu.classList.toggle('is-open');
-            navToggle.setAttribute('aria-expanded', String(isOpen));
-            if (isOpen) {
-                const firstLink = navMenu.querySelector('a, button');
-                firstLink?.focus();
+            if (navMenu.classList.contains('is-open')) {
+                closeNav(false);
+            } else {
+                openNav();
             }
         });
 
+        navBackdrop?.addEventListener('click', () => closeNav(false));
+
         navMenu.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => closeNav(false)));
+
+        const handleViewportChange = () => {
+            const isMobile = mobileMedia ? mobileMedia.matches : window.innerWidth <= 980;
+            if (!isMobile) {
+                closeNav(false);
+            } else {
+                setMenuInertState(navMenu.classList.contains('is-open'));
+            }
+        };
+
+        if (mobileMedia) {
+            if (typeof mobileMedia.addEventListener === 'function') {
+                mobileMedia.addEventListener('change', handleViewportChange);
+            } else if (typeof mobileMedia.addListener === 'function') {
+                mobileMedia.addListener(handleViewportChange);
+            }
+        } else {
+            window.addEventListener('resize', handleViewportChange);
+        }
 
         // Focus-trap clavier (Tab / Shift+Tab) + Escape lorsque le menu mobile est ouvert
         document.addEventListener('keydown', (e) => {

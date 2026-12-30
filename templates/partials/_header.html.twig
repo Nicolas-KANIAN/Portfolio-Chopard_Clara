@@ -3,11 +3,13 @@
     <div class="container site-header__inner">
         <span class="site-header__spacer" aria-hidden="true"></span>
 
-        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" data-nav-toggle>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/>
-            </svg>
-            <span>Menu</span>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" aria-label="Ouvrir le menu de navigation" data-nav-toggle>
+            <span class="nav-toggle__bars" aria-hidden="true">
+                <span class="nav-toggle__bar"></span>
+                <span class="nav-toggle__bar"></span>
+                <span class="nav-toggle__bar"></span>
+            </span>
+            <span class="nav-toggle__label" data-nav-toggle-label>Menu</span>
         </button>
 
         <div class="header-main">
@@ -37,6 +39,7 @@
                    {% if current_route == 'app_contact' %}aria-current="page"{% endif %}>
                     La réservation
                 </a>
+                <p class="site-nav__colophon" aria-hidden="true">Portfolio · Direction artistique &amp; communication</p>
             </nav>
 
             <a class="site-signature" href="{{ path('app_home') }}" aria-label="Retour à l’accueil, By Clara Chopard">
@@ -55,3 +58,4 @@
         </a>
     </div>
 </header>
+<div class="site-nav-backdrop" data-nav-backdrop aria-hidden="true"></div>
