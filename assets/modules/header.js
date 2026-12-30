@@ -4,7 +4,6 @@ export function initHeader(prefersReducedMotion) {
     const navToggle = document.querySelector('[data-nav-toggle]');
     const navToggleLabel = document.querySelector('[data-nav-toggle-label]');
     const navMenu = document.querySelector('[data-nav-menu]');
-    const navBackdrop = document.querySelector('[data-nav-backdrop]');
     const mobileMedia = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 980px)') : null;
 
     const getHeaderHeight = () => {
@@ -43,7 +42,7 @@ export function initHeader(prefersReducedMotion) {
         if (!navToggle || !navMenu) return;
         const wasOpen = navMenu.classList.contains('is-open');
         navMenu.classList.remove('is-open');
-        navBackdrop?.classList.remove('is-open');
+        siteHeader?.classList.remove('is-nav-open');
         document.body.classList.remove('is-nav-open');
         syncToggleUi(false);
         setMenuInertState(false);
@@ -52,16 +51,18 @@ export function initHeader(prefersReducedMotion) {
         }
     };
 
-    const openNav = () => {
+    const openNav = (openedByKeyboard = false) => {
         if (!navToggle || !navMenu) return;
         syncGlobalHeaderHeight();
         navMenu.classList.add('is-open');
-        navBackdrop?.classList.add('is-open');
+        siteHeader?.classList.add('is-nav-open');
         document.body.classList.add('is-nav-open');
         syncToggleUi(true);
         setMenuInertState(true);
-        const firstLink = navMenu.querySelector('a, button');
-        firstLink?.focus({ preventScroll: true });
+        if (openedByKeyboard) {
+            const firstLink = navMenu.querySelector('a, button');
+            firstLink?.focus({ preventScroll: true });
+        }
     };
 
     if (navToggle && navMenu) {
@@ -69,14 +70,13 @@ export function initHeader(prefersReducedMotion) {
 
         navToggle.addEventListener('click', (e) => {
             e.stopPropagation();
+            const openedByKeyboard = e.detail === 0;
             if (navMenu.classList.contains('is-open')) {
                 closeNav(false);
             } else {
-                openNav();
+                openNav(openedByKeyboard);
             }
         });
-
-        navBackdrop?.addEventListener('click', () => closeNav(false));
 
         navMenu.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => closeNav(false)));
 
