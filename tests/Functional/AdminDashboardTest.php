@@ -1226,6 +1226,7 @@ final class AdminDashboardTest extends WebTestCase
     {
         $testIp = '198.51.100.42';
         $honeypotIp = '198.51.100.43';
+        $cliIp = '198.51.100.44';
         $client = static::createClient([], ['REMOTE_ADDR' => $testIp]);
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $userRepo = self::getContainer()->get(AdminUserRepository::class);
@@ -1243,9 +1244,10 @@ final class AdminDashboardTest extends WebTestCase
 
         $guard->unban($testIp);
         $guard->unban($honeypotIp);
+        $guard->unban($cliIp);
 
         try {
-            // 1. 5 échecs de connexion -> active le cooldown 15 min
+            // 1. Phase HTTP : 5 échecs de connexion -> active le cooldown 15 min
             for ($i = 0; $i < 5; $i++) {
                 $loginCrawler = $client->request('GET', '/admin/connexion');
                 self::assertResponseIsSuccessful();
@@ -1272,23 +1274,22 @@ final class AdminDashboardTest extends WebTestCase
             $retryAfter = (int) $client->getResponse()->headers->get('Retry-After');
             self::assertGreaterThan(0, $retryAfter);
 
-            // 3. Commandes console app:security:ip-status et app:security:ip-unban
-            $app = new \Symfony\Bundle\FrameworkBundle\Console\Application(self::$kernel);
-            $statusCmd = $app->find('app:security:ip-status');
-            $statusTester = new \Symfony\Component\Console\Tester\CommandTester($statusCmd);
-            self::assertSame(0, $statusTester->execute(['ip' => $testIp]));
-            self::assertStringContainsString('BLOQUÉE', $statusTester->getDisplay());
+            // 3. Honeypot _website rempli sur POST /admin/connexion -> rejet immédiat 429 (même client, IP distincte)
+            $hpCrawler = $client->request('GET', '/admin/connexion', [], [], ['REMOTE_ADDR' => $honeypotIp]);
+            $hpCsrf = (string) $hpCrawler->filter('input[name="_csrf_token"]')->attr('value');
+            $client->request('POST', '/admin/connexion', [
+                '_username' => self::TEST_EMAIL,
+                '_password' => self::TEST_PASS,
+                '_website' => 'https://bot.example',
+                '_csrf_token' => $hpCsrf,
+            ], [], ['REMOTE_ADDR' => $honeypotIp]);
+            self::assertResponseStatusCodeSame(429);
 
-            $unbanCmd = $app->find('app:security:ip-unban');
-            $unbanTester = new \Symfony\Component\Console\Tester\CommandTester($unbanCmd);
-            self::assertSame(0, $unbanTester->execute(['ip' => $testIp]));
-            self::assertStringContainsString('débloquée', $unbanTester->getDisplay());
-            self::assertFalse($guard->isBlocked($testIp));
-
-            // 4. Après reset du rate limiter local + déblocage IP, la connexion légitime réussit et remet à zéro
+            // 4. Après déblocage + reset du rate limiter local, la connexion légitime réussit et remet à zéro
+            $guard->unban($testIp);
             $resetReq = \Symfony\Component\HttpFoundation\Request::create('/admin/connexion', 'POST', ['_username' => self::TEST_EMAIL], [], [], ['REMOTE_ADDR' => $testIp]);
             $limiter->reset($resetReq);
-            $freshLogin = $client->request('GET', '/admin/connexion');
+            $freshLogin = $client->request('GET', '/admin/connexion', [], [], ['REMOTE_ADDR' => $testIp]);
             $okForm = $freshLogin->selectButton('Se connecter')->form([
                 '_username' => self::TEST_EMAIL,
                 '_password' => self::TEST_PASS,
@@ -1297,21 +1298,31 @@ final class AdminDashboardTest extends WebTestCase
             self::assertResponseRedirects('/admin');
             self::assertSame(0, $guard->getStatus($testIp)['failures']);
 
-            // 5. Honeypot _website rempli sur POST /admin/connexion -> rejet immédiat 429
-            $hpClient = static::createClient([], ['REMOTE_ADDR' => $honeypotIp]);
-            $hpCrawler = $hpClient->request('GET', '/admin/connexion');
-            $hpForm = $hpCrawler->selectButton('Se connecter')->form([
-                '_username' => self::TEST_EMAIL,
-                '_password' => self::TEST_PASS,
-                '_website' => 'https://bot.example',
-            ]);
-            $hpClient->submit($hpForm);
-            self::assertResponseStatusCodeSame(429);
+            // 5. Phase CLI (après toute la phase HTTP) : app:security:ip-status et app:security:ip-unban
+            for ($i = 0; $i < 5; $i++) {
+                $guard->recordFailure($cliIp);
+            }
+            self::assertTrue($guard->isBlocked($cliIp));
+
+            $app = new \Symfony\Bundle\FrameworkBundle\Console\Application($client->getKernel());
+            $statusCmd = $app->find('app:security:ip-status');
+            $statusTester = new \Symfony\Component\Console\Tester\CommandTester($statusCmd);
+            self::assertSame(0, $statusTester->execute(['ip' => $cliIp]));
+            self::assertStringContainsString('BLOQUÉE', $statusTester->getDisplay());
+
+            $unbanCmd = $app->find('app:security:ip-unban');
+            $unbanTester = new \Symfony\Component\Console\Tester\CommandTester($unbanCmd);
+            self::assertSame(0, $unbanTester->execute(['ip' => $cliIp]));
+            self::assertStringContainsString('débloquée', $unbanTester->getDisplay());
+            self::assertFalse($guard->isBlocked($cliIp));
         } finally {
             $guard->unban($testIp);
             $guard->unban($honeypotIp);
+            $guard->unban($cliIp);
             $resetReq = \Symfony\Component\HttpFoundation\Request::create('/admin/connexion', 'POST', ['_username' => self::TEST_EMAIL], [], [], ['REMOTE_ADDR' => $testIp]);
             $limiter->reset($resetReq);
+            $resetHpReq = \Symfony\Component\HttpFoundation\Request::create('/admin/connexion', 'POST', ['_username' => self::TEST_EMAIL], [], [], ['REMOTE_ADDR' => $honeypotIp]);
+            $limiter->reset($resetHpReq);
             $em2 = self::getContainer()->get(EntityManagerInterface::class);
             $testAdmin = self::getContainer()->get(AdminUserRepository::class)->findOneByEmail(self::TEST_EMAIL);
             if ($testAdmin !== null) {
