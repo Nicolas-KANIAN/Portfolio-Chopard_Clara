@@ -30,6 +30,31 @@ final class ContactMessageRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /**
+     * @return list<ContactMessage>
+     */
+    public function findRecent(int $limit = 3): array
+    {
+        return $this->createQueryBuilder('m')
+            ->orderBy('m.createdAt', 'DESC')
+            ->addOrderBy('m.id', 'DESC')
+            ->setMaxResults(max(1, $limit))
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function countUnreadOlderThan(\DateTimeImmutable $cutoff): int
+    {
+        return (int) $this->createQueryBuilder('m')
+            ->select('COUNT(m.id)')
+            ->where('m.isRead = :read')
+            ->andWhere('m.createdAt < :cutoff')
+            ->setParameter('read', false)
+            ->setParameter('cutoff', $cutoff)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     public function countUnread(): int
     {
         return (int) $this->createQueryBuilder('m')

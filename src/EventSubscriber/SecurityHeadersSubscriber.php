@@ -75,6 +75,10 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
         $headers->set('Cross-Origin-Resource-Policy', 'same-origin');
         $headers->remove('X-Powered-By');
 
+        if ($isAdmin) {
+            $headers->set('Cache-Control', 'no-store, private');
+        }
+
         if ($isAdmin || $response->getStatusCode() >= 400) {
             $headers->set('X-Robots-Tag', 'noindex, nofollow');
         }

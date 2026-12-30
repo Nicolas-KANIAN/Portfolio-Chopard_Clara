@@ -225,7 +225,8 @@ final class ThemePaletteService
             return "/* Portfolio theme: preset actif */\n";
         }
 
-        $lines = [];
+        $colorLines = [];
+        $radiusLines = [];
         foreach ($vars as $name => $value) {
             if (!preg_match('/^--[a-z0-9-]+$/', $name)) {
                 continue;
@@ -233,14 +234,27 @@ final class ThemePaletteService
             if (!preg_match('/^(#[0-9A-Fa-f]{6}|rgba\(\d{1,3},\s*\d{1,3},\s*\d{1,3},\s*0?\.\d+\)|\d+px)$/', $value)) {
                 continue;
             }
-            $lines[] = sprintf('    %s: %s;', $name, $value);
+            $line = sprintf('    %s: %s;', $name, $value);
+            if (str_starts_with($name, '--radius-')) {
+                $radiusLines[] = $line;
+            } else {
+                $colorLines[] = $line;
+            }
         }
 
-        if ($lines === []) {
+        if ($colorLines === [] && $radiusLines === []) {
             return "/* Portfolio theme: aucune variable active */\n";
         }
 
-        return ":root,\nbody {\n" . implode("\n", $lines) . "\n}\n";
+        $chunks = [];
+        if ($colorLines !== []) {
+            $chunks[] = "body.theme-custom {\n" . implode("\n", $colorLines) . "\n}";
+        }
+        if ($radiusLines !== []) {
+            $chunks[] = ":root {\n" . implode("\n", $radiusLines) . "\n}";
+        }
+
+        return implode("\n", $chunks) . "\n";
     }
 
     /**

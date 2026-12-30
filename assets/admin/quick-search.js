@@ -9,6 +9,7 @@ const parseJsonAttr = (name, fallback) => {
 export function initQuickSearch() {
     const urls = parseJsonAttr('data-admin-urls', {});
     const projects = parseJsonAttr('data-admin-projects', []);
+    const journeyEntries = parseJsonAttr('data-admin-journey', []);
 
     const ed = (page, query = '') => {
         if (urls.editorBase) {
@@ -18,21 +19,21 @@ export function initQuickSearch() {
     };
 
     const catalog = [
-        { label: 'Accroche principale (accueil)', group: 'Accueil', keywords: 'titre accroche hero accueil debut phrase', url: ed('accueil', 'section=home_hero&focus=ed_hero_title') },
-        { label: 'Texte de présentation (accueil)', group: 'Accueil', keywords: 'bio presentation qui suis je paragraphe accueil', url: ed('accueil', 'section=home_bio&focus=ed_bio_paragraphs') },
-        { label: 'Statut d’alternance (accueil & badge)', group: 'Accueil', keywords: 'alternance 2027 septembre recherche disponibilite statut badge', url: ed('accueil', 'section=home_hero&focus=ed_status_hero_meta') },
+        { label: 'Accroche principale (accueil)', group: 'Accueil', keywords: 'titre accroche hero accueil debut phrase', url: ed('accueil', 'section=home_hero&focus=hero_title') },
+        { label: 'Texte de présentation (accueil)', group: 'Accueil', keywords: 'bio presentation qui suis je paragraphe accueil', url: ed('accueil', 'section=home_bio&focus=bio_paragraphs') },
+        { label: 'Statut d’alternance (accueil & badge)', group: 'Accueil', keywords: 'alternance 2027 septembre recherche disponibilite statut badge', url: ed('accueil', 'section=home_hero&focus=status_hero_meta') },
         { label: 'Photos de la mosaïque accueil', group: 'Accueil', keywords: 'photo portrait assiette accueil image mosaique', url: ed('accueil', 'section=home_bio&focus=bio-img-portrait') },
-        { label: 'Savoir-faire (2 colonnes)', group: 'Accueil', keywords: 'savoir faire competences methodes accueil', url: ed('accueil', 'section=home_skills&focus=ed_skill_title_0') },
+        { label: 'Savoir-faire (2 colonnes)', group: 'Accueil', keywords: 'savoir faire competences methodes accueil', url: ed('accueil', 'section=home_skills&focus=skill_title_0') },
         { label: 'Affichage des sections d’accueil', group: 'Accueil', keywords: 'style grille scrollytelling sections accueil', url: ed('accueil', 'section=home_display') },
         { label: 'Photo et présentation En cuisine', group: 'En cuisine', keywords: 'photo portrait strasbourg en cuisine propos presentation', url: ed('en-cuisine', 'section=about_intro&focus=about-intro-photo') },
-        { label: 'Mes deux casquettes', group: 'En cuisine', keywords: 'casquettes direction artistique communication culinaire photo', url: ed('en-cuisine', 'section=about_hats&focus=ed_hat_title_0') },
-        { label: 'Passions, qualités et valeurs', group: 'En cuisine', keywords: 'passions qualites valeurs en cuisine', url: ed('en-cuisine', 'section=about_pillars&focus=ed_passions') },
-        { label: 'Outils et langues', group: 'En cuisine', keywords: 'langues anglais allemand outils competences', url: ed('en-cuisine', 'section=about_expertise&focus=ed_technical_skills') },
-        { label: 'Encadré disponibilité (La réservation)', group: 'La réservation', keywords: 'disponibilite alternance contact reservation encadre', url: ed('la-reservation', 'section=reservation_availability&focus=ed_status_contact_text') },
-        { label: 'Adresse e-mail de contact', group: 'La réservation', keywords: 'mail email adresse contact courriel reservation', url: ed('la-reservation', 'section=reservation_contact&focus=ed_contact_email') },
-        { label: 'Numéro de téléphone', group: 'La réservation', keywords: 'telephone tel numero mobile contact reservation', url: ed('la-reservation', 'section=reservation_contact&focus=ed_contact_phone') },
-        { label: 'Lien LinkedIn et localisation', group: 'La réservation', keywords: 'linkedin ville besancon strasbourg mobilite permis', url: ed('la-reservation', 'section=reservation_contact&focus=ed_linkedin_url') },
-        { label: 'Expérience marquante (SPA)', group: 'Le parcours', keywords: 'spa stage citation photo marquante parcours', url: ed('le-parcours', 'section=journey_highlight&focus=ed_hl_title') },
+        { label: 'Mes deux casquettes', group: 'En cuisine', keywords: 'casquettes direction artistique communication culinaire photo', url: ed('en-cuisine', 'section=about_hats&focus=hat_title_0') },
+        { label: 'Passions, qualités et valeurs', group: 'En cuisine', keywords: 'passions qualites valeurs en cuisine', url: ed('en-cuisine', 'section=about_pillars&focus=passions') },
+        { label: 'Outils et langues', group: 'En cuisine', keywords: 'langues anglais allemand outils competences', url: ed('en-cuisine', 'section=about_expertise&focus=technical_skills') },
+        { label: 'Encadré disponibilité (La réservation)', group: 'La réservation', keywords: 'disponibilite alternance contact reservation encadre', url: ed('la-reservation', 'section=reservation_availability&focus=status_contact_text') },
+        { label: 'Adresse e-mail de contact', group: 'La réservation', keywords: 'mail email adresse contact courriel reservation', url: ed('la-reservation', 'section=reservation_contact&focus=contact_email') },
+        { label: 'Numéro de téléphone', group: 'La réservation', keywords: 'telephone tel numero mobile contact reservation', url: ed('la-reservation', 'section=reservation_contact&focus=contact_phone') },
+        { label: 'Lien LinkedIn et localisation', group: 'La réservation', keywords: 'linkedin ville besancon strasbourg mobilite permis', url: ed('la-reservation', 'section=reservation_contact&focus=linkedin_url') },
+        { label: 'Expérience marquante (SPA)', group: 'Le parcours', keywords: 'spa stage citation photo marquante parcours', url: ed('le-parcours', 'section=journey_highlight&focus=hl_title') },
         { label: 'Liste des projets (À la carte)', group: 'À la carte', keywords: 'projets realisations carte ajouter modifier ordre', url: ed('a-la-carte') },
         { label: 'Mon parcours (stages, emplois, études)', group: 'Le parcours', keywords: 'parcours stage bockel super u clapclap auchan formation benevole jpo', url: ed('le-parcours') },
         { label: 'Couleurs et palette du site', group: 'Apparence', keywords: 'couleurs theme palette bordeaux terracotta sauge accent style', url: urls.appearance },
@@ -55,6 +56,29 @@ export function initQuickSearch() {
             });
         });
     }
+
+    if (Array.isArray(journeyEntries)) {
+        journeyEntries.forEach((j) => {
+            if (!j || !j.id || !j.title) return;
+            catalog.push({
+                label: `Parcours : ${j.title}`,
+                group: 'Le parcours',
+                keywords: `parcours stage experience formation ${j.title.toLowerCase()}`,
+                url: urls.editorBase
+                    ? ed('le-parcours', `etape=${encodeURIComponent(String(j.id))}`)
+                    : urls.journeyEdit.replace('__ID__', encodeURIComponent(String(j.id))),
+            });
+        });
+    }
+
+    const navigateSafe = (url) => {
+        if (!url) return;
+        if (typeof window.__studioEditorGuardNav === 'function') {
+            window.__studioEditorGuardNav(url);
+        } else {
+            window.location.href = url;
+        }
+    };
 
     document.querySelectorAll('[data-quick-search]').forEach((wrap) => {
         const input = wrap.querySelector('[data-quick-search-input]');
@@ -125,6 +149,7 @@ export function initQuickSearch() {
 
         input.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') {
+                event.stopPropagation();
                 list.hidden = true;
                 input.blur();
             } else if (event.key === 'ArrowDown' && currentItems.length > 0) {
@@ -135,9 +160,10 @@ export function initQuickSearch() {
                 event.preventDefault();
                 activeIndex = (activeIndex - 1 + currentItems.length) % currentItems.length;
                 updateActive();
-            } else if (event.key === 'Enter' && activeIndex >= 0 && currentItems[activeIndex]) {
+            } else if (event.key === 'Enter' && currentItems.length > 0) {
                 event.preventDefault();
-                window.location.href = currentItems[activeIndex].url;
+                const targetItem = currentItems[activeIndex >= 0 ? activeIndex : 0];
+                navigateSafe(targetItem.url);
             }
         });
 

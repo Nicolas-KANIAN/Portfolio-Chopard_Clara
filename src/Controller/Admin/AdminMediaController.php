@@ -28,18 +28,33 @@ final class AdminMediaController extends AbstractController
     public function index(Request $request): Response
     {
         $scope = (string) $request->query->get('filtre', 'all');
-        if (!in_array($scope, ['all', 'uploads', 'site'], true)) {
+        if (!in_array($scope, ['all', 'uploads', 'site', 'unused'], true)) {
             $scope = 'all';
         }
         $query = trim((string) $request->query->get('q', ''));
-        $items = $this->mediaLibrary->listAll($scope, $query);
+        $allItems = $this->mediaLibrary->listAll('all');
+
+        $uploadsCount = 0;
+        $siteCount = 0;
+        $unusedCount = 0;
+        foreach ($allItems as $item) {
+            if ($item['scope'] === 'uploads') {
+                $uploadsCount++;
+            } else {
+                $siteCount++;
+            }
+            if ($item['usages'] === []) {
+                $unusedCount++;
+            }
+        }
 
         return $this->render('admin/media/index.html.twig', [
-            'items' => $items,
+            'items' => $allItems,
             'scope' => $scope,
             'query' => $query,
-            'uploadsCount' => count($this->mediaLibrary->listAll('uploads')),
-            'siteCount' => count($this->mediaLibrary->listAll('site')),
+            'uploadsCount' => $uploadsCount,
+            'siteCount' => $siteCount,
+            'unusedCount' => $unusedCount,
         ]);
     }
 
@@ -47,13 +62,18 @@ final class AdminMediaController extends AbstractController
     public function listJson(Request $request): JsonResponse
     {
         $scope = (string) $request->query->get('filtre', 'all');
-        if (!in_array($scope, ['all', 'uploads', 'site'], true)) {
+        if (!in_array($scope, ['all', 'uploads', 'site', 'unused'], true)) {
             $scope = 'all';
         }
         $query = trim((string) $request->query->get('q', ''));
 
+        $items = $this->mediaLibrary->listAll($scope === 'unused' ? 'all' : $scope, $query);
+        if ($scope === 'unused') {
+            $items = array_values(array_filter($items, static fn (array $item): bool => $item['usages'] === []));
+        }
+
         return new JsonResponse([
-            'items' => $this->mediaLibrary->listAll($scope, $query),
+            'items' => $items,
         ]);
     }
 

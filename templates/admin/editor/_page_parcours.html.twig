@@ -15,6 +15,16 @@
                 </span>
                 <span class="editor-outline__chevron" aria-hidden="true">›</span>
             </button>
+            <button type="button" class="editor-outline__item" data-open-section="journey_blocks" data-section-title="Blocs ajoutés">
+                <span class="editor-outline__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="18" height="8" rx="1.5"/></svg>
+                </span>
+                <span class="editor-outline__text">
+                    <strong>Blocs ajoutés</strong>
+                    <span class="editor-outline__preview">Sections libres complémentaires sur Le parcours</span>
+                </span>
+                <span class="editor-outline__chevron" aria-hidden="true">›</span>
+            </button>
         </div>
     </section>
 
@@ -119,6 +129,22 @@
                 <div class="editor-inspector__footer-actions">
                     <button type="button" class="btn-secondary admin-btn--sm" data-editor-cancel>Annuler</button>
                     <button type="submit" class="btn-primary admin-btn--sm editor-save-btn" data-save-btn><span>Enregistrer</span><kbd class="btn-kbd" aria-hidden="true">Ctrl S</kbd></button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="editor-inspector__panel" data-inspector-panel="journey_blocks" hidden>
+        <form class="editor-inspector__form editor-inspector__form--plain" data-ajax-editor-form data-section="journey_blocks">
+            <div class="editor-inspector__body editor-inspector__body--flush">
+                <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
+                {% include 'admin/partials/_block_builder.html.twig' with {blocksJson: blocksJson|default('[]')} only %}
+            </div>
+            <div class="editor-inspector__footer editor-inspector__footer--card">
+                <span class="editor-dirty-pill" data-inspector-dirty-indicator><span class="editor-dirty-pill__dot" aria-hidden="true"></span><span data-dirty-text>Enregistré</span></span>
+                <div class="editor-inspector__footer-actions">
+                    <button type="button" class="btn-secondary admin-btn--sm" data-editor-cancel>Annuler</button>
+                    <button type="submit" class="btn-primary admin-btn--sm editor-save-btn" data-save-btn><span>Enregistrer les blocs</span><kbd class="btn-kbd" aria-hidden="true">Ctrl S</kbd></button>
                 </div>
             </div>
         </form>

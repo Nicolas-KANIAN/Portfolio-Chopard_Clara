@@ -134,6 +134,10 @@
                             </div>
                             <div class="admin-row__actions admin-row__actions--start">
                                 <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="hat-img-{{ idx }}">Changer la photo</button>
+                                {% set defaultHatImg = (aboutDefaultHats[idx].image|default('')) %}
+                                {% if defaultHatImg %}
+                                    <button type="button" class="btn-ghost admin-btn--sm" data-reset-media="hat-img-{{ idx }}" data-default-path="{{ defaultHatImg }}" data-default-url="{{ media_url(defaultHatImg) }}">Défaut</button>
+                                {% endif %}
                             </div>
                         </div>
                     {% endfor %}

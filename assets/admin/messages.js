@@ -1,6 +1,8 @@
 export function initMessagesInbox() {
     const items = Array.from(document.querySelectorAll('[data-inbox-item]'));
     const panes = Array.from(document.querySelectorAll('[data-inbox-detail]'));
+    const emptyEl = document.querySelector('[data-inbox-empty]');
+    const filterBtns = Array.from(document.querySelectorAll('[data-inbox-filter]'));
     if (items.length === 0 || panes.length === 0) return;
 
     const showMessage = (id, openDrawer = false) => {
@@ -20,6 +22,42 @@ export function initMessagesInbox() {
     items.forEach((item) => {
         item.addEventListener('click', () => {
             showMessage(item.getAttribute('data-inbox-item') || '', true);
+        });
+    });
+
+    filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const mode = btn.getAttribute('data-inbox-filter') || 'all';
+            filterBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+            const visible = [];
+            items.forEach((item) => {
+                const isUnread = item.getAttribute('data-inbox-unread') === '1';
+                const show = mode === 'all' || isUnread;
+                item.hidden = !show;
+                if (show) visible.push(item);
+            });
+            if (emptyEl) emptyEl.hidden = visible.length > 0;
+            if (visible.length === 0) {
+                panes.forEach((pane) => { pane.hidden = true; });
+            } else {
+                const active = visible.find((i) => i.classList.contains('is-active')) || visible[0];
+                showMessage(active.getAttribute('data-inbox-item') || '', false);
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-copy-email]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const email = btn.getAttribute('data-copy-email') || '';
+            if (!email) return;
+            try {
+                await navigator.clipboard.writeText(email);
+                const prev = btn.textContent;
+                btn.textContent = 'Copié ✓';
+                window.setTimeout(() => { btn.textContent = prev || 'Copier l’e-mail'; }, 1800);
+            } catch {
+                btn.textContent = email;
+            }
         });
     });
 

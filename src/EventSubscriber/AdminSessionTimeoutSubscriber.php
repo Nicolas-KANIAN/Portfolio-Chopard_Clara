@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\EventSubscriber;
 
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -68,6 +70,24 @@ final class AdminSessionTimeoutSubscriber implements EventSubscriberInterface
             $this->tokenStorage->setToken(null);
             $session->invalidate();
 
+            $loginUrl = $this->urlGenerator->generate('app_admin_login', ['raison' => 'inactivite']);
+            $accept = (string) $request->headers->get('Accept', '');
+            $contentType = (string) $request->headers->get('Content-Type', '');
+            $isAjax = $request->isXmlHttpRequest()
+                || str_contains($accept, 'application/json')
+                || str_contains($contentType, 'application/json');
+
+            if ($isAjax) {
+                $event->setResponse(new JsonResponse([
+                    'ok' => false,
+                    'sessionExpired' => true,
+                    'loginUrl' => $loginUrl,
+                    'errors' => ['Session expirée après 30 minutes d’inactivité. Veuillez vous reconnecter.'],
+                ], Response::HTTP_UNAUTHORIZED));
+
+                return;
+            }
+
             if ($session instanceof FlashBagAwareSessionInterface) {
                 $session->getFlashBag()->add(
                     'error',
@@ -75,9 +95,7 @@ final class AdminSessionTimeoutSubscriber implements EventSubscriberInterface
                 );
             }
 
-            $event->setResponse(new RedirectResponse(
-                $this->urlGenerator->generate('app_admin_login', ['raison' => 'inactivite'])
-            ));
+            $event->setResponse(new RedirectResponse($loginUrl));
 
             return;
         }

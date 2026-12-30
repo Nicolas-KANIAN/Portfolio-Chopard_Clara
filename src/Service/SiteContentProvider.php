@@ -43,6 +43,12 @@ final class SiteContentProvider implements ResetInterface
     /** @var array<string, array<string, mixed>> */
     private array $cache = [];
 
+    /** @var array<string, array<string, mixed>>|null */
+    private ?array $rawPayloads = null;
+
+    /** @var array<string, array<string, mixed>>|null */
+    private ?array $defaultsCache = null;
+
     public function __construct(
         private readonly PortfolioCatalog $catalog,
         private readonly SiteContentRepository $contentRepository,
@@ -60,6 +66,8 @@ final class SiteContentProvider implements ResetInterface
     public function reset(): void
     {
         $this->cache = [];
+        $this->rawPayloads = null;
+        $this->defaultsCache = null;
     }
 
     /**
@@ -67,11 +75,15 @@ final class SiteContentProvider implements ResetInterface
      */
     public function getDefaults(): array
     {
+        if ($this->defaultsCache !== null) {
+            return $this->defaultsCache;
+        }
+
         $about = $this->catalog->getAboutData();
         $journey = $this->catalog->getJourneyData();
         $defaultCity = 'Besançon (25000) / Strasbourg';
 
-        return [
+        return $this->defaultsCache = [
             self::KEY_HOME_HERO => [
                 'eyebrow' => 'Portfolio · Clara Chopard',
                 'title' => 'Faire du design le premier ingrédient de la dégustation.',
@@ -157,14 +169,19 @@ final class SiteContentProvider implements ResetInterface
         $defaults = $this->getDefaults();
         $fallback = $defaults[$key] ?? [];
 
-        try {
-            $entity = $this->contentRepository->findOneByKey($key);
-            if ($entity !== null) {
-                $merged = array_replace($fallback, $entity->getPayload());
-                return $this->cache[$key] = $merged;
+        if ($this->rawPayloads === null) {
+            $this->rawPayloads = [];
+            try {
+                foreach ($this->contentRepository->findAll() as $row) {
+                    $this->rawPayloads[$row->getContentKey()] = $row->getPayload();
+                }
+            } catch (\Throwable) {
+                // Fallback transparent si la table n'est pas encore migrée
             }
-        } catch (\Throwable) {
-            // Fallback transparent si la table n'est pas encore migrée
+        }
+
+        if (isset($this->rawPayloads[$key])) {
+            return $this->cache[$key] = array_replace($fallback, $this->rawPayloads[$key]);
         }
 
         return $this->cache[$key] = $fallback;
@@ -185,6 +202,9 @@ final class SiteContentProvider implements ResetInterface
         $this->entityManager->persist($entity);
         if ($flush) {
             $this->entityManager->flush();
+        }
+        if ($this->rawPayloads !== null) {
+            $this->rawPayloads[$key] = $payload;
         }
         unset($this->cache[$key]);
     }
@@ -342,8 +362,8 @@ final class SiteContentProvider implements ResetInterface
         $fallback = $this->catalog->getJourneyData();
 
         try {
-            $totalEntries = $this->journeyRepository->countAll();
-            if ($totalEntries === 0) {
+            $allPublished = $this->journeyRepository->findAllPublishedOrdered();
+            if ($allPublished === [] && $this->journeyRepository->countAll() === 0) {
                 return [
                     'highlight' => $highlight,
                     'internships' => $fallback['internships'],
@@ -353,14 +373,25 @@ final class SiteContentProvider implements ResetInterface
                 ];
             }
 
-            $map = static fn (JourneyEntry $e): array => $e->toViewArray();
+            $grouped = [
+                JourneyEntry::SECTION_STAGES => [],
+                JourneyEntry::SECTION_EXPERIENCES => [],
+                JourneyEntry::SECTION_BENEVOLAT => [],
+                JourneyEntry::SECTION_FORMATIONS => [],
+            ];
+            foreach ($allPublished as $entry) {
+                $section = $entry->getSection();
+                if (isset($grouped[$section])) {
+                    $grouped[$section][] = $entry->toViewArray();
+                }
+            }
 
             return [
                 'highlight' => $highlight,
-                'internships' => array_map($map, $this->journeyRepository->findPublishedBySection(JourneyEntry::SECTION_STAGES)),
-                'experiences' => array_map($map, $this->journeyRepository->findPublishedBySection(JourneyEntry::SECTION_EXPERIENCES)),
-                'volunteering' => array_map($map, $this->journeyRepository->findPublishedBySection(JourneyEntry::SECTION_BENEVOLAT)),
-                'education' => array_map($map, $this->journeyRepository->findPublishedBySection(JourneyEntry::SECTION_FORMATIONS)),
+                'internships' => $grouped[JourneyEntry::SECTION_STAGES],
+                'experiences' => $grouped[JourneyEntry::SECTION_EXPERIENCES],
+                'volunteering' => $grouped[JourneyEntry::SECTION_BENEVOLAT],
+                'education' => $grouped[JourneyEntry::SECTION_FORMATIONS],
             ];
         } catch (\Throwable) {
             return [
