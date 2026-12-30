@@ -155,13 +155,6 @@
     color: var(--color-olive-soft);
 }
 
-.recipe-row__meta {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-}
-
 .recipe-row__number {
     font-family: var(--font-serif);
     font-size: 0.94rem;
@@ -481,9 +474,206 @@
     margin-top: 1.5rem;
 }
 
+.book-page-header {
+    text-align: center;
+    max-width: 820px;
+    margin: 0 auto 2rem;
+}
+
+.book-page-header__title {
+    font-size: clamp(2.15rem, 3.6vw, 3.1rem);
+    margin-bottom: 0.45rem;
+}
+
 .book-page-header__meta {
     justify-content: center;
     margin-bottom: 0.85rem;
+}
+
+.project-slide-caption {
+    margin: 0.85rem 0 0;
+    text-align: center;
+    font-size: 0.88rem;
+    font-style: italic;
+    color: var(--color-olive-soft);
+}
+
+.project-swiper-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.9rem;
+}
+
+.project-swiper-nav .project-slide-caption {
+    flex: 1;
+    margin: 0;
+}
+
+.project-thumbs-swiper {
+    margin-top: 0.95rem;
+    padding-bottom: 0.2rem;
+}
+
+.project-thumbs-swiper .swiper-wrapper {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(72px, 110px));
+    gap: 0.65rem;
+    justify-content: center;
+}
+
+.project-thumbs-swiper .swiper-slide,
+.project-thumb-btn {
+    display: block;
+    padding: 0;
+    width: 100%;
+    border: 2px solid transparent;
+    border-radius: 5px;
+    overflow: hidden;
+    cursor: pointer;
+    opacity: 0.65;
+    transition: opacity var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+    aspect-ratio: 4 / 3;
+    background-color: var(--color-sand-light);
+}
+
+.project-thumbs-swiper .swiper-slide img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.project-thumbs-swiper .swiper-slide:hover,
+.project-thumbs-swiper .swiper-slide-thumb-active,
+.project-thumbs-swiper .swiper-slide.is-active {
+    opacity: 1;
+    border-color: var(--color-wine);
+}
+
+/* Gabarit 3 : Audiovisuel & Montage */
+.cinema-hero-card {
+    background-color: #160E0D;
+    border-radius: var(--radius-md);
+    padding: clamp(1.15rem, 2.2vw, 1.75rem);
+    box-shadow: var(--shadow-card);
+    border: 1px solid rgba(201, 169, 110, 0.45);
+    margin-bottom: 2.5rem;
+}
+
+.cinema-screen {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background-color: #070505;
+}
+
+.cinema-screen video,
+.cinema-screen img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.cinema-status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.95rem;
+    color: #F0E6DC;
+    font-size: 0.85rem;
+}
+
+.cinema-status-bar__note {
+    margin: 0;
+    color: rgba(240, 230, 220, 0.82);
+    font-size: 0.82rem;
+}
+
+.timeline-board {
+    background-color: var(--color-white);
+    border-radius: var(--radius-md);
+    padding: clamp(1.85rem, 3vw, 2.4rem);
+    box-shadow: var(--shadow-soft);
+    border-top: 3px solid #2F2F8A;
+}
+
+.timeline-board h2 {
+    font-size: 1.65rem;
+    margin-bottom: 0.35rem;
+}
+
+.timeline-board__lead {
+    font-size: 0.92rem;
+    color: var(--color-olive-soft);
+    margin-bottom: 1.4rem;
+}
+
+.audio-tracks {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    list-style: none;
+}
+
+.audio-track {
+    display: grid;
+    grid-template-columns: 155px minmax(0, 1fr);
+    gap: 0.9rem;
+    align-items: center;
+    padding: 0.68rem 0.95rem;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    border-left: 3px solid var(--color-gold);
+}
+
+.audio-track:nth-child(even) {
+    border-left-color: var(--color-wine);
+}
+
+.audio-track__tag {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-olive-muted);
+}
+
+.audio-track__title {
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: var(--color-olive);
+    display: block;
+}
+
+.audio-track__role {
+    font-size: 0.8rem;
+    color: var(--color-olive-soft);
+}
+
+.title-cards-box {
+    margin-top: 1.4rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-gold-light);
+}
+
+.title-cards-box h3 {
+    font-size: 1.25rem;
+    margin-bottom: 0.7rem;
+}
+
+.title-cards-box ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    font-size: 0.9rem;
+    color: var(--color-olive-soft);
 }
 
 .project-pager {

@@ -747,3 +747,44 @@
     line-height: 1.7;
     color: var(--color-olive-soft);
 }
+
+/* Utilitaires partagés (carrousels, CTA section, méta projet) */
+.swiper-nav-btn {
+    flex-shrink: 0;
+    position: relative;
+    z-index: 2;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1.5px solid var(--color-olive);
+    background-color: var(--color-white);
+    color: var(--color-olive);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.swiper-nav-btn:hover {
+    background-color: var(--color-wine);
+    border-color: var(--color-wine);
+    color: var(--color-on-primary, var(--color-white));
+}
+
+.swiper-nav-btn svg {
+    width: 18px;
+    height: 18px;
+}
+
+.home-projects-cta {
+    text-align: center;
+    margin-top: 2rem;
+}
+
+.recipe-row__meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}

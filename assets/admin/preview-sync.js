@@ -338,6 +338,16 @@ const scrollIframeToElement = (iframeWin, doc, target) => {
 
 const highlightAndFocusField = (fieldEl) => {
     if (!fieldEl) return false;
+    const appearancePanel = fieldEl.closest('[data-appearance-panel]');
+    if (appearancePanel && appearancePanel.hidden) {
+        const panelKey = appearancePanel.getAttribute('data-appearance-panel');
+        const tabBtn = panelKey ? document.querySelector(`[data-appearance-tab="${panelKey}"]`) : null;
+        if (tabBtn) {
+            tabBtn.click();
+        } else {
+            appearancePanel.hidden = false;
+        }
+    }
     const detailsParent = fieldEl.closest('details');
     if (detailsParent && !detailsParent.open) {
         detailsParent.open = true;
@@ -428,12 +438,14 @@ export function initPreviewSync({
         restoreIdleOrActiveStatus();
     }
 
-    const loadPreviewUrl = (url, label = '') => {
+    const loadPreviewUrl = (url, label = '', { keepAdminPreview = false } = {}) => {
         if (!iframe || !url) return;
         iframe.src = withAdminPreviewParam(url);
         const resolved = resolvePageLabel(url, label);
         if (pageNameEl) pageNameEl.textContent = resolved;
-        if (externalLink) externalLink.href = stripAdminPreviewParam(url);
+        if (externalLink) {
+            externalLink.href = keepAdminPreview ? withAdminPreviewParam(url) : stripAdminPreviewParam(url);
+        }
         lastSpotKey = null;
         lastSpotLabel = '';
         restoreIdleOrActiveStatus();
@@ -682,7 +694,12 @@ export function initPreviewSync({
             const title = btn.getAttribute('data-preview-title') || '';
             const row = btn.closest('.admin-row');
             const rowKey = row?.getAttribute('data-editable-row') || '';
-            loadPreviewUrl(url, title);
+            const keepAdminPreview = Boolean(
+                btn.hasAttribute('data-keep-preview')
+                || btn.classList.contains('is-draft')
+                || row?.classList.contains('is-draft')
+            );
+            loadPreviewUrl(url, title, { keepAdminPreview });
             document.querySelectorAll('.admin-row.is-preview-active').forEach((r) => r.classList.remove('is-preview-active'));
             row?.classList.add('is-preview-active');
             if (rowKey) {

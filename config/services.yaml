@@ -45,6 +45,14 @@ services:
             $defaultLifetime: 21600
             $directory: '%kernel.project_dir%/var/security-cache'
 
+    app.cache.adapter.security_filesystem:
+        class: Symfony\Component\Cache\Adapter\FilesystemAdapter
+        abstract: true
+        arguments:
+            - ''
+            - 0
+            - '%kernel.project_dir%/var/security-cache'
+
 when@dev:
     services:
         _defaults:
@@ -72,3 +80,10 @@ when@test:
                 $namespace: 'contact_dedup'
                 $defaultLifetime: 21600
                 $directory: '%kernel.cache_dir%/security-cache'
+        app.cache.adapter.security_filesystem:
+            class: Symfony\Component\Cache\Adapter\FilesystemAdapter
+            abstract: true
+            arguments:
+                - ''
+                - 0
+                - '%kernel.cache_dir%/security-cache'

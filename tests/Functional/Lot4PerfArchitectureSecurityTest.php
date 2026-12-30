@@ -6,11 +6,14 @@ namespace App\Tests\Functional;
 
 use App\Entity\AdminUser;
 use App\Entity\Project;
+use App\Entity\SiteContent;
 use App\Enum\ProjectCategory;
 use App\Enum\ProjectTemplate;
 use App\Repository\AdminUserRepository;
 use App\Repository\JourneyEntryRepository;
 use App\Repository\ProjectRepository;
+use App\Repository\SiteContentRepository;
+use App\Service\SiteContentProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -100,6 +103,28 @@ final class Lot4PerfArchitectureSecurityTest extends WebTestCase
         $storyJs = (string) file_get_contents($projectDir . '/assets/modules/scrollytelling.js');
         self::assertStringContainsString("classList.contains('motion-static')", $appJs);
         self::assertStringContainsString("classList.contains('motion-static')", $storyJs);
+
+        // Règles CSS partagées rapatriées après le découpage Lot 4
+        $projectsCss = (string) file_get_contents($projectDir . '/assets/styles/projects.css');
+        $flipbookCss = (string) file_get_contents($projectDir . '/assets/styles/flipbook.css');
+        $homeCss = (string) file_get_contents($projectDir . '/assets/styles/home.css');
+        $componentsCss = (string) file_get_contents($projectDir . '/assets/styles/components.css');
+        foreach (['.cinema-hero-card', '.timeline-board', '.audio-track', '.project-swiper-nav', '.project-thumbs-swiper', '.book-page-header'] as $selector) {
+            self::assertStringContainsString($selector, $projectsCss);
+            self::assertStringNotContainsString($selector, $flipbookCss);
+        }
+        foreach (['.swiper-nav-btn', '.home-projects-cta', '.recipe-row__meta'] as $selector) {
+            self::assertStringContainsString($selector, $componentsCss);
+        }
+        self::assertStringNotContainsString('.swiper-nav-btn', $homeCss);
+        self::assertStringNotContainsString('.home-projects-cta', $homeCss);
+        self::assertStringNotContainsString('.recipe-row__meta', $projectsCss);
+
+        // fonts.css sans BOM UTF-8 et plage italique Cormorant Garamond 400 700
+        $fontsCss = (string) file_get_contents($projectDir . '/assets/styles/fonts.css');
+        self::assertFalse(str_starts_with($fontsCss, "\xEF\xBB\xBF"), 'fonts.css ne doit pas commencer par un BOM UTF-8.');
+        self::assertStringContainsString('font-weight: 400 700;', $fontsCss);
+        self::assertStringNotContainsString('font-weight: 500 600;', $fontsCss);
     }
 
     public function testAdminErgonomicsPreviewHeadersAndIndexMigration(): void
@@ -151,10 +176,64 @@ final class Lot4PerfArchitectureSecurityTest extends WebTestCase
             self::assertSame(3, $dash->filter('a.dashboard-glance-tile')->count());
             self::assertSame(1, $dash->filter('[data-mobile-search-toggle]')->count());
 
-            // Aperçu actif même pour un projet brouillon sur /admin/projets
+            // Aperçu actif même pour un projet brouillon sur /admin/projets (avec conservation de ?admin_preview=1)
             $projectsAdmin = $client->request('GET', '/admin/projets');
             self::assertResponseIsSuccessful();
-            self::assertSame(1, $projectsAdmin->filter('button[data-preview-load="/a-la-carte/' . $draftSlug . '"]')->count());
+            self::assertSame(1, $projectsAdmin->filter('button[data-preview-load="/a-la-carte/' . $draftSlug . '"][data-keep-preview]')->count());
+
+            // Boutons/formulaires CSRF de suppression présents dans l'Éditeur et les fiches complètes
+            $editorCarte = $client->request('GET', '/admin/editeur/a-la-carte');
+            self::assertResponseIsSuccessful();
+            self::assertSame(1, $editorCarte->filter('form[action="/admin/projets/' . $draftId . '/supprimer"][data-confirm] input[name="_csrf_token"]')->count());
+
+            $projectEdit = $client->request('GET', '/admin/projets/' . $draftId . '/modifier');
+            self::assertResponseIsSuccessful();
+            self::assertSame(1, $projectEdit->filter('form[action="/admin/projets/' . $draftId . '/supprimer"][data-confirm] input[name="_csrf_token"]')->count());
+
+            $journeyEntries = $journeyRepo->findAllOrdered();
+            if ($journeyEntries !== []) {
+                $firstJourneyId = $journeyEntries[0]->getId();
+                $editorParcours = $client->request('GET', '/admin/editeur/le-parcours');
+                self::assertResponseIsSuccessful();
+                self::assertSame(1, $editorParcours->filter('form[action="/admin/parcours/' . $firstJourneyId . '/supprimer"][data-confirm] input[name="_csrf_token"]')->count());
+
+                $journeyEdit = $client->request('GET', '/admin/parcours/' . $firstJourneyId . '/modifier');
+                self::assertResponseIsSuccessful();
+                self::assertSame(1, $journeyEdit->filter('form[action="/admin/parcours/' . $firstJourneyId . '/supprimer"][data-confirm] input[name="_csrf_token"]')->count());
+            }
+
+            // Enregistrement /admin/apparence réussi sur un preset même si custom_bg est invalide
+            /** @var SiteContentRepository $contentRepo */
+            $contentRepo = $container->get(SiteContentRepository::class);
+            $appearanceRow = $contentRepo->findOneBy(['contentKey' => SiteContentProvider::KEY_APPEARANCE]);
+            $originalAppearancePayload = $appearanceRow instanceof SiteContent ? $appearanceRow->getPayload() : null;
+            try {
+                $appCrawler = $client->request('GET', '/admin/apparence');
+                self::assertResponseIsSuccessful();
+                $appForm = $appCrawler->filter('form[data-appearance-form]')->form();
+                $appForm['theme'] = 'bordeaux';
+                $appForm['custom_bg'] = '#ZZZ';
+                $client->submit($appForm);
+                self::assertResponseRedirects('/admin/apparence');
+            } finally {
+                $restoreContainer = static::getContainer();
+                /** @var EntityManagerInterface $restoreEm */
+                $restoreEm = $restoreContainer->get(EntityManagerInterface::class);
+                $restoreEm->clear();
+                /** @var SiteContentRepository $restoreRepo */
+                $restoreRepo = $restoreEm->getRepository(SiteContent::class);
+                $row = $restoreRepo->findOneBy(['contentKey' => SiteContentProvider::KEY_APPEARANCE]);
+                if ($originalAppearancePayload !== null && $row instanceof SiteContent) {
+                    $row->setPayload($originalAppearancePayload);
+                    $restoreEm->flush();
+                } elseif ($originalAppearancePayload === null && $row instanceof SiteContent) {
+                    $restoreEm->remove($row);
+                    $restoreEm->flush();
+                }
+                /** @var SiteContentProvider $restoreProvider */
+                $restoreProvider = $restoreContainer->get(SiteContentProvider::class);
+                $restoreProvider->reset();
+            }
 
             // En-têtes no-store & noindex sur ?admin_preview=1 authentifié ROLE_ADMIN
             $client->request('GET', '/?admin_preview=1');

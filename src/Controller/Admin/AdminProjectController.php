@@ -180,6 +180,13 @@ final class AdminProjectController extends AbstractController
 
         $this->addFlash('success', sprintf('Le projet « %s » a été supprimé.', $title));
 
+        $returnUrl = SiteContentEditorService::sanitizeReturnUrl(
+            $request->request->getString('retour', '') ?: $request->query->getString('retour', '')
+        );
+        if ($returnUrl !== null) {
+            return $this->redirect($returnUrl);
+        }
+
         return $this->redirectToRoute('app_admin_projects');
     }
 
@@ -351,6 +358,7 @@ final class AdminProjectController extends AbstractController
         }
 
         // Gestion de l'image de couverture (fichier uploadé)
+        $previousCover = $project->getCover();
         $newlyUploadedCoverPath = null;
         if ($coverFile instanceof UploadedFile) {
             try {
@@ -382,6 +390,7 @@ final class AdminProjectController extends AbstractController
             } catch (\Throwable $e) {
                 if ($newlyUploadedCoverPath !== null) {
                     @unlink($this->getParameter('kernel.project_dir') . '/public/' . $newlyUploadedCoverPath);
+                    $project->setCover($previousCover);
                 }
                 $project->setMedia($media);
                 $this->addFlash('error', $e->getMessage());

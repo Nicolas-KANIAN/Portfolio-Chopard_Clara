@@ -38,6 +38,14 @@
                                 <a href="{{ path('app_admin_project_edit', {id: project.id, retour: path('app_admin_editor', {page: 'a-la-carte'})}) }}" class="btn-icon" title="Ouvrir la fiche complète" aria-label="Fiche complète de {{ project.title }}">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                                 </a>
+                                <span class="admin-action-sep" aria-hidden="true"></span>
+                                <form method="post" action="{{ path('app_admin_project_delete', {id: project.id}) }}" class="admin-inline-form" data-loading-submit data-confirm="Supprimer définitivement le projet « {{ project.title }} » ?">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_delete_' ~ project.id) }}">
+                                    <input type="hidden" name="retour" value="{{ path('app_admin_editor', {page: 'a-la-carte'}) }}">
+                                    <button type="submit" class="btn-icon btn-icon--danger" title="Supprimer" aria-label="Supprimer {{ project.title }}">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                    </button>
+                                </form>
                             </div>
                         </div>
                     </article>

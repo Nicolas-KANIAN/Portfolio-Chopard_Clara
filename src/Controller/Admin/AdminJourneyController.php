@@ -183,6 +183,13 @@ final class AdminJourneyController extends AbstractController
 
         $this->addFlash('success', 'L’entrée du parcours a été supprimée.');
 
+        $returnUrl = SiteContentEditorService::sanitizeReturnUrl(
+            $request->request->getString('retour', '') ?: $request->query->getString('retour', '')
+        );
+        if ($returnUrl !== null) {
+            return $this->redirect($returnUrl);
+        }
+
         return $this->redirectToRoute('app_admin_journey');
     }
 
