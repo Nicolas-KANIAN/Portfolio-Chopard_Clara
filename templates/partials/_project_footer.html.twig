@@ -27,7 +27,8 @@
             </div>
         {% endif %}
 
-        <nav class="project-pager" aria-label="Navigation entre les réalisations">
+        {% set hasFooterMeta = (project.tools|default([]) is not empty) or (project.skills is defined and project.skills|length > 0) %}
+        <nav class="project-pager{% if not hasFooterMeta %} project-pager--standalone{% endif %}" aria-label="Navigation entre les réalisations">
             {% if prevProject is defined and prevProject %}
                 <a class="project-pager__link project-pager__link--prev" href="{{ path('app_project_show', {slug: prevProject.slug}) }}">
                     <span class="project-pager__dir">← Projet précédent</span>

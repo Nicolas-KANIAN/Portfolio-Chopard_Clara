@@ -188,6 +188,7 @@
     margin: 0 0 0.3rem;
     font-family: Arial, Helvetica, sans-serif;
     font-weight: 400;
+    overflow-wrap: anywhere;
 }
 
 .serp-card__desc {
@@ -195,6 +196,7 @@
     line-height: 1.48;
     color: #4D5156;
     margin: 0;
+    overflow-wrap: anywhere;
 }
 
 /* -------------------- Aperçu live Carte Projet / Parcours -------------------- */
@@ -245,11 +247,19 @@
     color: var(--adm-olive-soft);
 }
 
+.live-card-preview__media:has(> img[hidden]) {
+    display: none;
+}
+
 .live-card-preview__bullets {
     margin: 0.25rem 0 0;
     padding-left: 1.15rem;
     font-size: 0.83rem;
     color: var(--adm-olive);
+}
+
+.live-card-preview__bullets:empty {
+    display: none;
 }
 
 /* -------------------- Constructeur de blocs -------------------- */
@@ -448,6 +458,15 @@
     margin-bottom: 0.85rem;
 }
 
+.media-inspector__field .admin-row__actions {
+    flex-wrap: nowrap;
+}
+
+.media-inspector__field input {
+    flex: 1;
+    min-width: 0;
+}
+
 .media-inspector__usages-wrap {
     margin-bottom: 0.95rem;
 }
@@ -462,6 +481,7 @@
     padding-left: 1.1rem;
     font-size: 0.78rem;
     color: var(--adm-olive-soft);
+    overflow-wrap: anywhere;
 }
 
 /* -------------------- Messages Inbox 2 Colonnes -------------------- */
@@ -471,7 +491,7 @@
     gap: 0.45rem;
     max-height: calc(100vh - 200px);
     overflow-y: auto;
-    padding-right: 0.15rem;
+    padding: 0 0.15rem 0.35rem 0;
 }
 
 .inbox-item {
@@ -492,6 +512,11 @@
 .inbox-item:hover {
     border-color: var(--adm-terra);
     background: var(--adm-surface-alt);
+}
+
+.inbox-item:focus-visible {
+    outline: 2px solid var(--adm-wine);
+    outline-offset: -2px;
 }
 
 .inbox-item.is-unread {
@@ -529,6 +554,7 @@
 .inbox-item__sender {
     font-size: 0.79rem;
     color: var(--adm-olive-soft);
+    overflow-wrap: anywhere;
 }
 
 .inbox-item__new {
@@ -551,6 +577,8 @@
 .inbox-detail__title {
     font-size: 1.28rem;
     color: var(--adm-wine);
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .inbox-detail__meta {
@@ -578,6 +606,11 @@
     margin-bottom: 0.35rem;
 }
 
+.admin-message__head strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .admin-message__body {
     margin: 0.85rem 0 1.15rem;
     white-space: pre-line;
@@ -588,6 +621,7 @@
     background: var(--adm-surface-alt);
     border: 1px solid var(--adm-border);
     border-radius: var(--adm-radius-sm);
+    overflow-wrap: anywhere;
 }
 
 .admin-empty-state {
@@ -658,7 +692,7 @@
     .studio-split--wide-preview,
     .studio-split--inspector,
     .studio-split--inbox {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .studio-resizer {
@@ -680,12 +714,15 @@
         padding: 0.85rem;
         z-index: 1100;
         transform: translateX(105%);
-        transition: transform 240ms var(--adm-ease);
+        visibility: hidden;
+        transition: transform 240ms var(--adm-ease), visibility 240ms step-end;
         box-shadow: var(--adm-shadow-lg);
     }
 
     .studio-preview.is-open {
         transform: translateX(0);
+        visibility: visible;
+        transition: transform 240ms var(--adm-ease), visibility 0s;
     }
 
     .studio-preview__close,
@@ -708,15 +745,21 @@
 
 @media (max-width: 900px) {
     .admin-shell {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .admin-sidebar {
-        position: static;
+        position: fixed;
+        top: var(--adm-topbar-h);
+        left: 0;
+        right: 0;
         height: auto;
+        max-height: calc(100vh - var(--adm-topbar-h));
         display: none;
         border-right: none;
         border-bottom: 1px solid var(--adm-gold);
+        z-index: 46;
+        box-shadow: var(--adm-shadow-lg);
     }
 
     .admin-sidebar.is-open {
@@ -755,12 +798,12 @@
     .admin-photo-trio,
     .block-item__body,
     .admin-health-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .admin-row,
-    .admin-row--draggable {
-        grid-template-columns: 1fr;
+    .admin-row.admin-row--draggable {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .admin-row__actions,
@@ -1371,6 +1414,7 @@
     font-size: 0.81rem;
     color: var(--adm-olive-soft);
     line-height: 1.4;
+    overflow-wrap: anywhere;
 }
 
 .dashboard-preview-tabs {

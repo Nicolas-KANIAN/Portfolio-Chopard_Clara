@@ -200,9 +200,12 @@
                 </div>
             </div>
 
-            <div class="live-blocks-slot" data-live-blocks-container>
-                {% include 'partials/_content_blocks.html.twig' with {blocks: aboutBlocks|default([])} only %}
-            </div>
+            {% set isAdminPreview = app.request and app.request.query.getBoolean('admin_preview') %}
+            {% if aboutBlocks|default([])|length > 0 or isAdminPreview %}
+                <div class="live-blocks-slot" data-live-blocks-container>
+                    {% include 'partials/_content_blocks.html.twig' with {blocks: aboutBlocks|default([])} only %}
+                </div>
+            {% endif %}
 
             <div class="home-projects-cta">
                 <a class="btn btn--wine" href="{{ path('app_projects') }}">Découvrir mes projets</a>

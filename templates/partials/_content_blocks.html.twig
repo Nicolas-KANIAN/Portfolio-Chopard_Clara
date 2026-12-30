@@ -6,17 +6,22 @@
                     {% if block.heading|default('') != '' %}
                         <h2 class="cb-heading">{{ block.heading }}</h2>
                     {% endif %}
-                    <p class="cb-text__body">{{ block.body|default('') }}</p>
+                    {% if block.body|default('') != '' %}
+                        <p class="cb-text__body">{{ block.body }}</p>
+                    {% endif %}
                 </section>
             {% elseif block.type == 'text_image' %}
-                <section class="cb-duo{% if block.side|default('right') == 'left' %} cb-duo--img-left{% endif %}">
+                {% set hasDuoImage = block.image|default('') != '' %}
+                <section class="cb-duo{% if block.side|default('right') == 'left' %} cb-duo--img-left{% endif %}{% if not hasDuoImage %} cb-duo--single{% endif %}">
                     <div>
                         {% if block.heading|default('') != '' %}
                             <h2 class="cb-heading">{{ block.heading }}</h2>
                         {% endif %}
-                        <p class="cb-duo__body">{{ block.body|default('') }}</p>
+                        {% if block.body|default('') != '' %}
+                            <p class="cb-duo__body">{{ block.body }}</p>
+                        {% endif %}
                     </div>
-                    {% if block.image|default('') != '' %}
+                    {% if hasDuoImage %}
                         {% set bDim = image_dimensions(block.image) %}
                         <figure class="cb-duo__media{% if block.fit|default('contain') == 'cover' %} cb-duo__media--cover{% endif %}">
                             <img src="{{ media_url(block.image) }}" alt="{{ block.imageAlt|default(block.heading|default('')) }}"{% if bDim %} width="{{ bDim.width }}" height="{{ bDim.height }}"{% endif %} loading="lazy" decoding="async">

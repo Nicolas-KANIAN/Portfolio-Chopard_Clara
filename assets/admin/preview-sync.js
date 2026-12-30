@@ -967,7 +967,7 @@ export function initPreviewSync({
         setIframeText(doc, '#highlight-exp-title', val('hl_title'));
         setIframeText(doc, '.highlight-exp__quote', val('hl_quote'));
         setIframeText(doc, '[data-editable-key="hl_description"]', val('hl_description'));
-        setIframeText(doc, '[data-editable-key="hl_badge"]', `${val('hl_badge')} · ${val('hl_period')}`);
+        setIframeText(doc, '[data-editable-key="hl_badge"]', [val('hl_badge'), val('hl_period')].map((s) => s.trim()).filter(Boolean).join(' · '));
         setIframeImageSrc(doc, '.highlight-collage__main img', resolveInputMediaUrl(form, 'hl_image'));
     };
 

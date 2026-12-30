@@ -268,6 +268,7 @@ final class AdminJourneyController extends AbstractController
             'sections' => JourneyEntry::SECTIONS,
             'bulletsText' => implode("\n", $entry->getBullets()),
             'skillsText' => implode(', ', $entry->getSkills()),
+            'initialDirty' => $status === Response::HTTP_UNPROCESSABLE_ENTITY,
         ], new Response('', $status));
     }
 }

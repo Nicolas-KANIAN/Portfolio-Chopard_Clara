@@ -16,7 +16,7 @@
 
     <div class="studio-split">
         <div class="studio-editor">
-            <form method="post" action="{{ formAction }}" class="studio-editor__form" data-dirty-form data-contents-form data-contents-tab="{{ tab }}">
+            <form method="post" action="{{ formAction }}" class="studio-editor__form" data-dirty-form data-contents-form data-contents-tab="{{ tab }}" data-loading-submit>
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('contents_' ~ tab) }}">
 
                 <div class="studio-toolbar" data-sticky-save>
@@ -85,7 +85,7 @@
                             <div class="admin-field admin-field--full" data-field-location="Tableau de bord">
                                 <label for="status_short">Libellé court de disponibilité</label>
                                 <input type="text" id="status_short" name="status_short" value="{{ status.shortLabel|default('') }}">
-                                <span class="admin-help">Apparaît dans la carte « Statut actuel » de votre tableau de bord admin.</span>
+                                <span class="admin-help">Apparaît dans la pilule de statut en haut de votre tableau de bord.</span>
                             </div>
                         </div>
                     </section>

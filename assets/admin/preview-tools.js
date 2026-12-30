@@ -186,7 +186,7 @@ export function initPreviewTools({
 
             const btnText = contrastRatioHex(primary, '#FFFFFF') >= contrastRatioHex(primary, '#1F1915') ? '#FFFFFF' : '#1F1915';
             const rawSurf = appearanceForm.querySelector('[data-color-hex="surface"]')?.value?.trim() || '';
-            const effSurface = isHex(rawSurf) ? rawSurf.toUpperCase() : '#FAF7F4';
+            const effSurface = isHex(rawSurf) ? rawSurf.toUpperCase() : mixHexSimple(bg, '#FFFFFF', 0.72);
             updateContrastPill(appearanceForm.querySelector('[data-contrast-text-bg]'), 'Texte / fond', contrastRatioHex(text, bg));
             updateContrastPill(appearanceForm.querySelector('[data-contrast-text-surface]'), 'Texte / cartes', contrastRatioHex(text, effSurface));
             updateContrastPill(appearanceForm.querySelector('[data-contrast-primary-bg]'), 'Titres / fond', contrastRatioHex(primary, bg));
@@ -213,6 +213,7 @@ export function initPreviewTools({
             updateCustomPaletteUI();
             onAppearanceEdited?.();
             activatePreviewPane('site');
+            appearanceForm.dispatchEvent(new Event('change', { bubbles: true }));
         };
 
         appearanceForm.querySelectorAll('[data-color-picker]').forEach((picker) => {
@@ -275,6 +276,7 @@ export function initPreviewTools({
             if (surfIn) surfIn.value = '';
             updateCustomPaletteUI();
             onAppearanceEdited?.();
+            appearanceForm.dispatchEvent(new Event('change', { bubbles: true }));
         });
 
         const handleAppearanceChange = (event) => {
@@ -356,9 +358,18 @@ export function initPreviewTools({
     const cvBanner = panel.querySelector('[data-cv-preview-banner]');
     const cvResetBtn = panel.querySelector('[data-cv-reset-preview]');
     const cvEmptyEl = panel.querySelector('[data-cv-empty]');
+    const cvMobileBar = panel.querySelector('[data-cv-mobile-bar]');
     const cvMobileOpen = panel.querySelector('[data-cv-mobile-open]');
     let cvBlobUrl = null;
     const originalCvUrl = iframe?.getAttribute('data-original-src') || '';
+
+    const clearCvDropzoneFiles = () => {
+        const filesList = document.querySelector('[data-dropzone-files]');
+        if (filesList) {
+            filesList.textContent = '';
+            filesList.hidden = true;
+        }
+    };
 
     if (cvInput && iframe) {
         cvInput.addEventListener('change', () => {
@@ -368,11 +379,13 @@ export function initPreviewTools({
             if (!isPdf) {
                 showAdminToast('Veuillez sélectionner un fichier au format PDF uniquement.', 'error');
                 cvInput.value = '';
+                clearCvDropzoneFiles();
                 return;
             }
             if (file.size > 5 * 1024 * 1024) {
                 showAdminToast('Le fichier PDF dépasse la limite autorisée de 5 Mo.', 'error');
                 cvInput.value = '';
+                clearCvDropzoneFiles();
                 return;
             }
             if (cvBlobUrl) URL.revokeObjectURL(cvBlobUrl);
@@ -389,6 +402,7 @@ export function initPreviewTools({
                 cvMobileOpen.href = cvBlobUrl;
                 cvMobileOpen.hidden = false;
             }
+            if (cvMobileBar) cvMobileBar.hidden = false;
             if (cvBanner) cvBanner.hidden = false;
             panel.querySelector('[data-preview-dot]')?.classList.add('studio-preview__dot--draft');
             if (window.innerWidth < 1280) {
@@ -414,21 +428,19 @@ export function initPreviewTools({
                     cvMobileOpen.href = originalCvUrl;
                     cvMobileOpen.hidden = false;
                 }
+                if (cvMobileBar) cvMobileBar.hidden = false;
             } else {
                 iframe.src = 'about:blank';
                 iframe.hidden = true;
                 if (cvEmptyEl) cvEmptyEl.hidden = false;
                 if (externalLink) externalLink.hidden = true;
                 if (cvMobileOpen) cvMobileOpen.hidden = true;
+                if (cvMobileBar) cvMobileBar.hidden = true;
             }
             if (pageNameEl) pageNameEl.textContent = 'CV-Clara-Chopard.pdf';
             if (cvBanner) cvBanner.hidden = true;
             panel.querySelector('[data-preview-dot]')?.classList.remove('studio-preview__dot--draft');
-            const filesList = document.querySelector('[data-dropzone-files]');
-            if (filesList) {
-                filesList.textContent = '';
-                filesList.hidden = true;
-            }
+            clearCvDropzoneFiles();
         });
     }
 

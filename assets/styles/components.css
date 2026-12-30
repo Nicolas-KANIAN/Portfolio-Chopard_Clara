@@ -95,8 +95,10 @@
     outline: none;
 }
 
-.btn:hover {
-    transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+    .btn:hover {
+        transform: translateY(-2px);
+    }
 }
 
 .btn--primary {
@@ -105,10 +107,12 @@
     box-shadow: 0 8px 20px rgba(54, 46, 37, 0.18);
 }
 
-.btn--primary:hover {
-    background-color: var(--color-wine);
-    color: var(--color-on-primary, var(--color-white));
-    box-shadow: 0 10px 24px rgba(122, 28, 28, 0.24);
+@media (hover: hover) and (pointer: fine) {
+    .btn--primary:hover {
+        background-color: var(--color-wine);
+        color: var(--color-on-primary, var(--color-white));
+        box-shadow: 0 10px 24px rgba(122, 28, 28, 0.24);
+    }
 }
 
 .btn--wine {
@@ -117,9 +121,11 @@
     box-shadow: 0 8px 20px rgba(122, 28, 28, 0.18);
 }
 
-.btn--wine:hover {
-    background-color: var(--color-wine-dark);
-    color: var(--color-on-primary, var(--color-white));
+@media (hover: hover) and (pointer: fine) {
+    .btn--wine:hover {
+        background-color: var(--color-wine-dark);
+        color: var(--color-on-primary, var(--color-white));
+    }
 }
 
 .btn--outline {
@@ -128,9 +134,11 @@
     color: var(--color-olive);
 }
 
-.btn--outline:hover {
-    background-color: var(--color-olive);
-    color: var(--color-white);
+@media (hover: hover) and (pointer: fine) {
+    .btn--outline:hover {
+        background-color: var(--color-olive);
+        color: var(--color-white);
+    }
 }
 
 .btn--outline-wine {
@@ -139,9 +147,11 @@
     color: var(--color-wine);
 }
 
-.btn--outline-wine:hover {
-    background-color: var(--color-wine);
-    color: var(--color-on-primary, var(--color-white));
+@media (hover: hover) and (pointer: fine) {
+    .btn--outline-wine:hover {
+        background-color: var(--color-wine);
+        color: var(--color-on-primary, var(--color-white));
+    }
 }
 
 .btn--sm {
@@ -151,6 +161,8 @@
 
 .btn--block {
     width: 100%;
+    white-space: normal;
+    text-align: center;
 }
 
 .btn__arrow {
@@ -158,8 +170,17 @@
     transition: transform 240ms var(--ease);
 }
 
-.btn:hover .btn__arrow {
-    transform: translateX(4px);
+@media (hover: hover) and (pointer: fine) {
+    .btn:hover .btn__arrow {
+        transform: translateX(4px);
+    }
+}
+
+@media (max-width: 480px) {
+    .btn {
+        white-space: normal;
+        text-align: center;
+    }
 }
 
 /* -------------------- Badges -------------------- */
@@ -332,7 +353,7 @@
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    white-space: nowrap;
+    white-space: normal;
 }
 
 .zoom-trigger {
@@ -581,10 +602,12 @@
     color: var(--color-wine);
 }
 
-.protected-contact--card .protected-contact__btn:hover {
-    background-color: var(--color-wine);
-    border-color: var(--color-wine);
-    color: var(--color-on-primary, var(--color-white));
+@media (hover: hover) and (pointer: fine) {
+    .protected-contact--card .protected-contact__btn:hover {
+        background-color: var(--color-wine);
+        border-color: var(--color-wine);
+        color: var(--color-on-primary, var(--color-white));
+    }
 }
 
 .protected-contact--light .protected-contact__btn {
@@ -593,16 +616,19 @@
     color: var(--color-white);
 }
 
-.protected-contact--light .protected-contact__btn:hover {
-    background-color: var(--color-gold);
-    border-color: var(--color-gold);
-    color: var(--color-olive);
+@media (hover: hover) and (pointer: fine) {
+    .protected-contact--light .protected-contact__btn:hover {
+        background-color: var(--color-gold);
+        border-color: var(--color-gold);
+        color: var(--color-olive);
+    }
 }
 
 .protected-contact__link {
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 3px;
+    overflow-wrap: anywhere;
 }
 
 .protected-contact--light .protected-contact__link {

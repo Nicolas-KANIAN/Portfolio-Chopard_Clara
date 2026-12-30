@@ -38,10 +38,10 @@
                 <div class="book-page-header__meta recipe-row__meta">
                     <span class="badge badge--{{ project.category }}" data-editable-key="category" data-editable-label="Catégorie">{{ project.categoryLabel }}</span>
                     <span class="discipline-pill" data-editable-key="discipline" data-editable-label="Discipline">{{ project.discipline }}</span>
-                    <span class="recipe-row__number">{{ project.number }} · <span data-editable-key="yearLabel" data-editable-label="Année">{{ project.year }}</span></span>
+                    <span class="recipe-row__number">{% if project.number|default('') != '' %}{{ project.number }} · {% endif %}<span data-editable-key="yearLabel" data-editable-label="Année">{{ project.year }}</span></span>
                 </div>
                 <h1 class="book-page-header__title" data-editable-key="title" data-editable-label="Titre du projet">{{ project.title }}</h1>
-                <p class="detail-context__subtitle detail-context__subtitle--compact" data-editable-key="subtitle" data-editable-label="Sous-titre">{{ project.subtitle }}</p>
+                <p class="detail-context__subtitle detail-context__subtitle--compact" data-editable-key="subtitle" data-editable-label="Sous-titre"{% if project.subtitle|default('') == '' %} hidden{% endif %}>{{ project.subtitle }}</p>
             </header>
 
             {# --- FLIPBOOK INTERACTIF (ou repli propre si aucune planche configurée) --- #}
@@ -49,11 +49,8 @@
                 <div class="flipbook-desk" data-flipbook tabindex="0" aria-label="Livre interactif feuilletable : {{ project.title }}">
                     <div class="flipbook-toolbar">
                         <span class="flipbook-toolbar__hint">Cliquez sur une page, glissez ou utilisez les flèches du clavier pour feuilleter l’ouvrage.</span>
-                        <a class="btn btn--outline-wine btn--sm glightbox"
+                        <a class="btn btn--outline-wine btn--sm"
                            href="{{ media_url(sheets[0].front.src) }}"
-                           data-gallery="book-hd"
-                           data-title="{{ project.title }}"
-                           data-description="{{ sheets[0].front.caption }}"
                            data-flipbook-hd>
                             <svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>
                             <span>Lire en HD</span>
@@ -63,10 +60,8 @@
                     {# Galerie cachée pour GLightbox (toutes les planches du livre dans l'ordre exact, hors tabulation clavier) #}
                     <div class="sr-only" aria-hidden="true">
                         {% for sheet in sheets %}
-                            {% if not loop.first %}
-                                <a class="glightbox" tabindex="-1" href="{{ media_url(sheet.front.src) }}" data-gallery="book-hd" data-title="{{ project.title }}" data-description="{{ sheet.front.caption }}">{{ sheet.front.label }}</a>
-                            {% endif %}
-                            <a class="glightbox" tabindex="-1" href="{{ media_url(sheet.back.src) }}" data-gallery="book-hd" data-title="{{ project.title }}" data-description="{{ sheet.back.caption }}">{{ sheet.back.label }}</a>
+                            <a class="glightbox" tabindex="-1" data-flipbook-hd-item href="{{ media_url(sheet.front.src) }}" data-gallery="book-hd" data-title="{{ project.title }}" data-description="{{ sheet.front.caption }}">{{ sheet.front.label }}</a>
+                            <a class="glightbox" tabindex="-1" data-flipbook-hd-item href="{{ media_url(sheet.back.src) }}" data-gallery="book-hd" data-title="{{ project.title }}" data-description="{{ sheet.back.caption }}">{{ sheet.back.label }}</a>
                         {% endfor %}
                     </div>
 
@@ -136,10 +131,12 @@
 
                     <nav class="flipbook-jumps" aria-label="Accès rapide aux doubles pages">
                         <button type="button" class="flipbook-jump is-active" data-flipbook-jump="0">Couverture</button>
-                        <button type="button" class="flipbook-jump" data-flipbook-jump="1">Pages 2-3</button>
-                        <button type="button" class="flipbook-jump" data-flipbook-jump="2">Pages 4-5</button>
-                        <button type="button" class="flipbook-jump" data-flipbook-jump="3">Pages 6-7</button>
-                        <button type="button" class="flipbook-jump" data-flipbook-jump="4">4<sup>e</sup> de couv.</button>
+                        {% if sheets|length > 1 %}
+                            {% for i in 1..(sheets|length - 1) %}
+                                <button type="button" class="flipbook-jump" data-flipbook-jump="{{ i }}">Pages {{ i * 2 }}–{{ i * 2 + 1 }}</button>
+                            {% endfor %}
+                        {% endif %}
+                        <button type="button" class="flipbook-jump" data-flipbook-jump="{{ sheets|length }}">4<sup>e</sup> de couv.</button>
                     </nav>
                 </div>
             {% elseif project.cover %}
@@ -190,9 +187,12 @@
                     </aside>
                 {% endif %}
             </div>
-            <div class="live-blocks-slot" data-live-blocks-container>
-                {% include 'partials/_content_blocks.html.twig' with {blocks: project.contentBlocks|default([])} only %}
-            </div>
+            {% set isAdminPreview = app.request and app.request.query.getBoolean('admin_preview') %}
+            {% if project.contentBlocks|default([])|length > 0 or isAdminPreview %}
+                <div class="live-blocks-slot" data-live-blocks-container>
+                    {% include 'partials/_content_blocks.html.twig' with {blocks: project.contentBlocks|default([])} only %}
+                </div>
+            {% endif %}
         </div>
     </section>
 

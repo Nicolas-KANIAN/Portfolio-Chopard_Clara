@@ -89,7 +89,9 @@ export function initMediaLibrary() {
         const folderOpt = options?.folder;
         currentUploadFolder = folderOpt === 'parcours' ? 'parcours' : 'projects';
         lastModalTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        if (modalSearch) modalSearch.value = '';
         modal.hidden = false;
+        document.body.style.overflow = 'hidden';
         loadMediaItems();
         window.setTimeout(() => modalSearch?.focus(), 40);
     };
@@ -98,6 +100,9 @@ export function initMediaLibrary() {
         if (!modal || modal.hidden) return;
         modal.hidden = true;
         onMediaSelected = null;
+        if (!document.querySelector('[data-studio-confirm-modal]:not([hidden])') && !(window.innerWidth < 1280 && document.querySelector('.studio-preview.is-open'))) {
+            document.body.style.overflow = '';
+        }
         if (lastModalTrigger && typeof lastModalTrigger.focus === 'function') {
             lastModalTrigger.focus();
             lastModalTrigger = null;
@@ -150,7 +155,9 @@ export function initMediaLibrary() {
                 return;
             }
             const data = checked.data || {};
-            if (Array.isArray(data.errors) && data.errors.length > 0 && modalStatus) {
+            if (!res.ok || data.error) {
+                if (modalStatus) modalStatus.textContent = data.error || 'Erreur pendant l’envoi.';
+            } else if (Array.isArray(data.errors) && data.errors.length > 0 && modalStatus) {
                 modalStatus.textContent = data.errors.join(' ');
             } else if (modalStatus) {
                 modalStatus.textContent = 'Image(s) ajoutée(s).';
@@ -248,7 +255,10 @@ export function initMediaLibrary() {
         if (inspSize) inspSize.textContent = size;
         if (inspFolder) inspFolder.textContent = folder;
         if (inspPath) inspPath.value = path;
-        if (inspOpenLink) inspOpenLink.href = url;
+        if (inspOpenLink) {
+            inspOpenLink.href = url || '#';
+            inspOpenLink.hidden = !url;
+        }
 
         if (inspUsagesWrap && inspUsagesList) {
             inspUsagesList.textContent = '';
@@ -325,6 +335,7 @@ export function initMediaLibrary() {
         if (visibleCards.length === 0) {
             if (inspectorBody) inspectorBody.hidden = true;
             if (inspectorEmpty) inspectorEmpty.hidden = false;
+            if (inspOpenLink) inspOpenLink.hidden = true;
         } else if (!selected || selected.hidden) {
             selectCard(visibleCards[0]);
         }

@@ -452,15 +452,62 @@ export function initSiteEditor() {
         btn.setAttribute('aria-busy', loading ? 'true' : 'false');
     };
 
+    const updateEyeIcon = (btn, visible, titleOn, titleOff, labelOn, labelOff) => {
+        if (!btn) return;
+        btn.setAttribute('title', visible ? titleOn : titleOff);
+        btn.setAttribute('aria-label', visible ? labelOn : labelOff);
+        const oldSvg = btn.querySelector('svg');
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '1.9');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        if (visible) {
+            const p = document.createElementNS(svgNS, 'path');
+            p.setAttribute('d', 'M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z');
+            const c = document.createElementNS(svgNS, 'circle');
+            c.setAttribute('cx', '12');
+            c.setAttribute('cy', '12');
+            c.setAttribute('r', '3');
+            svg.append(p, c);
+        } else {
+            [
+                'M9.88 9.88a3 3 0 1 0 4.24 4.24',
+                'M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68',
+                'M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61',
+            ].forEach((d) => {
+                const p = document.createElementNS(svgNS, 'path');
+                p.setAttribute('d', d);
+                svg.appendChild(p);
+            });
+            const l = document.createElementNS(svgNS, 'line');
+            l.setAttribute('x1', '2');
+            l.setAttribute('x2', '22');
+            l.setAttribute('y1', '2');
+            l.setAttribute('y2', '22');
+            svg.appendChild(l);
+        }
+        if (oldSvg) {
+            oldSvg.replaceWith(svg);
+        } else {
+            btn.appendChild(svg);
+        }
+    };
+
     const updateProjectRowDom = (proj) => {
         root.querySelectorAll(`[data-project-row="${proj.id}"]`).forEach((row) => {
             const titleEl = row.querySelector('[data-project-row-title]');
             if (titleEl) titleEl.textContent = proj.title;
             const metaEl = row.querySelector('[data-project-row-meta]');
             if (metaEl) {
-                metaEl.textContent = row.classList.contains('editor-outline__item--project')
-                    ? `${proj.categoryLabel} · ${proj.yearLabel}`
-                    : `${proj.discipline} · ${proj.yearLabel}`;
+                const parts = row.classList.contains('editor-outline__item--project')
+                    ? [proj.categoryLabel, proj.yearLabel]
+                    : [proj.discipline, proj.yearLabel];
+                metaEl.textContent = parts.filter(Boolean).join(' · ');
             }
             const catEl = row.querySelector('[data-project-row-cat]');
             if (catEl) catEl.textContent = proj.categoryLabel;
@@ -471,6 +518,14 @@ export function initSiteEditor() {
                 badgeEl.classList.toggle('admin-badge--draft', !proj.published);
             }
             row.classList.toggle('is-draft', !proj.published);
+            updateEyeIcon(
+                row.querySelector('[data-quick-toggle-project]'),
+                Boolean(proj.published),
+                'Passer en brouillon',
+                'Publier',
+                `Masquer ${proj.title}`,
+                `Publier ${proj.title}`
+            );
             const thumb = row.querySelector('[data-project-row-thumb]');
             if (thumb && proj.coverUrl) thumb.src = proj.coverUrl;
         });
@@ -481,7 +536,7 @@ export function initSiteEditor() {
             const titleEl = row.querySelector('[data-journey-row-title]');
             if (titleEl) titleEl.textContent = entry.title;
             const metaEl = row.querySelector('[data-journey-row-meta]');
-            if (metaEl) metaEl.textContent = `${entry.organization} · ${entry.period}`;
+            if (metaEl) metaEl.textContent = [entry.organization, entry.period].filter(Boolean).join(' · ');
             const badgeEl = row.querySelector('[data-journey-row-badge]');
             if (badgeEl) {
                 badgeEl.textContent = entry.isPublished ? 'Visible' : 'Masqué';
@@ -489,6 +544,14 @@ export function initSiteEditor() {
                 badgeEl.classList.toggle('admin-badge--draft', !entry.isPublished);
             }
             row.classList.toggle('is-draft', !entry.isPublished);
+            updateEyeIcon(
+                row.querySelector('[data-quick-toggle-journey]'),
+                Boolean(entry.isPublished),
+                'Masquer',
+                'Afficher',
+                `Masquer ${entry.title}`,
+                `Afficher ${entry.title}`
+            );
             const thumb = row.querySelector('[data-journey-row-thumb]');
             if (thumb && entry.imageUrl) thumb.src = entry.imageUrl;
         });
@@ -524,12 +587,15 @@ export function initSiteEditor() {
             updateOutlinePreview(section, formData);
             activeSnapshot = takeFormSnapshot(form);
             updateInspectorDirtyUi(form);
-            showAdminToast(data.message || 'Section enregistrée.');
-            if (Array.isArray(data.warnings)) {
-                data.warnings.forEach((w) => showAdminToast(w, 'error'));
+            const hasWarnings = Array.isArray(data.warnings) && data.warnings.length > 0;
+            if (hasWarnings) {
+                renderAjaxErrors(errorBox, data.warnings);
+                showAdminToast(data.warnings[0], 'error');
+            } else {
+                showAdminToast(data.message || 'Section enregistrée.');
             }
             refreshPreviewPreserveScroll();
-            if (returnToOutline) {
+            if (returnToOutline && !hasWarnings) {
                 showOutline({ type: 'section', id: section });
             }
             return true;
@@ -693,6 +759,7 @@ export function initSiteEditor() {
     root.querySelectorAll('[data-inspector-panel] form').forEach((form) => {
         const onFieldMutated = () => {
             if (form === activeForm) {
+                renderAjaxErrors(form.querySelector('[data-ajax-errors]'), []);
                 updateInspectorDirtyUi(form);
             }
         };
@@ -761,11 +828,12 @@ export function initSiteEditor() {
         });
     });
 
-    // Retour via Échap quand aucune modale n'est ouverte
+    // Retour via Échap quand aucune modale ni tiroir aperçu mobile n'est ouvert
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') return;
         const modalOpen = Boolean(document.querySelector('[data-media-modal]:not([hidden]), [data-studio-confirm-modal]:not([hidden])'));
-        if (modalOpen) return;
+        const drawerOpen = window.innerWidth < 1280 && Boolean(document.querySelector('.studio-preview.is-open'));
+        if (modalOpen || drawerOpen) return;
         if (isInspectorOpen()) {
             event.preventDefault();
             guardExit(() => showOutline());
@@ -865,11 +933,11 @@ export function initSiteEditor() {
         setLeftPreviewHighlight(action);
     });
 
-    // Soumission AJAX des sections de contenu
+    // Soumission AJAX des sections de contenu (protégée par le verrou isSaving partagé)
     root.querySelectorAll('[data-ajax-editor-form]').forEach((form) => {
         form.addEventListener('submit', (event) => {
             event.preventDefault();
-            saveContentForm(form, { returnToOutline: true });
+            saveActiveForm({ returnToOutline: true });
         });
     });
 
@@ -877,14 +945,14 @@ export function initSiteEditor() {
     const qpForm = root.querySelector('[data-quick-project-form]');
     qpForm?.addEventListener('submit', (event) => {
         event.preventDefault();
-        saveQuickProjectForm(qpForm, { returnToOutline: true });
+        saveActiveForm({ returnToOutline: true });
     });
 
     // Quick-Edit AJAX Parcours
     const qjForm = root.querySelector('[data-quick-journey-form]');
     qjForm?.addEventListener('submit', (event) => {
         event.preventDefault();
-        saveQuickJourneyForm(qjForm, { returnToOutline: true });
+        saveActiveForm({ returnToOutline: true });
     });
 
     qjForm?.querySelector('[data-qj-clear-image]')?.addEventListener('click', () => {

@@ -1,5 +1,5 @@
 import { enforceAdminTabSession } from './admin/session-guard.js';
-import { initAdminControls, initPasswordToggles } from './admin/controls.js';
+import { initAdminControls, initLoadingForms, initPasswordToggles } from './admin/controls.js';
 import { initMediaLibrary } from './admin/media-library.js';
 import { initBlockBuilder } from './admin/block-builder.js';
 import { initAdminPreview } from './admin/preview.js';
@@ -11,6 +11,7 @@ import { initSiteEditor } from './admin/site-editor.js';
 function bootstrapAdminStudio() {
     if (document.body?.classList.contains('admin-login-body')) {
         initPasswordToggles();
+        initLoadingForms();
         return;
     }
 

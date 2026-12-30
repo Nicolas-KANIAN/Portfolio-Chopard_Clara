@@ -34,6 +34,10 @@
     gap: 0.55rem;
 }
 
+.legal-section li a {
+    overflow-wrap: anywhere;
+}
+
 .legal-section__note {
     margin-top: 0.75rem;
 }

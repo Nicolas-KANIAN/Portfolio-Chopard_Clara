@@ -32,7 +32,7 @@
     </span>
     <button type="button" class="edit-mode-bar__btn edit-mode-bar__collapsible" data-edit-pins-toggle aria-pressed="false">Crayons</button>
     <a class="edit-mode-bar__btn edit-mode-bar__btn--primary edit-mode-bar__collapsible" href="{{ full_edit_href }}">{{ edit_label }}</a>
-    <a class="edit-mode-bar__btn edit-mode-bar__collapsible" href="{{ path('app_admin_dashboard') }}">Dashboard</a>
+    <a class="edit-mode-bar__btn edit-mode-bar__collapsible" href="{{ path('app_admin_dashboard') }}">Tableau de bord</a>
     <form method="post" action="{{ path('app_admin_logout') }}" class="edit-mode-bar__logout edit-mode-bar__collapsible">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
         <button type="submit" class="edit-mode-bar__btn edit-mode-bar__btn--ghost">Déconnexion</button>

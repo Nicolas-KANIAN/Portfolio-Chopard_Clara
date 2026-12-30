@@ -28,10 +28,8 @@
             {% for error in form.vars.errors %}
                 {% set formErrorMessages = formErrorMessages|merge([error.message]) %}
             {% endfor %}
-            {% for child in form.children %}
-                {% for error in child.vars.errors %}
-                    {% set formErrorMessages = formErrorMessages|merge([error.message]) %}
-                {% endfor %}
+            {% for error in form.message.vars.errors %}
+                {% set formErrorMessages = formErrorMessages|merge([error.message]) %}
             {% endfor %}
             <div id="contact-error-banner" class="flash-container" role="alert" aria-live="assertive" data-contact-error-banner{% if formErrorMessages is empty %} hidden{% endif %}>
                 <div class="flash flash--error" data-contact-error-text>{{ formErrorMessages|join(' ') }}</div>
@@ -134,14 +132,6 @@
                     </div>
 
                     {{ form_start(form, {attr: {novalidate: 'novalidate', 'data-contact-form': ''}}) }}
-                        {% if form.vars.errors|length > 0 %}
-                            <div class="flash flash--error flash--spaced" role="alert">
-                                {% for error in form.vars.errors %}
-                                    <p>{{ error.message }}</p>
-                                {% endfor %}
-                            </div>
-                        {% endif %}
-
                         {# Honeypot anti-bot caché hors-écran #}
                         <div class="hp-field" aria-hidden="true">
                             {{ form_label(form.website) }}

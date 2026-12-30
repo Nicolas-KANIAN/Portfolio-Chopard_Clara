@@ -89,9 +89,7 @@
                                     <div>
                                         <h3 class="admin-row__title">{{ entry.title }}</h3>
                                         <div class="admin-row__meta">
-                                            <span>{{ entry.organization }}</span>
-                                            <span>·</span>
-                                            <span>{{ entry.period }}</span>
+                                            <span>{{ [entry.organization, entry.period]|filter(v => v is not empty)|join(' · ') }}</span>
                                             {% if entry.badge %}
                                                 <span class="admin-badge admin-badge--gold">{{ entry.badge }}</span>
                                             {% endif %}
@@ -105,15 +103,15 @@
                                         <a href="{{ path('app_admin_journey_edit', {id: entry.id}) }}" class="btn-primary admin-btn--sm">Modifier</a>
 
                                         <div class="admin-action-group" role="group" aria-label="Actions secondaires pour {{ entry.title }}">
-                                            <form method="post" action="{{ path('app_admin_journey_move', {id: entry.id, direction: 'up'}) }}" class="admin-inline-form">
+                                            <form method="post" action="{{ path('app_admin_journey_move', {id: entry.id, direction: 'up'}) }}" class="admin-inline-form" data-loading-submit>
                                                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('journey_move_' ~ entry.id) }}">
                                                 <button type="submit" class="btn-icon"{% if loop.first %} disabled{% endif %} title="Monter" aria-label="Monter {{ entry.title }}">↑</button>
                                             </form>
-                                            <form method="post" action="{{ path('app_admin_journey_move', {id: entry.id, direction: 'down'}) }}" class="admin-inline-form">
+                                            <form method="post" action="{{ path('app_admin_journey_move', {id: entry.id, direction: 'down'}) }}" class="admin-inline-form" data-loading-submit>
                                                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('journey_move_' ~ entry.id) }}">
                                                 <button type="submit" class="btn-icon"{% if loop.last %} disabled{% endif %} title="Descendre" aria-label="Descendre {{ entry.title }}">↓</button>
                                             </form>
-                                            <form method="post" action="{{ path('app_admin_journey_toggle', {id: entry.id}) }}" class="admin-inline-form">
+                                            <form method="post" action="{{ path('app_admin_journey_toggle', {id: entry.id}) }}" class="admin-inline-form" data-loading-submit>
                                                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('journey_toggle_' ~ entry.id) }}">
                                                 <button type="submit" class="btn-icon" title="{{ entry.isPublished ? 'Masquer sur le site' : 'Afficher sur le site' }}" aria-label="{{ entry.isPublished ? 'Masquer ' ~ entry.title : 'Afficher ' ~ entry.title }}">
                                                     {% if entry.isPublished %}
@@ -126,7 +124,7 @@
 
                                             <span class="admin-action-sep" aria-hidden="true"></span>
 
-                                            <form method="post" action="{{ path('app_admin_journey_delete', {id: entry.id}) }}" class="admin-inline-form" data-confirm="Supprimer « {{ entry.title }} » ?">
+                                            <form method="post" action="{{ path('app_admin_journey_delete', {id: entry.id}) }}" class="admin-inline-form" data-loading-submit data-confirm="Supprimer « {{ entry.title }} » ?">
                                                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('journey_delete_' ~ entry.id) }}">
                                                 <button type="submit" class="btn-icon btn-icon--danger" title="Supprimer" aria-label="Supprimer {{ entry.title }}">
                                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
@@ -170,7 +168,7 @@
                 </div>
                 <div class="studio-preview__status is-idle" data-preview-status aria-live="polite">
                     <span class="studio-preview__status-dot" aria-hidden="true"></span>
-                    <span class="studio-preview__status-text" data-preview-status-text>Glissez ⋮⋮ pour changer l’ordre · cliquez une étape à droite</span>
+                    <span class="studio-preview__status-text" data-preview-status-text>Glissez ⋮⋮ pour changer l’ordre · cliquez sur une étape à droite</span>
                 </div>
             </div>
         </aside>

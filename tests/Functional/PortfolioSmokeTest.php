@@ -640,6 +640,11 @@ final class PortfolioSmokeTest extends WebTestCase
         self::assertSame(1, $crawlerAfter->filter('[data-rgpd-checkbox][aria-invalid="true"]')->count());
         self::assertSame(1, $crawlerAfter->filter('[data-rgpd-error]:not([hidden])')->count());
         self::assertStringContainsString('Veuillez cocher cette case pour accepter', $crawlerAfter->filter('[data-rgpd-error]')->text());
+        self::assertSame(
+            1,
+            substr_count((string) $client->getResponse()->getContent(), 'Veuillez cocher cette case pour accepter'),
+            'L’erreur RGPD ne doit pas être dupliquée dans le bandeau supérieur.'
+        );
     }
 
     public function testContactFormShowsErrorBannerWhenMessageTooShort(): void
@@ -1004,9 +1009,14 @@ final class PortfolioSmokeTest extends WebTestCase
             $em->flush();
 
             foreach ($created as $project) {
-                $client->request('GET', '/a-la-carte/' . $project->getSlug());
+                $crawler = $client->request('GET', '/a-la-carte/' . $project->getSlug());
                 self::assertResponseIsSuccessful('La fiche avec galerie vide doit répondre en HTTP 200.');
+                self::assertSame(0, $crawler->filter('.gallery-card')->count(), 'Aucune carte galerie vide ne doit être rendue.');
             }
+            $projectDir = self::getContainer()->getParameter('kernel.project_dir');
+            $layoutCss = (string) file_get_contents($projectDir . '/assets/styles/layout.css');
+            self::assertMatchesRegularExpression('/\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/', $layoutCss);
+            self::assertStringContainsString('.site-footer :focus-visible', $layoutCss);
         } finally {
             foreach ($created as $project) {
                 $managed = $em->find(Project::class, $project->getId());

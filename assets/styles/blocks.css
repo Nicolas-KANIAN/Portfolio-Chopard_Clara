@@ -53,6 +53,10 @@
     box-shadow: var(--shadow-soft);
 }
 
+.cb-duo--single {
+    grid-template-columns: minmax(0, 1fr);
+}
+
 .cb-duo--img-left .cb-duo__media {
     order: -1;
 }

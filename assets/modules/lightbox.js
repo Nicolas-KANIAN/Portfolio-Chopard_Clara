@@ -78,8 +78,10 @@ export function initLightboxAndGalleries() {
                 thumb.setAttribute('aria-current', isActive ? 'true' : 'false');
             });
 
-            if (captionEl && slides[currentIndex].dataset.caption) {
-                captionEl.textContent = slides[currentIndex].dataset.caption;
+            if (captionEl) {
+                const nextCaption = slides[currentIndex].dataset.caption || '';
+                captionEl.textContent = nextCaption;
+                captionEl.hidden = nextCaption === '';
             }
 
             pauseInactiveVideos(currentIndex);

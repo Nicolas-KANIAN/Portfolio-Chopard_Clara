@@ -125,15 +125,21 @@
                         </div>
 
                         <div class="recipe-row__content">
-                            <aside class="recipe-note" aria-hidden="true">
-                                <span class="recipe-note__title">{{ project.noteLabel }}</span>
-                                <span class="recipe-note__text">{{ project.noteText }}</span>
-                            </aside>
+                            {% if project.noteLabel|default('') != '' or project.noteText|default('') != '' %}
+                                <aside class="recipe-note" aria-hidden="true">
+                                    {% if project.noteLabel|default('') != '' %}
+                                        <span class="recipe-note__title">{{ project.noteLabel }}</span>
+                                    {% endif %}
+                                    {% if project.noteText|default('') != '' %}
+                                        <span class="recipe-note__text">{{ project.noteText }}</span>
+                                    {% endif %}
+                                </aside>
+                            {% endif %}
 
                             <div class="recipe-row__meta">
                                 <span class="badge badge--{{ project.category }}">{{ project.categoryLabel }}</span>
                                 <span class="discipline-pill">{{ project.discipline }}</span>
-                                <span class="recipe-row__number">{{ project.number }} · {{ project.year }}</span>
+                                <span class="recipe-row__number">{{ [project.number, project.year]|filter(v => v is not empty)|join(' · ') }}</span>
                             </div>
                             <h2 class="recipe-row__title">
                                 <a href="{{ path('app_project_show', {slug: project.slug}) }}">{{ project.title }}</a>

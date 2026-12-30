@@ -245,14 +245,14 @@
                                         <span class="discipline-pill">{{ project.discipline }}</span>
                                     </div>
                                     <h3 class="carte-story__project-title" data-stagger="3">
-                                        <a href="{{ path('app_project_show', {slug: project.slug}) }}">{{ project.title }}</a>
+                                        <a href="{{ path('app_project_show', {slug: project.slug}) }}" tabindex="{{ loop.first ? '0' : '-1' }}">{{ project.title }}</a>
                                     </h3>
                                     <p class="carte-story__summary" data-stagger="4">{{ project.summary }}</p>
                                     <p class="carte-story__deliverables" data-stagger="5">
                                         <strong>Livrables :</strong> {{ project.dressageShort }}
                                     </p>
                                     <div class="carte-story__cta" data-stagger="6">
-                                        <a class="btn btn--primary" href="{{ path('app_project_show', {slug: project.slug}) }}">
+                                        <a class="btn btn--primary" href="{{ path('app_project_show', {slug: project.slug}) }}" tabindex="{{ loop.first ? '0' : '-1' }}">
                                             <span>
                                                 {% if project.template == 'book' %}
                                                     Feuilleter l’ouvrage
@@ -286,9 +286,15 @@
                                                  loading="{{ loop.index <= 2 ? 'eager' : 'lazy' }}"{% if loop.first %} fetchpriority="high"{% else %} decoding="async"{% endif %}>
                                         </div>
                                         <figcaption class="carte-story__caption">
-                                            <span class="carte-story__note">{{ project.noteLabel }}</span>
-                                            <span class="carte-story__sep" aria-hidden="true">·</span>
-                                            <span class="carte-story__year">{{ project.year }}</span>
+                                            {% if project.noteLabel|default('') != '' %}
+                                                <span class="carte-story__note">{{ project.noteLabel }}</span>
+                                            {% endif %}
+                                            {% if project.noteLabel|default('') != '' and project.year|default('') != '' %}
+                                                <span class="carte-story__sep" aria-hidden="true">·</span>
+                                            {% endif %}
+                                            {% if project.year|default('') != '' %}
+                                                <span class="carte-story__year">{{ project.year }}</span>
+                                            {% endif %}
                                         </figcaption>
                                     </figure>
                                 </a>

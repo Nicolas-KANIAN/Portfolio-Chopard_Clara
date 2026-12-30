@@ -44,9 +44,7 @@
                                         <span class="admin-badge{% if project.published %} admin-badge--published{% else %} admin-badge--draft{% endif %}">
                                             {{ project.published ? 'Publié' : 'Brouillon' }}
                                         </span>
-                                        <span>{{ project.discipline }}</span>
-                                        <span>·</span>
-                                        <span>{{ project.yearLabel }}</span>
+                                        <span>{{ [project.discipline, project.yearLabel]|filter(v => v is not empty)|join(' · ') }}</span>
                                     </div>
                                 </div>
 
@@ -60,17 +58,17 @@
                                             </button>
                                         {% endif %}
 
-                                        <form method="post" action="{{ path('app_admin_project_move', {id: project.id, direction: 'up'}) }}" class="admin-inline-form">
+                                        <form method="post" action="{{ path('app_admin_project_move', {id: project.id, direction: 'up'}) }}" class="admin-inline-form" data-loading-submit>
                                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_move_' ~ project.id) }}">
                                             <button type="submit" class="btn-icon" title="Monter" aria-label="Monter {{ project.title }}"{% if loop.first %} disabled{% endif %}>↑</button>
                                         </form>
 
-                                        <form method="post" action="{{ path('app_admin_project_move', {id: project.id, direction: 'down'}) }}" class="admin-inline-form">
+                                        <form method="post" action="{{ path('app_admin_project_move', {id: project.id, direction: 'down'}) }}" class="admin-inline-form" data-loading-submit>
                                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_move_' ~ project.id) }}">
                                             <button type="submit" class="btn-icon" title="Descendre" aria-label="Descendre {{ project.title }}"{% if loop.last %} disabled{% endif %}>↓</button>
                                         </form>
 
-                                        <form method="post" action="{{ path('app_admin_project_toggle', {id: project.id}) }}" class="admin-inline-form">
+                                        <form method="post" action="{{ path('app_admin_project_toggle', {id: project.id}) }}" class="admin-inline-form" data-loading-submit>
                                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_toggle_' ~ project.id) }}">
                                             <button type="submit" class="btn-icon" title="{{ project.published ? 'Masquer (passer en brouillon)' : 'Publier sur le site' }}" aria-label="{{ project.published ? 'Masquer ' ~ project.title : 'Publier ' ~ project.title }}">
                                                 {% if project.published %}
@@ -83,7 +81,7 @@
 
                                         <span class="admin-action-sep" aria-hidden="true"></span>
 
-                                        <form method="post" action="{{ path('app_admin_project_delete', {id: project.id}) }}" class="admin-inline-form" data-confirm="Supprimer définitivement le projet « {{ project.title }} » ?">
+                                        <form method="post" action="{{ path('app_admin_project_delete', {id: project.id}) }}" class="admin-inline-form" data-loading-submit data-confirm="Supprimer définitivement le projet « {{ project.title }} » ?">
                                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_delete_' ~ project.id) }}">
                                             <button type="submit" class="btn-icon btn-icon--danger" title="Supprimer" aria-label="Supprimer {{ project.title }}">
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
@@ -94,6 +92,7 @@
                             </article>
                         {% endfor %}
                     </div>
+                    <p class="admin-empty" data-client-filter-empty="projects-list" hidden>Aucun projet ne correspond à cette recherche.</p>
                 {% endif %}
             </section>
         </div>
@@ -126,7 +125,7 @@
                 </div>
                 <div class="studio-preview__status is-idle" data-preview-status aria-live="polite">
                     <span class="studio-preview__status-dot" aria-hidden="true"></span>
-                    <span class="studio-preview__status-text" data-preview-status-text>Glissez ⋮⋮ pour réorganiser · cliquez un élément à droite pour l’éditer</span>
+                    <span class="studio-preview__status-text" data-preview-status-text>Glissez ⋮⋮ pour réorganiser · cliquez sur un élément à droite pour l’éditer</span>
                 </div>
             </div>
         </aside>

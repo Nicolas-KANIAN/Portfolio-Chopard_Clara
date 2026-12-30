@@ -29,6 +29,11 @@
     z-index: 50;
 }
 
+.admin-sidebar :focus-visible {
+    outline: 2px solid var(--adm-gold);
+    outline-offset: 2px;
+}
+
 .admin-brand-row {
     display: flex;
     align-items: center;
@@ -360,6 +365,11 @@
     background: rgba(122, 28, 28, 0.035);
 }
 
+.admin-subnav__link:focus-visible {
+    outline: 2px solid var(--adm-wine);
+    outline-offset: -2px;
+}
+
 .admin-subnav__link.is-active {
     color: var(--adm-wine);
     border-bottom-color: var(--adm-wine);
@@ -367,6 +377,10 @@
 
 .admin-main.has-admin-subnav .admin-topbar {
     border-bottom-color: rgba(54, 46, 37, 0.08);
+}
+
+.admin-main.has-admin-subnav .studio-toolbar {
+    top: calc(var(--adm-topbar-h) + var(--adm-subnav-h) + var(--adm-gutter));
 }
 
 .admin-main.has-admin-subnav .studio-preview,

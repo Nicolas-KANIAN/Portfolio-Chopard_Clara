@@ -34,10 +34,10 @@
                     <div class="detail-context__meta recipe-row__meta">
                         <span class="badge badge--{{ project.category }}" data-editable-key="category" data-editable-label="Catégorie">{{ project.categoryLabel }}</span>
                         <span class="discipline-pill" data-editable-key="discipline" data-editable-label="Discipline">{{ project.discipline }}</span>
-                        <span class="recipe-row__number">{{ project.number }} · <span data-editable-key="yearLabel" data-editable-label="Année">{{ project.year }}</span></span>
+                        <span class="recipe-row__number">{% if project.number|default('') != '' %}{{ project.number }} · {% endif %}<span data-editable-key="yearLabel" data-editable-label="Année">{{ project.year }}</span></span>
                     </div>
                     <h1 class="mag-hero__title" data-editable-key="title" data-editable-label="Titre du projet">{{ project.title }}</h1>
-                    <p class="detail-context__subtitle" data-editable-key="subtitle" data-editable-label="Sous-titre">{{ project.subtitle }}</p>
+                    <p class="detail-context__subtitle" data-editable-key="subtitle" data-editable-label="Sous-titre"{% if project.subtitle|default('') == '' %} hidden{% endif %}>{{ project.subtitle }}</p>
                     <p data-editable-key="summary" data-editable-label="Résumé court">{{ project.summary }}</p>
                 </div>
 
@@ -70,27 +70,29 @@
                 {% endif %}
             </article>
 
-            {% if project.gallery|length > 0 %}
+            {% set extraGallery = project.gallery|default([])|filter(i => i.src != project.cover) %}
+            {% if extraGallery|length > 0 %}
                 <div class="bento-subgrid">
-                    {% for item in project.gallery %}
-                        {% if item.src != project.cover %}
-                            {% set gDim = image_dimensions(item.src) %}
-                            <figure class="bento-tile">
-                                <a class="glightbox" href="{{ media_url(item.src) }}" data-gallery="mag-{{ project.slug }}" data-description="{{ item.caption }}">
-                                    <img src="{{ media_url(item.src) }}" alt="{{ item.alt }}"{% if gDim %} width="{{ gDim.width }}" height="{{ gDim.height }}"{% endif %} loading="lazy" decoding="async">
-                                </a>
-                                {% if item.caption %}
-                                    <figcaption>{{ item.caption }}</figcaption>
-                                {% endif %}
-                            </figure>
-                        {% endif %}
+                    {% for item in extraGallery %}
+                        {% set gDim = image_dimensions(item.src) %}
+                        <figure class="bento-tile">
+                            <a class="glightbox" href="{{ media_url(item.src) }}" data-gallery="mag-{{ project.slug }}" data-description="{{ item.caption }}">
+                                <img src="{{ media_url(item.src) }}" alt="{{ item.alt }}"{% if gDim %} width="{{ gDim.width }}" height="{{ gDim.height }}"{% endif %} loading="lazy" decoding="async">
+                            </a>
+                            {% if item.caption %}
+                                <figcaption>{{ item.caption }}</figcaption>
+                            {% endif %}
+                        </figure>
                     {% endfor %}
                 </div>
             {% endif %}
 
-            <div class="live-blocks-slot" data-live-blocks-container>
-                {% include 'partials/_content_blocks.html.twig' with {blocks: project.contentBlocks|default([])} only %}
-            </div>
+            {% set isAdminPreview = app.request and app.request.query.getBoolean('admin_preview') %}
+            {% if project.contentBlocks|default([])|length > 0 or isAdminPreview %}
+                <div class="live-blocks-slot" data-live-blocks-container>
+                    {% include 'partials/_content_blocks.html.twig' with {blocks: project.contentBlocks|default([])} only %}
+                </div>
+            {% endif %}
         </div>
     </section>
 
