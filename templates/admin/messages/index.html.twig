@@ -1,7 +1,7 @@
 {% extends 'admin/base_admin.html.twig' %}
 
 {% block title %}Messages | Administration{% endblock %}
-{% block page_title %}Messages reçus{% endblock %}
+{% block page_title %}Messages{% endblock %}
 
 {% block topbar_actions %}
     {% if messages is not empty %}
@@ -14,10 +14,10 @@
         <section class="admin-card">
             <div class="admin-empty-state">
                 <span class="admin-empty-state__icon" aria-hidden="true">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
                 </span>
                 <h3>Votre boîte de réception est vide</h3>
-                <p>Les demandes envoyées depuis le formulaire La réservation apparaîtront ici en temps réel, avec aperçu complet et réponse directe.</p>
+                <p>Les demandes envoyées depuis le formulaire La réservation apparaîtront ici avec aperçu complet et réponse directe.</p>
                 <a href="{{ path('app_contact') }}" class="btn-secondary admin-btn--sm" target="_blank" rel="noopener noreferrer">Voir La réservation ↗</a>
             </div>
         </section>
@@ -44,7 +44,7 @@
                                     <span class="inbox-item__date">{{ msg.createdAt|date('d/m/Y') }}</span>
                                 </span>
                                 <span class="inbox-item__sender">
-                                    {{ msg.fullName }}{% if not msg.isRead %} · <strong style="color: var(--adm-wine);">Nouveau</strong>{% endif %}
+                                    {{ msg.fullName }}{% if not msg.isRead %} · <span class="inbox-item__new">Nouveau</span>{% endif %}
                                 </span>
                                 <span class="inbox-item__excerpt">{{ msg.message|slice(0, 88) }}</span>
                             </button>
@@ -60,7 +60,7 @@
                     <div class="studio-preview__bar">
                         <div class="studio-preview__title-group">
                             <span class="studio-preview__dot" aria-hidden="true"></span>
-                            <span class="studio-preview__label">Lecture du message</span>
+                            <span class="studio-preview__page-name">Lecture du message</span>
                         </div>
                         <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer la lecture">×</button>
                     </div>
@@ -68,11 +68,11 @@
                         {% for msg in messages %}
                             <article class="inbox-detail" data-inbox-detail="{{ msg.id }}"{% if not loop.first %} hidden{% endif %}>
                                 <div class="admin-message__head">
-                                    <h2 style="font-size: 1.35rem; color: var(--adm-wine);">{{ msg.subject }}</h2>
+                                    <h2 class="inbox-detail__title">{{ msg.subject }}</h2>
                                     <span class="admin-badge{% if not msg.isRead %} admin-badge--wine{% else %} admin-badge--published{% endif %}">{{ msg.isRead ? 'Lu' : 'Nouveau' }}</span>
                                 </div>
 
-                                <div class="status-list" style="margin: 0.9rem 0;">
+                                <div class="status-list inbox-detail__meta">
                                     <div class="status-row">
                                         <span class="status-row__label">Expéditeur</span>
                                         <span class="status-row__value">{{ msg.fullName }}</span>
@@ -95,14 +95,16 @@
 
                                 <p class="admin-message__body">{{ msg.message }}</p>
 
-                                <div class="admin-row__actions" style="justify-content: flex-start;">
-                                    <a href="mailto:{{ msg.email }}?subject={{ ('Re: Prise de Contact - ' ~ msg.subject)|url_encode }}" class="btn-primary admin-btn--sm">Répondre</a>
-                                    <form method="post" action="{{ path('app_admin_message_toggle', {id: msg.id}) }}" class="admin-inline-form">
-                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('message_toggle_' ~ msg.id) }}">
-                                        <button type="submit" class="btn-secondary admin-btn--sm">
-                                            {{ msg.isRead ? 'Marquer comme non lu' : 'Marquer comme lu' }}
-                                        </button>
-                                    </form>
+                                <div class="admin-row__actions admin-row__actions--split">
+                                    <div class="admin-row__actions admin-row__actions--start">
+                                        <a href="mailto:{{ msg.email }}?subject={{ ('Re: Prise de Contact - ' ~ msg.subject)|url_encode }}" class="btn-primary admin-btn--sm">Répondre</a>
+                                        <form method="post" action="{{ path('app_admin_message_toggle', {id: msg.id}) }}" class="admin-inline-form">
+                                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('message_toggle_' ~ msg.id) }}">
+                                            <button type="submit" class="btn-secondary admin-btn--sm">
+                                                {{ msg.isRead ? 'Marquer comme non lu' : 'Marquer comme lu' }}
+                                            </button>
+                                        </form>
+                                    </div>
                                     <form method="post" action="{{ path('app_admin_message_delete', {id: msg.id}) }}" class="admin-inline-form" data-confirm="Supprimer définitivement ce message de {{ msg.fullName }} ?">
                                         <input type="hidden" name="_csrf_token" value="{{ csrf_token('message_delete_' ~ msg.id) }}">
                                         <button type="submit" class="btn-danger admin-btn--sm">Supprimer</button>

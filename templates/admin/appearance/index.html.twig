@@ -1,7 +1,7 @@
 {% extends 'admin/base_admin.html.twig' %}
 
 {% block title %}Apparence et SEO | Administration{% endblock %}
-{% block page_title %}Apparence, sections et SEO{% endblock %}
+{% block page_title %}Apparence et SEO{% endblock %}
 
 {% block topbar_actions %}
     <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open>Masquer l’aperçu</button>
@@ -10,19 +10,27 @@
 {% block body %}
     <div class="studio-split">
         <div class="studio-editor">
-            <form method="post" action="{{ path('app_admin_appearance') }}" data-dirty-form data-appearance-form>
+            <form method="post" action="{{ path('app_admin_appearance') }}" class="studio-editor__form" data-dirty-form data-appearance-form>
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('appearance_save') }}">
 
-                <div class="admin-sticky-save" data-sticky-save>
-                    <span class="admin-sticky-save__state" data-dirty-indicator>Tout est enregistré</span>
-                    <div class="admin-row__actions">
+                <div class="studio-toolbar" data-sticky-save>
+                    <div class="studio-toolbar__left">
+                        <nav class="admin-tabs admin-tabs--inline" aria-label="Sections de l’apparence">
+                            <a href="#apparence-theme" class="admin-tab is-active">Palette &amp; sections</a>
+                            <a href="#apparence-seo" class="admin-tab">Référencement Google</a>
+                        </nav>
+                    </div>
+                    <div class="studio-toolbar__right">
+                        <span class="studio-toolbar__state" data-dirty-indicator>Enregistré</span>
                         <button type="button" class="btn-ghost admin-btn--sm btn-reset-dirty" data-reset-dirty hidden>Annuler</button>
-                        <span class="admin-kbd">Ctrl+S</span>
-                        <button type="submit" class="btn-primary admin-btn--sm">Enregistrer</button>
+                        <button type="submit" class="btn-save" data-save-btn title="Enregistrer (Ctrl+S)">
+                            <span>Enregistrer</span>
+                            <kbd class="btn-kbd" aria-hidden="true">Ctrl S</kbd>
+                        </button>
                     </div>
                 </div>
 
-                <section class="admin-card">
+                <section class="admin-card" id="apparence-theme">
                     <div class="admin-card__head">
                         <h2>Palette du portfolio</h2>
                         <span class="admin-help">Aperçu instantané à droite avant enregistrement.</span>
@@ -38,7 +46,7 @@
                             <label class="preset-card{% if appearance.theme == theme.key %} is-selected{% endif %}">
                                 <input type="radio" name="theme" value="{{ theme.key }}" class="sr-only-input"{% if appearance.theme == theme.key %} checked{% endif %}>
                                 <span class="card-check-badge" aria-hidden="true">
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                                 </span>
                                 <div class="preset-card__swatches" aria-hidden="true">
                                     {% for c in theme.colors %}
@@ -70,14 +78,14 @@
 
                 <section class="admin-card">
                     <div class="admin-card__head">
-                        <h2>Présentation et visibilité des sections (Accueil)</h2>
+                        <h2>Sections de la page d’accueil</h2>
                     </div>
 
                     <div class="admin-form-grid">
                         <div class="admin-field admin-field--full">
                             <label for="homeProjectsStyle">Style de la section « À la carte » sur l’accueil</label>
                             <select id="homeProjectsStyle" name="homeProjectsStyle">
-                                <option value="scrollytelling"{% if appearance.homeProjectsStyle == 'scrollytelling' %} selected{% endif %}>Scrollytelling animé au scroll (signature)</option>
+                                <option value="scrollytelling"{% if appearance.homeProjectsStyle == 'scrollytelling' %} selected{% endif %}>Scrollytelling animé au défilement (signature)</option>
                                 <option value="grid"{% if appearance.homeProjectsStyle == 'grid' %} selected{% endif %}>Grille éditoriale classique (3 colonnes)</option>
                             </select>
                         </div>
@@ -100,10 +108,10 @@
                     </div>
                 </section>
 
-                <section class="admin-card">
+                <section class="admin-card" id="apparence-seo">
                     <div class="admin-card__head">
-                        <h2>Apparence sur Google (titres et résumés)</h2>
-                        <span class="admin-help">Cliquez sur une page pour voir à droite comment elle apparaît dans les résultats Google.</span>
+                        <h2>Apparence sur Google</h2>
+                        <span class="admin-help">Cliquez sur une page pour prévisualiser son résultat Google à droite.</span>
                     </div>
 
                     <div class="admin-list">
@@ -145,15 +153,15 @@
                 </div>
             </form>
 
-            <section class="admin-card">
-                <div class="admin-card__head">
-                    <h2>Revenir à la charte d’origine</h2>
-                </div>
-                <p class="admin-help">Restaure le thème Maison Bordeaux et Crème, le scrollytelling d’origine et réinitialise les surcharges SEO.</p>
-                <div class="admin-form-actions">
+            <section class="admin-card admin-card--subtle">
+                <div class="admin-card__head admin-card__head--flush">
+                    <div>
+                        <h2>Revenir à la charte d’origine</h2>
+                        <p class="admin-help admin-help--spaced">Restaure le thème Maison Bordeaux et Crème, le scrollytelling et réinitialise les titres Google personnalisés.</p>
+                    </div>
                     <form method="post" action="{{ path('app_admin_appearance_reset') }}" data-confirm="Réinitialiser tous les réglages d’apparence et revenir à la charte d’origine ?">
                         <input type="hidden" name="_csrf_token" value="{{ csrf_token('appearance_reset') }}">
-                        <button type="submit" class="btn-danger admin-btn--sm">Réinitialiser la charte d’origine</button>
+                        <button type="submit" class="btn-danger admin-btn--sm">Réinitialiser</button>
                     </form>
                 </div>
             </section>
@@ -161,44 +169,51 @@
 
         <div class="studio-resizer" data-split-resizer aria-hidden="true"></div>
 
-        <aside class="studio-preview" data-studio-preview aria-label="Aperçu thème et simulateur Google SERP">
-            <div class="studio-preview-card studio-preview-card--compact">
+        <aside class="studio-preview" data-studio-preview aria-label="Aperçu thème et résultat Google">
+            <div class="studio-preview-card studio-preview-card--fill">
                 <div class="studio-preview__bar">
                     <div class="studio-preview__title-group">
                         <span class="studio-preview__dot" aria-hidden="true"></span>
-                        <span class="studio-preview__label">Simulateur Google</span>
-                        <span class="studio-preview__url" data-serp-page-label>Accueil</span>
-                    </div>
-                    <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer l’aperçu">×</button>
-                </div>
-                <div class="studio-preview__body">
-                    <div class="serp-card">
-                        <div class="serp-card__url" data-serp-url>https://portfolio.chopard-clara.fr/</div>
-                        <p class="serp-card__title" data-serp-title>{{ seoDefaults.home.title }}</p>
-                        <p class="serp-card__desc" data-serp-desc>{{ seoDefaults.home.description }}</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="studio-preview-card" style="flex: 1;">
-                <div class="studio-preview__bar">
-                    <div class="studio-preview__title-group">
-                        <span class="studio-preview__dot" aria-hidden="true"></span>
-                        <span class="studio-preview__label">Aperçu live</span>
-                        <span class="studio-preview__url" data-preview-url>/</span>
+                        <span class="studio-preview__page-name" data-preview-page-name>Accueil</span>
                     </div>
                     <div class="studio-preview__tools">
-                        <button type="button" class="btn-ghost admin-btn--sm is-active" data-preview-device="desktop">Bureau</button>
-                        <button type="button" class="btn-ghost admin-btn--sm" data-preview-device="tablet">Tablette</button>
-                        <button type="button" class="btn-ghost admin-btn--sm" data-preview-device="mobile">390px</button>
                         <button type="button" class="btn-icon" data-preview-refresh title="Actualiser l’aperçu" aria-label="Actualiser l’aperçu">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
                         </button>
-                        <a href="{{ path('app_home') }}" class="btn-icon" data-preview-open-tab target="_blank" rel="noopener noreferrer" title="Ouvrir dans un nouvel onglet" aria-label="Ouvrir dans un nouvel onglet">↗</a>
+                        <a href="{{ path('app_home') }}" class="btn-icon" data-preview-open-tab target="_blank" rel="noopener noreferrer" title="Ouvrir dans un onglet" aria-label="Ouvrir dans un onglet">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                        </a>
+                        <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer l’aperçu">×</button>
                     </div>
                 </div>
-                <div class="studio-preview__viewport studio-preview__viewport--short" data-preview-viewport>
-                    <iframe src="{{ path('app_home', {admin_preview: 1}) }}" title="Aperçu en direct de l’apparence" class="studio-preview__iframe" data-preview-iframe></iframe>
+
+                <div class="studio-preview__tabs">
+                    <button type="button" class="studio-preview__tab is-active" data-preview-pane-toggle="site">Aperçu du site</button>
+                    <button type="button" class="studio-preview__tab" data-preview-pane-toggle="serp">Résultat Google</button>
+                </div>
+
+                <div class="studio-preview__pane" data-preview-pane="site">
+                    <div class="studio-preview__viewport" data-preview-viewport data-preview-adaptive>
+                        <iframe src="{{ path('app_home', {admin_preview: 1}) }}" title="Aperçu en direct de l’apparence" class="studio-preview__iframe" data-preview-iframe></iframe>
+                    </div>
+                    <div class="studio-preview__status is-idle" data-preview-status aria-live="polite">
+                        <span class="studio-preview__status-dot" aria-hidden="true"></span>
+                        <span class="studio-preview__status-text" data-preview-status-text>Les changements de palette s’appliquent instantanément</span>
+                    </div>
+                </div>
+
+                <div class="studio-preview__pane" data-preview-pane="serp" hidden>
+                    <div class="studio-preview__body">
+                        <div class="serp-card__meta">
+                            <span>Aperçu dans les résultats Google</span>
+                            <span class="admin-badge admin-badge--wine" data-serp-page-label>Accueil</span>
+                        </div>
+                        <div class="serp-card">
+                            <div class="serp-card__url" data-serp-url>https://portfolio.chopard-clara.fr/</div>
+                            <p class="serp-card__title" data-serp-title>{{ seoDefaults.home.title }}</p>
+                            <p class="serp-card__desc" data-serp-desc>{{ seoDefaults.home.description }}</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </aside>

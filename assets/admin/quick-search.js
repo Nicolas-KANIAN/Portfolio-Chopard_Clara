@@ -135,4 +135,18 @@ export function initQuickSearch() {
             }
         });
     });
+
+    // Raccourci clavier global Ctrl+K / Cmd+K pour ouvrir la recherche rapide
+    window.addEventListener('keydown', (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+            const inputs = Array.from(document.querySelectorAll('[data-quick-search-input]'));
+            const visibleInput = inputs.find((el) => el.offsetParent !== null) || inputs[0];
+            if (!visibleInput) return;
+            event.preventDefault();
+            visibleInput.focus();
+            if (typeof visibleInput.select === 'function') {
+                visibleInput.select();
+            }
+        }
+    });
 }

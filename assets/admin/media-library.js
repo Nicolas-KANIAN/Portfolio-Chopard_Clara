@@ -238,16 +238,23 @@ export function initMediaLibrary() {
     // Filtre instantané par onglet (Tout / Mes imports / Images d'origine)
     let activeScope = document.querySelector('[data-media-scope-tab].is-active')?.getAttribute('data-media-scope-tab') || 'all';
     const searchInput = document.querySelector('[data-media-search-input]');
+    const emptyState = document.querySelector('[data-media-empty]');
 
     const applyMediaFilter = () => {
         const q = (searchInput?.value || '').trim().toLowerCase();
+        let visibleCount = 0;
         mediaCards.forEach((card) => {
             const scope = card.getAttribute('data-scope') || 'site';
             const text = (card.getAttribute('data-filter-text') || '').toLowerCase();
             const matchScope = activeScope === 'all' || scope === activeScope;
             const matchText = q === '' || text.includes(q);
-            card.hidden = !(matchScope && matchText);
+            const isVisible = matchScope && matchText;
+            card.hidden = !isVisible;
+            if (isVisible) visibleCount += 1;
         });
+        if (emptyState) {
+            emptyState.hidden = visibleCount > 0;
+        }
     };
 
     document.querySelectorAll('[data-media-scope-tab]').forEach((tab) => {

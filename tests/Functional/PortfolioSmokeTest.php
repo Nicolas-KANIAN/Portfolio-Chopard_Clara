@@ -829,6 +829,13 @@ final class PortfolioSmokeTest extends WebTestCase
 
         $carte = $client->request('GET', '/a-la-carte');
         self::assertSame(1, $carte->filter('[data-filter-status][aria-live="polite"]')->count());
+
+        // Intégrité non-régression des assets du Studio Admin (aperçu adaptatif sans pastille chevauchante)
+        $previewJs = (string) file_get_contents($projectDir . '/assets/admin/preview.js');
+        self::assertStringNotContainsString('data-preview-device', $previewJs);
+        $bridgeCss = (string) file_get_contents($projectDir . '/assets/styles/admin-preview-bridge.css');
+        self::assertStringNotContainsString('.studio-spotlight::after', $bridgeCss);
+        self::assertStringNotContainsString(':hover::before', $bridgeCss);
     }
 
     public function testProjectSeederIsIdempotentAndPreservesContactMessages(): void

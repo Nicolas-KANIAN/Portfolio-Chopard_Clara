@@ -59,12 +59,35 @@ export function initAdminControls() {
     // Menu sidebar : repli/dépli desktop (mémorisé) + tiroir mobile
     const shell = document.querySelector('.admin-shell');
     const toggle = document.querySelector('[data-admin-menu-toggle]');
+    const collapseBtn = document.querySelector('[data-sidebar-collapse]');
+    const expandBtn = document.querySelector('[data-sidebar-expand]');
     const sidebar = document.querySelector('[data-admin-sidebar]');
+
+    const notifyLayoutChange = () => {
+        window.dispatchEvent(new Event('studio:layout-change'));
+    };
+
+    const setDesktopSidebarCollapsed = (collapsed) => {
+        if (!shell) return;
+        shell.classList.toggle('is-sidebar-collapsed', collapsed);
+        collapseBtn?.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        expandBtn?.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        try {
+            localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? '1' : '0');
+        } catch {
+            // Ignore storage restrictions
+        }
+        notifyLayoutChange();
+    };
 
     if (shell && window.innerWidth > 860 && localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1') {
         shell.classList.add('is-sidebar-collapsed');
-        toggle?.setAttribute('aria-expanded', 'false');
+        collapseBtn?.setAttribute('aria-expanded', 'false');
+        expandBtn?.setAttribute('aria-expanded', 'false');
     }
+
+    collapseBtn?.addEventListener('click', () => setDesktopSidebarCollapsed(true));
+    expandBtn?.addEventListener('click', () => setDesktopSidebarCollapsed(false));
 
     if (toggle && sidebar) {
         toggle.addEventListener('click', () => {
@@ -72,13 +95,7 @@ export function initAdminControls() {
                 const isOpen = sidebar.classList.toggle('is-open');
                 toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
             } else if (shell) {
-                const collapsed = shell.classList.toggle('is-sidebar-collapsed');
-                toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-                try {
-                    localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? '1' : '0');
-                } catch {
-                    // Ignore storage restrictions
-                }
+                setDesktopSidebarCollapsed(!shell.classList.contains('is-sidebar-collapsed'));
             }
         });
     }
@@ -235,6 +252,19 @@ export function initAdminControls() {
     });
 
     // Filet de sécurité formulaires : compteur exact + bouton Annuler + alerte beforeunload + Ctrl+S
+    const supportsFieldSizing = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('field-sizing', 'content');
+    if (!supportsFieldSizing) {
+        const autoResizeTextarea = (ta) => {
+            ta.style.height = 'auto';
+            const next = Math.min(460, Math.max(84, ta.scrollHeight + 2));
+            ta.style.height = `${next}px`;
+        };
+        document.querySelectorAll('.admin-field textarea').forEach((ta) => {
+            autoResizeTextarea(ta);
+            ta.addEventListener('input', () => autoResizeTextarea(ta));
+        });
+    }
+
     const dirtyForms = Array.from(document.querySelectorAll('form[data-dirty-form]'));
     let anyDirty = false;
     let isSubmitting = false;
@@ -243,6 +273,7 @@ export function initAdminControls() {
         const bar = form.querySelector('[data-sticky-save]');
         const indicator = form.querySelector('[data-dirty-indicator]');
         const resetBtn = form.querySelector('[data-reset-dirty]');
+        const saveButtons = Array.from(form.querySelectorAll('[data-save-btn]'));
         const trackedFields = Array.from(form.querySelectorAll('input, textarea, select')).filter(
             (el) => el.name && el.name !== '_csrf_token' && el.type !== 'file' && el.type !== 'button' && el.type !== 'submit'
         );
@@ -280,9 +311,12 @@ export function initAdminControls() {
             if (bar && indicator) {
                 bar.classList.toggle('is-dirty', isDirty);
                 indicator.textContent = isDirty
-                    ? (changedCount === 1 ? '1 modification non enregistrée' : `${changedCount} modifications non enregistrées`)
-                    : 'Tout est enregistré';
+                    ? (changedCount === 1 ? '1 modification' : `${changedCount} modifications`)
+                    : 'Enregistré';
             }
+            saveButtons.forEach((btn) => {
+                btn.classList.toggle('is-dirty', isDirty);
+            });
             if (resetBtn) {
                 resetBtn.hidden = !isDirty;
             }
@@ -295,8 +329,9 @@ export function initAdminControls() {
             anyDirty = false;
             if (bar && indicator) {
                 bar.classList.remove('is-dirty');
-                indicator.textContent = 'Enregistrement en cours…';
+                indicator.textContent = 'Enregistrement…';
             }
+            saveButtons.forEach((btn) => btn.classList.remove('is-dirty'));
         });
 
         resetBtn?.addEventListener('click', () => {
