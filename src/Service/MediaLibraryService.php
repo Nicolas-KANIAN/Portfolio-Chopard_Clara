@@ -25,7 +25,45 @@ final class MediaLibraryService
         private readonly ProjectRepository $projectRepository,
         private readonly JourneyEntryRepository $journeyRepository,
         private readonly SiteContentRepository $contentRepository,
+        private readonly SiteContentProvider $contentProvider,
     ) {
+    }
+
+    public static function normalizeMediaPath(?string $raw): string
+    {
+        return ltrim(str_replace('\\', '/', trim((string) $raw)), '/');
+    }
+
+    public static function isValidMediaPath(?string $raw): bool
+    {
+        $path = self::normalizeMediaPath($raw);
+        if ($path === '' || str_contains($path, '..') || str_contains($path, "\0")) {
+            return false;
+        }
+
+        return preg_match('#^(images|uploads)/[a-zA-Z0-9._/\-]+$#', $path) === 1;
+    }
+
+    public static function safeMediaPath(?string $raw, string $fallback): string
+    {
+        $path = self::normalizeMediaPath($raw);
+
+        return self::isValidMediaPath($path) ? $path : $fallback;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getUsagesForPath(string $path): array
+    {
+        $normalized = self::normalizeMediaPath($path);
+        if ($normalized === '') {
+            return [];
+        }
+
+        $map = $this->buildUsagesMap();
+
+        return $map[$normalized] ?? [];
     }
 
     /**
@@ -122,9 +160,17 @@ final class MediaLibraryService
 
     public function deleteUploadedImage(string $path): void
     {
-        $normalized = ltrim(str_replace('\\', '/', trim($path)), '/');
+        $normalized = self::normalizeMediaPath($path);
         if ($normalized === '' || str_contains($normalized, '..')) {
             throw new \InvalidArgumentException('Chemin de fichier invalide.');
+        }
+
+        $usages = $this->getUsagesForPath($normalized);
+        if ($usages !== []) {
+            throw new \RuntimeException(sprintf(
+                'Suppression impossible : cette image est encore utilisée (%s).',
+                implode(', ', $usages)
+            ));
         }
 
         if (!str_starts_with($normalized, 'uploads/projects/') && !str_starts_with($normalized, 'uploads/parcours/')) {
@@ -234,6 +280,16 @@ final class MediaLibraryService
         foreach ($this->contentRepository->findAll() as $content) {
             $scanArray($content->getPayload(), 'Contenu : ' . $content->getContentKey());
         }
+
+        // Inclure aussi les contenus effectifs (valeurs par défaut actives tant qu'elles ne sont pas surchargées en BDD)
+        $scanArray($this->contentProvider->getHomeBio()['images'] ?? [], 'Accueil : Mosaïque');
+        $aboutData = $this->contentProvider->getAboutData();
+        $scanArray($aboutData['introPhoto'] ?? '', 'En cuisine : Photo portrait');
+        $scanArray($aboutData['hats'] ?? [], 'En cuisine : Deux casquettes');
+        $scanArray($this->contentProvider->get(SiteContentProvider::KEY_JOURNEY_HIGHLIGHT)['image'] ?? '', 'Le parcours : Expérience marquante');
+        $scanArray($this->contentProvider->getPageBlocks(SiteContentProvider::KEY_HOME_BLOCKS), 'Accueil : Blocs');
+        $scanArray($this->contentProvider->getPageBlocks(SiteContentProvider::KEY_ABOUT_BLOCKS), 'En cuisine : Blocs');
+        $scanArray($this->contentProvider->getPageBlocks(SiteContentProvider::KEY_JOURNEY_BLOCKS), 'Le parcours : Blocs');
 
         return $map;
     }

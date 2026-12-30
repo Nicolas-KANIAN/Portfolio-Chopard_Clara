@@ -10,6 +10,8 @@ export function initMediaLibrary() {
 
     let onMediaSelected = null;
     let cachedMediaItems = [];
+    let currentUploadFolder = 'projects';
+    let lastModalTrigger = null;
 
     const renderMediaGrid = (query = '') => {
         if (!modalGrid) return;
@@ -68,17 +70,25 @@ export function initMediaLibrary() {
         }
     };
 
-    const openMediaModal = (callback) => {
+    const openMediaModal = (callback, options = {}) => {
         if (!modal) return;
         onMediaSelected = callback;
+        const folderOpt = options?.folder;
+        currentUploadFolder = folderOpt === 'parcours' ? 'parcours' : 'projects';
+        lastModalTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         modal.hidden = false;
         loadMediaItems();
+        window.setTimeout(() => modalSearch?.focus(), 40);
     };
 
     const closeMediaModal = () => {
-        if (!modal) return;
+        if (!modal || modal.hidden) return;
         modal.hidden = true;
         onMediaSelected = null;
+        if (lastModalTrigger && typeof lastModalTrigger.focus === 'function') {
+            lastModalTrigger.focus();
+            lastModalTrigger = null;
+        }
     };
 
     // Exposition contrôlée pour block-builder.js
@@ -88,13 +98,20 @@ export function initMediaLibrary() {
         el.addEventListener('click', closeMediaModal);
     });
 
+    window.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && modal && !modal.hidden) {
+            event.preventDefault();
+            closeMediaModal();
+        }
+    });
+
     modalSearch?.addEventListener('input', () => renderMediaGrid(modalSearch.value));
 
     modalUpload?.addEventListener('change', async () => {
         if (!modalUpload.files || modalUpload.files.length === 0 || !mediaUploadUrl) return;
         const formData = new FormData();
         formData.append('_csrf_token', mediaCsrf);
-        formData.append('folder', 'projects');
+        formData.append('folder', currentUploadFolder);
         Array.from(modalUpload.files).forEach((f) => formData.append('files[]', f));
 
         if (modalStatus) modalStatus.textContent = 'Envoi en cours…';
@@ -122,6 +139,7 @@ export function initMediaLibrary() {
         const trigger = event.target.closest('[data-open-media-picker]');
         if (!trigger) return;
         const targetId = trigger.getAttribute('data-open-media-picker');
+        const folder = trigger.getAttribute('data-media-folder') || 'projects';
         const input = targetId ? document.getElementById(targetId) : null;
         const wrapper = trigger.closest('[data-media-field]');
         const preview = wrapper?.querySelector('[data-media-target-preview]');
@@ -137,7 +155,7 @@ export function initMediaLibrary() {
                 input.value = item.path;
                 input.dispatchEvent(new Event('change', { bubbles: true }));
             }
-        });
+        }, { folder });
     });
 
     // Page /admin/medias : filtres instantanés + inspecteur latéral droit
@@ -157,8 +175,8 @@ export function initMediaLibrary() {
     const inspUsagesList = document.querySelector('[data-insp-usages]');
     const inspDeleteForm = document.querySelector('[data-insp-delete-form]');
     const inspDeleteInput = document.querySelector('[data-insp-delete-path]');
+    const inspDeleteBlocked = document.querySelector('[data-insp-delete-blocked]');
     const inspOpenLink = document.querySelector('[data-insp-open]');
-    const drawerOpenBtn = document.querySelector('[data-preview-drawer-open]');
 
     const selectCard = (card) => {
         mediaCards.forEach((c) => c.classList.toggle('is-selected', c === card));
@@ -206,13 +224,15 @@ export function initMediaLibrary() {
         }
 
         if (inspDeleteForm && inspDeleteInput) {
+            const isBlockedByUsage = usages.length > 0;
             inspDeleteForm.hidden = !deletable;
             inspDeleteInput.value = path;
+            const delBtn = inspDeleteForm.querySelector('button[type="submit"]');
+            if (delBtn) delBtn.disabled = isBlockedByUsage;
+            if (inspDeleteBlocked) inspDeleteBlocked.hidden = !(deletable && isBlockedByUsage);
             inspDeleteForm.setAttribute(
                 'data-confirm',
-                usages.length > 0
-                    ? `Attention : cette image est utilisée (${usages.join(', ')}). Confirmer la suppression ?`
-                    : `Supprimer définitivement « ${name} » ?`
+                `Supprimer définitivement « ${name} » ?`
             );
         }
     };
@@ -221,7 +241,7 @@ export function initMediaLibrary() {
         card.addEventListener('click', () => {
             selectCard(card);
             if (window.innerWidth < 1280) {
-                drawerOpenBtn?.click();
+                window.dispatchEvent(new Event('studio:open-drawer'));
             }
         });
     });
@@ -245,7 +265,7 @@ export function initMediaLibrary() {
 
     const applyMediaFilter = () => {
         const q = (searchInput?.value || '').trim().toLowerCase();
-        let visibleCount = 0;
+        let visibleCards = [];
         mediaCards.forEach((card) => {
             const scope = card.getAttribute('data-scope') || 'site';
             const text = (card.getAttribute('data-filter-text') || '').toLowerCase();
@@ -253,10 +273,17 @@ export function initMediaLibrary() {
             const matchText = q === '' || text.includes(q);
             const isVisible = matchScope && matchText;
             card.hidden = !isVisible;
-            if (isVisible) visibleCount += 1;
+            if (isVisible) visibleCards.push(card);
         });
         if (emptyState) {
-            emptyState.hidden = visibleCount > 0;
+            emptyState.hidden = visibleCards.length > 0;
+        }
+        const selected = mediaCards.find((c) => c.classList.contains('is-selected'));
+        if (visibleCards.length === 0) {
+            if (inspectorBody) inspectorBody.hidden = true;
+            if (inspectorEmpty) inspectorEmpty.hidden = false;
+        } else if (!selected || selected.hidden) {
+            selectCard(visibleCards[0]);
         }
     };
 

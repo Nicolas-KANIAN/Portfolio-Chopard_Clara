@@ -44,12 +44,17 @@ export function showAdminToast(message, type = 'success') {
 
 const getFieldValue = (el) => {
     if (el.type === 'checkbox' || el.type === 'radio') return el.checked ? '1' : '0';
+    if (el.type === 'file') {
+        return Array.from(el.files || []).map((f) => `${f.name}:${f.size}`).join('|');
+    }
     return el.value ?? '';
 };
 
 const setFieldValue = (el, val) => {
     if (el.type === 'checkbox' || el.type === 'radio') {
         el.checked = val === '1';
+    } else if (el.type === 'file') {
+        el.value = '';
     } else {
         el.value = val;
     }
@@ -146,7 +151,20 @@ export function initAdminControls() {
         const previewEl = previewSelector ? document.querySelector(previewSelector) : null;
         if (!input) return;
 
+        let zoneBlobUrls = [];
+        const revokeZoneBlobUrls = () => {
+            zoneBlobUrls.forEach((u) => {
+                try {
+                    URL.revokeObjectURL(u);
+                } catch {
+                    // Ignore revoke errors
+                }
+            });
+            zoneBlobUrls = [];
+        };
+
         const renderFiles = (files) => {
+            revokeZoneBlobUrls();
             if (listEl) {
                 listEl.textContent = '';
                 if (!files || files.length === 0) {
@@ -157,8 +175,10 @@ export function initAdminControls() {
                         row.className = 'dropzone__file-item';
 
                         if (file.type.startsWith('image/')) {
+                            const thumbBlobUrl = URL.createObjectURL(file);
+                            zoneBlobUrls.push(thumbBlobUrl);
                             const img = document.createElement('img');
-                            img.src = URL.createObjectURL(file);
+                            img.src = thumbBlobUrl;
                             img.alt = file.name;
                             img.className = 'dropzone__file-thumb';
                             row.appendChild(img);
@@ -182,6 +202,7 @@ export function initAdminControls() {
 
             if (previewEl && files && files[0] && files[0].type.startsWith('image/')) {
                 const blobUrl = URL.createObjectURL(files[0]);
+                zoneBlobUrls.push(blobUrl);
                 previewEl.src = blobUrl;
                 previewEl.hidden = false;
                 const mediaField = zone.closest('[data-media-field]');
@@ -285,7 +306,7 @@ export function initAdminControls() {
         const resetBtn = form.querySelector('[data-reset-dirty]');
         const saveButtons = Array.from(form.querySelectorAll('[data-save-btn]'));
         const trackedFields = Array.from(form.querySelectorAll('input, textarea, select')).filter(
-            (el) => el.name && el.name !== '_csrf_token' && el.type !== 'file' && el.type !== 'button' && el.type !== 'submit'
+            (el) => el.name && el.name !== '_csrf_token' && el.type !== 'button' && el.type !== 'submit'
         );
 
         const initialValues = new Map();
@@ -360,6 +381,10 @@ export function initAdminControls() {
             initialResolvedUrls.forEach((resolvedUrl, input) => {
                 input.setAttribute('data-resolved-url', resolvedUrl);
             });
+            form.querySelectorAll('[data-dropzone-files]').forEach((listEl) => {
+                listEl.textContent = '';
+                listEl.hidden = true;
+            });
             form.querySelectorAll('.preset-card input[type="radio"], .template-card input[type="radio"]').forEach((radio) => {
                 radio.closest('.preset-card, .template-card')?.classList.toggle('is-selected', radio.checked);
             });
@@ -381,7 +406,7 @@ export function initAdminControls() {
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
                 event.preventDefault();
                 const targetForm = dirtyForms[0];
-                isSubmitting = true;
+                // isSubmitting est activé uniquement sur l'événement réel 'submit' (si la validation HTML5 passe)
                 if (typeof targetForm.requestSubmit === 'function') {
                     targetForm.requestSubmit();
                 } else {

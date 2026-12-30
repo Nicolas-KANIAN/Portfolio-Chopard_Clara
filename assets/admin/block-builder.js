@@ -143,6 +143,21 @@ export function initBlockBuilder() {
             return sel;
         };
 
+        const hasBlockContent = (block) => {
+            if (!block || typeof block !== 'object') return false;
+            if (block.type === 'divider') return false;
+            const textFields = ['heading', 'body', 'image', 'caption', 'text', 'author', 'beforeImage', 'afterImage', 'videoPath', 'ctaLabel', 'ctaUrl', 'ctaText'];
+            if (textFields.some((k) => String(block[k] || '').trim() !== '')) return true;
+            if (Array.isArray(block.items) && block.items.some((it) => it && (it.src || it.value || it.label))) return true;
+            return false;
+        };
+
+        const shortFileName = (path) => {
+            if (!path) return 'Aucune image sélectionnée';
+            const clean = String(path).replace(/\\/g, '/');
+            return clean.split('/').pop() || clean;
+        };
+
         const makeMediaControl = (labelText, currentPath, onPick, full = false) => {
             const wrap = document.createElement('div');
             wrap.className = full ? 'admin-field block-item__full' : 'admin-field';
@@ -150,38 +165,18 @@ export function initBlockBuilder() {
             label.textContent = labelText;
             wrap.appendChild(label);
 
-            const row = document.createElement('div');
-            row.className = 'admin-row__actions';
+            const box = document.createElement('div');
+            box.className = 'block-media-box';
 
-            const pathInput = makeInput(currentPath, 'images/... ou uploads/...', onPick);
-            const pickBtn = document.createElement('button');
-            pickBtn.type = 'button';
-            pickBtn.className = 'btn-secondary admin-btn--sm';
-            pickBtn.textContent = 'Médiathèque';
-            pickBtn.addEventListener('click', () => {
-                openMediaModal((item) => {
-                    pathInput.value = item.path;
-                    onPick(item.path);
-                    syncHidden();
-                    render();
-                });
-            });
-
-            row.appendChild(pathInput);
-            row.appendChild(pickBtn);
-            wrap.appendChild(row);
-
+            const img = document.createElement('img');
+            img.alt = '';
+            img.className = 'block-media-box__thumb';
             if (currentPath) {
                 const resolved = resolveBlockMediaUrl(currentPath);
-                const img = document.createElement('img');
-                img.alt = '';
-                img.className = 'admin-preview';
                 if (resolved) {
                     img.src = resolved;
-                    wrap.appendChild(img);
                 } else {
                     img.hidden = true;
-                    wrap.appendChild(img);
                     ensureMediaIndexLoaded(() => {
                         const lazyUrl = resolveBlockMediaUrl(currentPath);
                         if (lazyUrl) {
@@ -190,7 +185,51 @@ export function initBlockBuilder() {
                         }
                     });
                 }
+            } else {
+                img.hidden = true;
             }
+
+            const meta = document.createElement('div');
+            meta.className = 'block-media-box__meta';
+
+            const nameEl = document.createElement('span');
+            nameEl.className = 'block-media-box__name';
+            nameEl.textContent = shortFileName(currentPath);
+            meta.appendChild(nameEl);
+
+            const actionsRow = document.createElement('div');
+            actionsRow.className = 'admin-row__actions admin-row__actions--start';
+
+            const pickBtn = document.createElement('button');
+            pickBtn.type = 'button';
+            pickBtn.className = 'btn-secondary admin-btn--sm';
+            pickBtn.textContent = currentPath ? 'Changer' : 'Choisir dans la médiathèque';
+            pickBtn.addEventListener('click', () => {
+                openMediaModal((item) => {
+                    onPick(item.path);
+                    syncHidden();
+                    render();
+                });
+            });
+            actionsRow.appendChild(pickBtn);
+
+            if (currentPath) {
+                const clearBtn = document.createElement('button');
+                clearBtn.type = 'button';
+                clearBtn.className = 'btn-ghost admin-btn--sm';
+                clearBtn.textContent = 'Retirer';
+                clearBtn.addEventListener('click', () => {
+                    onPick('');
+                    syncHidden();
+                    render();
+                });
+                actionsRow.appendChild(clearBtn);
+            }
+
+            meta.appendChild(actionsRow);
+            box.appendChild(img);
+            box.appendChild(meta);
+            wrap.appendChild(box);
             return wrap;
         };
 
@@ -201,14 +240,19 @@ export function initBlockBuilder() {
             blocks.forEach((block, idx) => {
                 const card = document.createElement('div');
                 card.className = collapsed.has(idx) ? 'block-item is-collapsed' : 'block-item';
-                card.draggable = true;
+                card.draggable = false;
 
-                card.addEventListener('dragstart', () => {
+                card.addEventListener('dragstart', (e) => {
+                    if (!card.draggable) {
+                        e.preventDefault();
+                        return;
+                    }
                     dragIndex = idx;
                     card.classList.add('is-dragging');
                 });
                 card.addEventListener('dragend', () => {
                     dragIndex = null;
+                    card.draggable = false;
                     card.classList.remove('is-dragging');
                 });
                 card.addEventListener('dragover', (e) => e.preventDefault());
@@ -224,6 +268,16 @@ export function initBlockBuilder() {
 
                 const head = document.createElement('div');
                 head.className = 'block-item__head';
+                head.addEventListener('pointerdown', (e) => {
+                    if (e.target.closest('button, a, input, select, textarea')) {
+                        card.draggable = false;
+                        return;
+                    }
+                    card.draggable = true;
+                });
+                head.addEventListener('pointerup', () => {
+                    card.draggable = false;
+                });
 
                 const title = document.createElement('span');
                 title.className = 'block-item__title';
@@ -268,6 +322,9 @@ export function initBlockBuilder() {
                 });
 
                 addBtn('Supprimer', 'Supprimer le bloc', () => {
+                    if (hasBlockContent(block) && !window.confirm(`Supprimer le bloc « ${BLOCK_LABELS[block.type] || block.type} » et son contenu ?`)) {
+                        return;
+                    }
                     blocks.splice(idx, 1);
                     collapsed.clear();
                     syncHidden();
@@ -307,16 +364,18 @@ export function initBlockBuilder() {
                     items.forEach((it, itemIdx) => {
                         const row = document.createElement('div');
                         row.className = 'block-mini-row';
-                        const srcIn = makeInput(it.src, 'Chemin image', (v) => { it.src = v; });
-                        const capIn = makeInput(it.caption, 'Légende', (v) => { it.caption = v; });
+                        const nameBadge = document.createElement('span');
+                        nameBadge.className = 'block-media-box__name';
+                        nameBadge.textContent = shortFileName(it.src);
+                        const capIn = makeInput(it.caption, 'Légende (optionnel)', (v) => { it.caption = v; });
                         const pick = document.createElement('button');
                         pick.type = 'button';
                         pick.className = 'btn-secondary admin-btn--sm';
-                        pick.textContent = 'Choisir';
+                        pick.textContent = 'Changer';
                         pick.addEventListener('click', () => {
                             openMediaModal((m) => {
                                 it.src = m.path;
-                                srcIn.value = m.path;
+                                nameBadge.textContent = shortFileName(m.path);
                                 syncHidden();
                             });
                         });
@@ -324,12 +383,13 @@ export function initBlockBuilder() {
                         rem.type = 'button';
                         rem.className = 'btn-danger admin-btn--sm';
                         rem.textContent = '×';
+                        rem.setAttribute('aria-label', 'Retirer cette image de la galerie');
                         rem.addEventListener('click', () => {
                             items.splice(itemIdx, 1);
                             syncHidden();
                             render();
                         });
-                        row.appendChild(srcIn);
+                        row.appendChild(nameBadge);
                         row.appendChild(capIn);
                         row.appendChild(pick);
                         row.appendChild(rem);

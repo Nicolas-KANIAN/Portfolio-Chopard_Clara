@@ -216,6 +216,11 @@ final class AdminDashboardTest extends WebTestCase
             $resolvedBioUrl = (string) $contentsCrawler->filter('#' . $bioFieldId)->attr('data-resolved-url');
             self::assertMatchesRegularExpression('#^/(assets|uploads)/#', $resolvedBioUrl, "URL résolue manquante sur #{$bioFieldId}.");
         }
+        // Ctrl+K dispose bien de la liste des projets sur toutes les pages admin (pas seulement le dashboard)
+        $contentsProjectsJson = (string) $contentsCrawler->filter('body')->attr('data-admin-projects');
+        $contentsProjects = json_decode($contentsProjectsJson, true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($contentsProjects);
+        self::assertNotEmpty($contentsProjects, 'data-admin-projects doit être fourni sur /admin/contenus.');
 
         $appearanceCrawler = $client->request('GET', '/admin/apparence');
         self::assertSame(1, $appearanceCrawler->filter('[data-studio-preview]')->count());
@@ -421,6 +426,49 @@ final class AdminDashboardTest extends WebTestCase
         $client->submit($delProjForm);
         self::assertResponseRedirects('/admin/projets');
 
+        // Validation 422 + conservation des saisies sur /admin/projets/nouveau (slug dupliqué et cover invalide)
+        $dupProjPage = $client->request('GET', '/admin/projets/nouveau');
+        $dupProjForm = $dupProjPage->selectButton('Créer le projet')->form();
+        $dupProjForm['title'] = 'Projet Saisie Conservée';
+        $dupProjForm['slug'] = 'couverture-comme-la-nonna';
+        $dupProjForm['summary'] = 'Résumé important à ne surtout pas perdre.';
+        $dupProjCrawler = $client->submit($dupProjForm);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Projet Saisie Conservée', (string) $dupProjCrawler->filter('#title')->attr('value'));
+        self::assertSame('Résumé important à ne surtout pas perdre.', trim($dupProjCrawler->filter('#summary')->text()));
+
+        $badCoverPage = $client->request('GET', '/admin/projets/nouveau');
+        $badCoverForm = $badCoverPage->selectButton('Créer le projet')->form();
+        $badCoverForm['title'] = 'Projet Cover Invalide';
+        $badCoverForm['slug'] = 'projet-cover-invalide-test';
+        $badCoverForm['cover'] = 'https://evil.example/x.jpg';
+        $badCoverCrawler = $client->submit($badCoverForm);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Projet Cover Invalide', (string) $badCoverCrawler->filter('#title')->attr('value'));
+
+        // Validation 422 + conservation des saisies sur /admin/parcours/nouveau (période vide)
+        $badJourneyPage = $client->request('GET', '/admin/parcours/nouveau');
+        $badJourneyForm = $badJourneyPage->selectButton('Ajouter au parcours')->form();
+        $badJourneyForm['title'] = 'Expérience Test 422';
+        $badJourneyForm['organization'] = 'Organisation Test';
+        $badJourneyForm['period'] = '';
+        $badJourneyCrawler = $client->submit($badJourneyForm);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Expérience Test 422', (string) $badJourneyCrawler->filter('#title')->attr('value'));
+        self::assertSame('Organisation Test', (string) $badJourneyCrawler->filter('#organization')->attr('value'));
+
+        // Protection serveur : impossible de supprimer une image par défaut encore utilisée (mosaïque)
+        $mediaPage = $client->request('GET', '/admin/medias');
+        $mediaDelCsrf = (string) $mediaPage->filter('form[action="/admin/medias/supprimer"] input[name="_csrf_token"]')->attr('value');
+        $client->request('POST', '/admin/medias/supprimer', [
+            '_csrf_token' => $mediaDelCsrf,
+            'path' => 'images/clara-portrait.jpg',
+        ]);
+        self::assertResponseRedirects('/admin/medias');
+        $afterMediaDel = $client->followRedirect();
+        self::assertStringContainsString('utilisée', (string) $afterMediaDel->text());
+        self::assertFileExists($projectDir . '/assets/images/clara-portrait.jpg');
+
         // Apparence : passage sur preset Terracotta + grille accueil, puis réinitialisation
         $appPage = $client->request('GET', '/admin/apparence');
         $appForm = $appPage->selectButton('Enregistrer les réglages')->form();
@@ -440,10 +488,11 @@ final class AdminDashboardTest extends WebTestCase
         $client->submit($resetForm);
         self::assertResponseRedirects('/admin/apparence');
 
-        // Gestion du message : marquer comme lu puis supprimer
+        // Gestion du message : marquer comme lu (conservation ?id=) puis supprimer
         $msgPage = $client->request('GET', '/admin/messages');
         $toggleForm = $msgPage->filter('form[action="/admin/messages/' . $msgId . '/statut"]')->form();
         $client->submit($toggleForm);
+        self::assertResponseRedirects('/admin/messages?id=' . $msgId);
         self::assertTrue(self::getContainer()->get(ContactMessageRepository::class)->find($msgId)?->isRead());
 
         $msgPage2 = $client->request('GET', '/admin/messages');

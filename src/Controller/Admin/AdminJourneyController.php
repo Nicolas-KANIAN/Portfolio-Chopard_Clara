@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Entity\JourneyEntry;
-use App\Repository\ContactMessageRepository;
 use App\Repository\JourneyEntryRepository;
+use App\Service\MediaLibraryService;
 use App\Service\MediaUploader;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -24,7 +24,6 @@ final class AdminJourneyController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly JourneyEntryRepository $journeyRepository,
-        private readonly ContactMessageRepository $messageRepository,
         private readonly MediaUploader $mediaUploader,
     ) {
     }
@@ -37,7 +36,6 @@ final class AdminJourneyController extends AbstractController
             'experiences' => $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_EXPERIENCES),
             'benevolat' => $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_BENEVOLAT),
             'formations' => $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_FORMATIONS),
-            'unreadCount' => $this->messageRepository->countUnread(),
         ]);
     }
 
@@ -198,12 +196,6 @@ final class AdminJourneyController extends AbstractController
         $period = trim((string) $request->request->get('period', ''));
         $section = (string) $request->request->get('section', JourneyEntry::SECTION_EXPERIENCES);
 
-        if ($title === '' || $org === '' || $period === '') {
-            $this->addFlash('error', 'L’intitulé, l’établissement et la période sont obligatoires.');
-
-            return $this->renderForm($entry, $isNew);
-        }
-
         if (!array_key_exists($section, JourneyEntry::SECTIONS)) {
             $section = JourneyEntry::SECTION_EXPERIENCES;
         }
@@ -214,6 +206,7 @@ final class AdminJourneyController extends AbstractController
         $skillsRaw = (string) $request->request->get('skills', '');
         $skills = explode(',', $skillsRaw);
 
+        // Réhydratation complète avant validation (zéro perte de saisie en cas d'erreur 422)
         $entry
             ->setSection($section)
             ->setTitle($title)
@@ -227,16 +220,27 @@ final class AdminJourneyController extends AbstractController
             ->setIsUpcoming($request->request->getBoolean('isUpcoming'))
             ->setIsPublished($request->request->getBoolean('isPublished'));
 
-        if ($request->request->getBoolean('removeImage')) {
-            $entry->setImage(null);
-        } else {
-            $selectedImage = trim((string) $request->request->get('imagePath', ''));
-            if ($selectedImage !== '' && !str_contains($selectedImage, '..') && preg_match('#^(images|uploads)/[a-zA-Z0-9._/\-]+$#', ltrim($selectedImage, '/')) === 1) {
-                $entry->setImage(ltrim($selectedImage, '/'));
-            }
+        if ($title === '' || $org === '' || $period === '') {
+            $this->addFlash('error', 'L’intitulé, l’établissement et la période sont obligatoires.');
+
+            return $this->renderForm($entry, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $imageFile = $request->files->get('imageFile');
+        if ($request->request->getBoolean('removeImage')) {
+            $entry->setImage(null);
+        } elseif (!$imageFile instanceof UploadedFile) {
+            $selectedImage = MediaLibraryService::normalizeMediaPath((string) $request->request->get('imagePath', ''));
+            if ($selectedImage !== '') {
+                if (!MediaLibraryService::isValidMediaPath($selectedImage)) {
+                    $this->addFlash('error', 'Le chemin de la photo est invalide (format attendu : uploads/... ou images/...).');
+
+                    return $this->renderForm($entry, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY);
+                }
+                $entry->setImage($selectedImage);
+            }
+        }
+
         if ($imageFile instanceof UploadedFile) {
             try {
                 $path = $this->mediaUploader->uploadImage($imageFile, 'parcours', $org !== '' ? $org : $title);
@@ -244,7 +248,7 @@ final class AdminJourneyController extends AbstractController
             } catch (\Throwable $e) {
                 $this->addFlash('error', $e->getMessage());
 
-                return $this->renderForm($entry, $isNew);
+                return $this->renderForm($entry, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY);
             }
         }
 
@@ -259,7 +263,7 @@ final class AdminJourneyController extends AbstractController
         return $this->redirectToRoute('app_admin_journey');
     }
 
-    private function renderForm(JourneyEntry $entry, bool $isNew): Response
+    private function renderForm(JourneyEntry $entry, bool $isNew, int $status = Response::HTTP_OK): Response
     {
         return $this->render('admin/journey/form.html.twig', [
             'entry' => $entry,
@@ -267,7 +271,6 @@ final class AdminJourneyController extends AbstractController
             'sections' => JourneyEntry::SECTIONS,
             'bulletsText' => implode("\n", $entry->getBullets()),
             'skillsText' => implode(', ', $entry->getSkills()),
-            'unreadCount' => $this->messageRepository->countUnread(),
-        ]);
+        ], new Response('', $status));
     }
 }

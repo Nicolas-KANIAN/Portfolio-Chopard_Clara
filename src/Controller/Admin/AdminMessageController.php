@@ -44,7 +44,7 @@ final class AdminMessageController extends AbstractController
 
         $this->addFlash('success', $message->isRead() ? 'Message marqué comme lu.' : 'Message marqué comme non lu.');
 
-        return $this->redirectToRoute('app_admin_messages');
+        return $this->redirectToRoute('app_admin_messages', ['id' => $message->getId()]);
     }
 
     #[Route('/{id}/supprimer', name: 'app_admin_message_delete', requirements: ['id' => '\d+'], methods: ['POST'])]

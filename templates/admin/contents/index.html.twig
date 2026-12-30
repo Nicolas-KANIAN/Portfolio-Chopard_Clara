@@ -4,7 +4,7 @@
 {% block page_title %}Textes et pages{% endblock %}
 
 {% block topbar_actions %}
-    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open>Masquer l’aperçu</button>
+    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open data-label-open="Afficher l’aperçu" data-label-close="Masquer l’aperçu">Masquer l’aperçu</button>
 {% endblock %}
 
 {% block body %}
@@ -287,7 +287,7 @@
                                     <img src="{{ media_url(highlight.image|default(defaultHighlightImage)) }}" alt="Expérience marquante" data-media-target-preview>
                                 </div>
                                 <div class="admin-row__actions admin-row__actions--start">
-                                    <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="hl-image">Changer la photo</button>
+                                    <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="hl-image" data-media-folder="parcours">Changer la photo</button>
                                     <button type="button" class="btn-ghost admin-btn--sm" data-reset-media="hl-image" data-default-path="{{ defaultHighlightImage }}" data-default-url="{{ media_url(defaultHighlightImage) }}">Défaut</button>
                                 </div>
                             </div>

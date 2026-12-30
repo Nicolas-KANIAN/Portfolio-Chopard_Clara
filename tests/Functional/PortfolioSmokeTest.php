@@ -839,6 +839,11 @@ final class PortfolioSmokeTest extends WebTestCase
         self::assertStringNotContainsString(':hover::before', $bridgeCss);
         $adminCss = (string) file_get_contents($projectDir . '/assets/styles/admin.css');
         self::assertMatchesRegularExpression('/\.studio-preview__iframe\s*\{[^}]*max-width:\s*none/s', $adminCss);
+        foreach (['.admin-btn--danger', '.admin-tabs--flush', '.media-upload-toolbar', '.studio-preview__label', '.studio-preview__url'] as $deadClass) {
+            self::assertStringNotContainsString($deadClass, $adminCss, "Classe morte résiduelle dans admin.css : {$deadClass}");
+        }
+        $adminEntryJs = (string) file_get_contents($projectDir . '/assets/admin.js');
+        self::assertStringContainsString('console.error', $adminEntryJs);
         foreach (glob($projectDir . '/assets/admin/*.js') ?: [] as $adminModuleFile) {
             $adminModuleContent = (string) file_get_contents($adminModuleFile);
             self::assertStringNotContainsString("setAttribute('style'", $adminModuleContent);

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
-use App\Repository\ContactMessageRepository;
 use App\Service\ContentBlockSanitizer;
+use App\Service\MediaLibraryService;
 use App\Service\SiteContentProvider;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,7 +19,6 @@ final class AdminContentController extends AbstractController
 {
     public function __construct(
         private readonly SiteContentProvider $contentProvider,
-        private readonly ContactMessageRepository $messageRepository,
         private readonly ContentBlockSanitizer $blockSanitizer,
     ) {
     }
@@ -38,14 +37,23 @@ final class AdminContentController extends AbstractController
             }
 
             if ($tab === 'accueil') {
-                $this->saveHome($request);
+                $warnings = $this->saveHome($request);
             } elseif ($tab === 'cuisine') {
-                $this->saveAbout($request);
+                $warnings = $this->saveAbout($request);
             } else {
-                $this->saveContactAndHighlight($request);
+                $warnings = $this->saveContactAndHighlight($request);
             }
 
-            $this->addFlash('success', 'Les textes et images ont bien été enregistrés et sont visibles sur le site.');
+            $this->contentProvider->flush();
+
+            if ($warnings === []) {
+                $this->addFlash('success', 'Les textes et images ont bien été enregistrés et sont visibles sur le site.');
+            } else {
+                $this->addFlash('success', 'Les modifications valides ont été enregistrées.');
+                foreach ($warnings as $warning) {
+                    $this->addFlash('error', $warning);
+                }
+            }
 
             $params = ['onglet' => $tab];
             $retour = trim((string) $request->query->get('retour', ''));
@@ -104,23 +112,27 @@ final class AdminContentController extends AbstractController
             'highlight' => $highlight,
             'defaultHighlightImage' => SiteContentProvider::DEFAULT_HIGHLIGHT_IMAGE,
             'blocksJson' => json_encode($this->contentProvider->getPageBlocks($pageBlocksKey), \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES) ?: '[]',
-            'unreadCount' => $this->messageRepository->countUnread(),
         ]);
     }
 
-    private function saveHome(Request $request): void
+    /**
+     * @return list<string>
+     */
+    private function saveHome(Request $request): array
     {
+        $warnings = [];
+
         $this->contentProvider->save(SiteContentProvider::KEY_HOME_HERO, [
             'eyebrow' => trim((string) $request->request->get('hero_eyebrow', '')),
             'title' => trim((string) $request->request->get('hero_title', '')),
             'subtitle' => trim((string) $request->request->get('hero_subtitle', '')),
             'lead' => trim((string) $request->request->get('hero_lead', '')),
-        ]);
+        ], false);
 
         $bioImages = [
-            'dish' => $this->safeImagePath($request->request->get('bio_img_dish'), SiteContentProvider::DEFAULT_BIO_IMAGES['dish']),
-            'portrait' => $this->safeImagePath($request->request->get('bio_img_portrait'), SiteContentProvider::DEFAULT_BIO_IMAGES['portrait']),
-            'spices' => $this->safeImagePath($request->request->get('bio_img_spices'), SiteContentProvider::DEFAULT_BIO_IMAGES['spices']),
+            'dish' => MediaLibraryService::safeMediaPath((string) $request->request->get('bio_img_dish'), SiteContentProvider::DEFAULT_BIO_IMAGES['dish']),
+            'portrait' => MediaLibraryService::safeMediaPath((string) $request->request->get('bio_img_portrait'), SiteContentProvider::DEFAULT_BIO_IMAGES['portrait']),
+            'spices' => MediaLibraryService::safeMediaPath((string) $request->request->get('bio_img_spices'), SiteContentProvider::DEFAULT_BIO_IMAGES['spices']),
         ];
 
         $paragraphs = $this->splitParagraphs((string) $request->request->get('bio_paragraphs', ''));
@@ -128,7 +140,7 @@ final class AdminContentController extends AbstractController
             'title' => trim((string) $request->request->get('bio_title', 'Mais qui suis-je ?')),
             'images' => $bioImages,
             'paragraphs' => $paragraphs,
-        ]);
+        ], false);
 
         $currentStatus = $this->contentProvider->getAlternanceStatus();
         $this->contentProvider->save(SiteContentProvider::KEY_STATUS_ALTERNANCE, [
@@ -136,7 +148,7 @@ final class AdminContentController extends AbstractController
             'heroMeta' => trim((string) $request->request->get('status_hero_meta', $currentStatus['heroMeta'] ?? '')),
             'contactTitle' => trim((string) $request->request->get('status_contact_title', $currentStatus['contactTitle'] ?? '')),
             'contactText' => trim((string) $request->request->get('status_contact_text', $currentStatus['contactText'] ?? '')),
-        ]);
+        ], false);
 
         $columns = [];
         for ($i = 0; $i < 2; $i++) {
@@ -147,19 +159,27 @@ final class AdminContentController extends AbstractController
             }
         }
         if ($columns !== []) {
-            $this->contentProvider->save(SiteContentProvider::KEY_SKILLS_COLUMNS, ['columns' => $columns]);
+            $this->contentProvider->save(SiteContentProvider::KEY_SKILLS_COLUMNS, ['columns' => $columns], false);
+        } else {
+            $warnings[] = 'Les colonnes « Les savoir-faire » étaient vides : les anciennes valeurs ont été conservées.';
         }
 
         $blocksJson = $request->request->get('contentBlocksJson');
         if (is_string($blocksJson)) {
             $this->contentProvider->save(SiteContentProvider::KEY_HOME_BLOCKS, [
                 'blocks' => $this->blockSanitizer->sanitizeFromJson($blocksJson),
-            ]);
+            ], false);
         }
+
+        return $warnings;
     }
 
-    private function saveAbout(Request $request): void
+    /**
+     * @return list<string>
+     */
+    private function saveAbout(Request $request): array
     {
+        $warnings = [];
         $current = $this->contentProvider->getAboutData();
         $defaultHats = $this->contentProvider->getDefaults()[SiteContentProvider::KEY_ABOUT_PROFILE]['hats'];
         $hats = $current['hats'] ?? $defaultHats;
@@ -168,23 +188,31 @@ final class AdminContentController extends AbstractController
                 $hats[$i]['title'] = trim((string) $request->request->get('hat_title_' . $i, $hats[$i]['title'] ?? ''));
                 $hats[$i]['text'] = trim((string) $request->request->get('hat_text_' . $i, $hats[$i]['text'] ?? ''));
                 $defaultHatImg = $defaultHats[$i]['image'] ?? $hats[$i]['image'] ?? '';
-                $hats[$i]['image'] = $this->safeImagePath($request->request->get('hat_image_' . $i), $defaultHatImg);
+                $hats[$i]['image'] = MediaLibraryService::safeMediaPath((string) $request->request->get('hat_image_' . $i), $defaultHatImg);
             }
         }
 
         $languages = [];
+        $invalidLanguages = [];
         foreach ($this->splitLines((string) $request->request->get('languages', '')) as $line) {
             if (str_contains($line, ':')) {
                 [$name, $level] = array_map('trim', explode(':', $line, 2));
-                if ($name !== '') {
+                if ($name !== '' && $level !== '') {
                     $languages[] = ['name' => $name, 'level' => $level];
+                } else {
+                    $invalidLanguages[] = $line;
                 }
+            } else {
+                $invalidLanguages[] = $line;
             }
+        }
+        if ($invalidLanguages !== []) {
+            $warnings[] = 'Langue(s) ignorée(s) faute de format « Langue : Niveau » : ' . implode(', ', $invalidLanguages) . '.';
         }
 
         $this->contentProvider->save(SiteContentProvider::KEY_ABOUT_PROFILE, [
             'subtitle' => trim((string) $request->request->get('about_subtitle', $current['subtitle'] ?? '')),
-            'introPhoto' => $this->safeImagePath($request->request->get('about_intro_photo'), SiteContentProvider::DEFAULT_ABOUT_INTRO_PHOTO),
+            'introPhoto' => MediaLibraryService::safeMediaPath((string) $request->request->get('about_intro_photo'), SiteContentProvider::DEFAULT_ABOUT_INTRO_PHOTO),
             'introPhotoAlt' => trim((string) $request->request->get('about_intro_photo_alt', $current['introPhotoAlt'] ?? '')),
             'presentationParagraphs' => $this->splitParagraphs((string) $request->request->get('about_presentation', '')),
             'hats' => $hats,
@@ -193,22 +221,33 @@ final class AdminContentController extends AbstractController
             'values' => $this->splitLines((string) $request->request->get('values', '')),
             'technicalSkills' => $this->splitLines((string) $request->request->get('technical_skills', '')),
             'languages' => $languages !== [] ? $languages : ($current['languages'] ?? []),
-        ]);
+        ], false);
 
         $blocksJson = $request->request->get('contentBlocksJson');
         if (is_string($blocksJson)) {
             $this->contentProvider->save(SiteContentProvider::KEY_ABOUT_BLOCKS, [
                 'blocks' => $this->blockSanitizer->sanitizeFromJson($blocksJson),
-            ]);
+            ], false);
         }
+
+        return $warnings;
     }
 
-    private function saveContactAndHighlight(Request $request): void
+    /**
+     * @return list<string>
+     */
+    private function saveContactAndHighlight(Request $request): array
     {
+        $warnings = [];
         $current = $this->contentProvider->getContactInfo();
         $linkedin = trim((string) $request->request->get('linkedin_url', $current['linkedinUrl']));
         if ($linkedin !== '' && !preg_match('#^https?://#i', $linkedin)) {
-            $linkedin = $current['linkedinUrl'];
+            if (preg_match('#^[a-z0-9.-]+\.[a-z]{2,}/#i', $linkedin) === 1) {
+                $linkedin = 'https://' . ltrim($linkedin, '/');
+            } else {
+                $warnings[] = 'Lien LinkedIn invalide : il doit commencer par https://. L’ancien lien a été conservé.';
+                $linkedin = $current['linkedinUrl'];
+            }
         }
 
         $this->contentProvider->save(SiteContentProvider::KEY_CONTACT_INFO, [
@@ -217,7 +256,7 @@ final class AdminContentController extends AbstractController
             'linkedinUrl' => $linkedin,
             'city' => trim((string) $request->request->get('contact_city', $current['city'])),
             'mobility' => trim((string) $request->request->get('contact_mobility', $current['mobility'])),
-        ]);
+        ], false);
 
         $currentHighlight = $this->contentProvider->get(SiteContentProvider::KEY_JOURNEY_HIGHLIGHT);
         $this->contentProvider->save(SiteContentProvider::KEY_JOURNEY_HIGHLIGHT, array_merge($currentHighlight, [
@@ -226,28 +265,17 @@ final class AdminContentController extends AbstractController
             'period' => trim((string) $request->request->get('hl_period', $currentHighlight['period'] ?? '')),
             'quote' => trim((string) $request->request->get('hl_quote', $currentHighlight['quote'] ?? '')),
             'description' => trim((string) $request->request->get('hl_description', $currentHighlight['description'] ?? '')),
-            'image' => $this->safeImagePath($request->request->get('hl_image'), SiteContentProvider::DEFAULT_HIGHLIGHT_IMAGE),
-        ]));
+            'image' => MediaLibraryService::safeMediaPath((string) $request->request->get('hl_image'), SiteContentProvider::DEFAULT_HIGHLIGHT_IMAGE),
+        ]), false);
 
         $blocksJson = $request->request->get('contentBlocksJson');
         if (is_string($blocksJson)) {
             $this->contentProvider->save(SiteContentProvider::KEY_JOURNEY_BLOCKS, [
                 'blocks' => $this->blockSanitizer->sanitizeFromJson($blocksJson),
-            ]);
-        }
-    }
-
-    private function safeImagePath(mixed $raw, string $fallback): string
-    {
-        $path = ltrim(str_replace('\\', '/', trim((string) $raw)), '/');
-        if ($path === '' || str_contains($path, '..')) {
-            return $fallback;
-        }
-        if (preg_match('#^(images|uploads)/[a-zA-Z0-9._/\-]+$#', $path) !== 1) {
-            return $fallback;
+            ], false);
         }
 
-        return $path;
+        return $warnings;
     }
 
     /**
