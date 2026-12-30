@@ -47,10 +47,10 @@ services:
 
     app.cache.adapter.security_filesystem:
         class: Symfony\Component\Cache\Adapter\FilesystemAdapter
-        abstract: true
+        autoconfigure: false
         arguments:
-            - ''
-            - 0
+            - 'rate_limiter'
+            - 86400
             - '%kernel.project_dir%/var/security-cache'
 
 when@dev:
@@ -82,8 +82,8 @@ when@test:
                 $directory: '%kernel.cache_dir%/security-cache'
         app.cache.adapter.security_filesystem:
             class: Symfony\Component\Cache\Adapter\FilesystemAdapter
-            abstract: true
+            autoconfigure: false
             arguments:
-                - ''
-                - 0
+                - 'rate_limiter'
+                - 86400
                 - '%kernel.cache_dir%/security-cache'
