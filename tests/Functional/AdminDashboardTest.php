@@ -215,7 +215,7 @@ final class AdminDashboardTest extends WebTestCase
         self::assertSame(1, $dashCrawler->filter('iframe[src="/?admin_preview=1"]')->count());
         self::assertSame(6, $dashCrawler->filter('.admin-nav__link')->count(), 'La sidebar doit contenir exactement 6 entrées.');
         self::assertSame(5, $dashCrawler->filter('.editor-page-card')->count(), 'Le dashboard doit proposer les 5 pages dans Modifier une page.');
-        self::assertSame(3, $dashCrawler->filter('.admin-shortcut')->count());
+        self::assertSame(5, $dashCrawler->filter('.admin-shortcut')->count());
         self::assertGreaterThanOrEqual(1, $dashCrawler->filter('[data-quick-search]')->count());
         self::assertGreaterThanOrEqual(4, $dashCrawler->filter('.health-pill')->count());
 

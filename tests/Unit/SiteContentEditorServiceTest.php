@@ -4,17 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit;
 
-use App\Data\PortfolioCatalog;
-use App\Entity\SiteContent;
-use App\Repository\JourneyEntryRepository;
-use App\Repository\SiteContentRepository;
-use App\Service\ContentBlockSanitizer;
 use App\Service\SiteContentEditorService;
 use App\Service\SiteContentProvider;
 use Doctrine\ORM\EntityManagerInterface;
-use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
-final class SiteContentEditorServiceTest extends TestCase
+final class SiteContentEditorServiceTest extends KernelTestCase
 {
     public function testSanitizeAdminReturnUrl(): void
     {
@@ -48,65 +43,49 @@ final class SiteContentEditorServiceTest extends TestCase
 
     public function testSaveSectionsValidationAndLinkedInPrefixing(): void
     {
-        /** @var array<string, SiteContent> $persisted */
-        $persisted = [];
+        self::bootKernel();
+        $container = self::getContainer();
 
-        $contentRepo = $this->createStub(SiteContentRepository::class);
-        $contentRepo->method('findAll')->willReturn([]);
-        $contentRepo->method('findOneByKey')->willReturnCallback(
-            static function (string $key) use (&$persisted): ?SiteContent {
-                return $persisted[$key] ?? null;
-            }
-        );
+        /** @var SiteContentProvider $provider */
+        $provider = $container->get(SiteContentProvider::class);
+        /** @var SiteContentEditorService $service */
+        $service = $container->get(SiteContentEditorService::class);
+        /** @var EntityManagerInterface $em */
+        $em = $container->get(EntityManagerInterface::class);
 
-        $journeyRepo = $this->createStub(JourneyEntryRepository::class);
-        $em = $this->createStub(EntityManagerInterface::class);
-        $em->method('persist')->willReturnCallback(
-            static function (object $entity) use (&$persisted): void {
-                if ($entity instanceof SiteContent) {
-                    $persisted[$entity->getContentKey()] = $entity;
-                }
-            }
-        );
+        try {
+            // Section inconnue
+            $unknown = $service->saveSection('inconnue', []);
+            self::assertFalse($unknown['ok']);
 
-        $provider = new SiteContentProvider(
-            new PortfolioCatalog(),
-            $contentRepo,
-            $journeyRepo,
-            $em,
-            'test@example.com',
-            '06 00 00 00 00',
-            'https://www.linkedin.com/in/clara-chopard',
-        );
-        $service = new SiteContentEditorService($provider, new ContentBlockSanitizer());
+            // E-mail invalide
+            $badEmail = $service->saveSection('reservation_contact', ['contact_email' => 'pas-un-email']);
+            self::assertFalse($badEmail['ok']);
 
-        // Section inconnue
-        $unknown = $service->saveSection('inconnue', []);
-        self::assertFalse($unknown['ok']);
+            // LinkedIn sans https:// préfixé automatiquement
+            $okContact = $service->saveSection('reservation_contact', [
+                'contact_email' => 'clara@example.com',
+                'linkedin_url' => 'www.linkedin.com/in/clara-chopard',
+            ]);
+            self::assertTrue($okContact['ok']);
+            self::assertSame(
+                'https://www.linkedin.com/in/clara-chopard',
+                $provider->getContactInfo()['linkedinUrl']
+            );
 
-        // E-mail invalide
-        $badEmail = $service->saveSection('reservation_contact', ['contact_email' => 'pas-un-email']);
-        self::assertFalse($badEmail['ok']);
-
-        // LinkedIn sans https:// préfixé automatiquement
-        $okContact = $service->saveSection('reservation_contact', [
-            'contact_email' => 'clara@example.com',
-            'linkedin_url' => 'www.linkedin.com/in/clara-chopard',
-        ]);
-        self::assertTrue($okContact['ok']);
-        self::assertSame(
-            'https://www.linkedin.com/in/clara-chopard',
-            $persisted[SiteContentProvider::KEY_CONTACT_INFO]->getPayload()['linkedinUrl']
-        );
-
-        // Blocs de la page Le parcours
-        $okBlocks = $service->saveSection('journey_blocks', [
-            'contentBlocksJson' => json_encode([
-                ['type' => 'text', 'heading' => 'Test', 'body' => 'Contenu'],
-                ['type' => 'invalid_block'],
-            ], \JSON_THROW_ON_ERROR),
-        ]);
-        self::assertTrue($okBlocks['ok']);
-        self::assertCount(1, $persisted[SiteContentProvider::KEY_JOURNEY_BLOCKS]->getPayload()['blocks']);
+            // Blocs de la page Le parcours (préchargement explicite avant save sans flush)
+            $provider->getPageBlocks(SiteContentProvider::KEY_JOURNEY_BLOCKS);
+            $okBlocks = $service->saveSection('journey_blocks', [
+                'contentBlocksJson' => json_encode([
+                    ['type' => 'text', 'heading' => 'Test', 'body' => 'Contenu'],
+                    ['type' => 'invalid_block'],
+                ], \JSON_THROW_ON_ERROR),
+            ]);
+            self::assertTrue($okBlocks['ok']);
+            self::assertCount(1, $provider->getPageBlocks(SiteContentProvider::KEY_JOURNEY_BLOCKS));
+        } finally {
+            $em->clear();
+            $provider->reset();
+        }
     }
 }
