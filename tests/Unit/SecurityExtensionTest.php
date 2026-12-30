@@ -47,4 +47,19 @@ final class SecurityExtensionTest extends KernelTestCase
         self::assertStringNotContainsString(',…', $truncated);
         self::assertStringNotContainsString(' …', $truncated);
     }
+
+    public function testExtractIsoYearReturnsFirstFourDigitYear(): void
+    {
+        self::bootKernel();
+
+        /** @var SecurityExtension $ext */
+        $ext = self::getContainer()->get(SecurityExtension::class);
+
+        self::assertSame('', $ext->extractIsoYear(null));
+        self::assertSame('', $ext->extractIsoYear('En cours'));
+        self::assertSame('2026', $ext->extractIsoYear('2026'));
+        self::assertSame('2025', $ext->extractIsoYear('2025-2026'));
+        self::assertSame('2027', $ext->extractIsoYear('Projet prévu en 2027'));
+        self::assertArrayHasKey('projects', $ext->getSeoDefaults());
+    }
 }

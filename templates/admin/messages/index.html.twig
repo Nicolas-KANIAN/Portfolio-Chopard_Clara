@@ -16,7 +16,7 @@
                 <span class="admin-empty-state__icon" aria-hidden="true">
                     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
                 </span>
-                <h3>Votre boîte de réception est vide</h3>
+                <h2>Votre boîte de réception est vide</h2>
                 <p>Les demandes envoyées depuis le formulaire La réservation apparaîtront ici avec aperçu complet et réponse directe.</p>
                 <a href="{{ path('app_contact') }}" class="btn-secondary admin-btn--sm" target="_blank" rel="noopener noreferrer">Voir La réservation ↗</a>
             </div>
@@ -38,7 +38,10 @@
                             <button
                                 type="button"
                                 role="tab"
+                                id="inbox-tab-{{ msg.id }}"
+                                aria-controls="inbox-panel-{{ msg.id }}"
                                 aria-selected="{{ loop.first ? 'true' : 'false' }}"
+                                tabindex="{{ loop.first ? '0' : '-1' }}"
                                 class="inbox-item{% if not msg.isRead %} is-unread{% endif %}{% if loop.first %} is-active{% endif %}"
                                 data-inbox-item="{{ msg.id }}"
                                 data-inbox-unread="{{ msg.isRead ? '0' : '1' }}"
@@ -72,7 +75,7 @@
                     <div class="studio-preview__body">
                         <p class="admin-empty" data-inbox-detail-empty hidden>Aucun message à afficher.</p>
                         {% for msg in messages %}
-                            <article class="inbox-detail" data-inbox-detail="{{ msg.id }}"{% if not loop.first %} hidden{% endif %}>
+                            <article class="inbox-detail" id="inbox-panel-{{ msg.id }}" role="tabpanel" aria-labelledby="inbox-tab-{{ msg.id }}" tabindex="0" data-inbox-detail="{{ msg.id }}"{% if not loop.first %} hidden{% endif %}>
                                 <div class="admin-message__head">
                                     <h2 class="inbox-detail__title">{{ msg.subject }}</h2>
                                     <span class="admin-badge{% if not msg.isRead %} admin-badge--wine{% else %} admin-badge--published{% endif %}">{{ msg.isRead ? 'Lu' : 'Nouveau' }}</span>

@@ -102,13 +102,24 @@
                 </section>
             {% elseif block.type == 'media_cta' %}
                 {% if block.mode|default('cta') == 'video' and block.videoPath|default('') != '' %}
+                    {% set vLower = block.videoPath|lower %}
+                    {% set vMime = vLower ends with '.webm' ? 'video/webm' : ((vLower ends with '.ogg' or vLower ends with '.ogv') ? 'video/ogg' : 'video/mp4') %}
                     <div class="cb-video">
                         <video controls playsinline preload="metadata">
-                            <source src="{{ media_url(block.videoPath) }}" type="video/mp4">
+                            <source src="{{ media_url(block.videoPath) }}" type="{{ vMime }}">
+                            {% if block.captionTrack|default('') != '' %}
+                                <track kind="captions" srclang="fr" label="Français" src="{{ media_url(block.captionTrack) }}">
+                            {% endif %}
                             Votre navigateur ne prend pas en charge la lecture vidéo HTML5.
                         </video>
                         {% if block.videoCaption|default('') != '' %}
                             <p class="cb-video__caption">{{ block.videoCaption }}</p>
+                        {% endif %}
+                        {% if block.transcript|default('') != '' %}
+                            <details class="video-transcript">
+                                <summary>Transcription textuelle</summary>
+                                <div class="video-transcript__body">{{ block.transcript|nl2br }}</div>
+                            </details>
                         {% endif %}
                     </div>
                 {% elseif block.ctaLabel|default('') != '' and block.ctaUrl|default('') != '' %}

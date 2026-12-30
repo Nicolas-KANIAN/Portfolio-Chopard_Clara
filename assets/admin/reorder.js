@@ -9,23 +9,34 @@ export function initReorderLists() {
 
         let dragged = null;
         let orderBefore = '';
+        let snapshotBefore = [];
 
-        const getCurrentOrderKey = () => Array.from(list.querySelectorAll('[data-reorder-id]'))
+        const getRows = () => Array.from(list.querySelectorAll('[data-reorder-id]'));
+
+        const getCurrentOrderKey = () => getRows()
             .map((el) => el.getAttribute('data-reorder-id') || '')
             .join(',');
 
+        const restoreOrder = (snapshot) => {
+            if (!Array.isArray(snapshot) || snapshot.length === 0) return;
+            snapshot.forEach((row) => {
+                list.appendChild(row);
+            });
+            updateArrows();
+        };
+
         const updateArrows = () => {
-            const rows = Array.from(list.querySelectorAll('[data-reorder-id]'));
+            const rows = getRows();
             rows.forEach((row, idx) => {
-                const upBtn = row.querySelector('form[action*="/deplacer/up"] button');
-                const downBtn = row.querySelector('form[action*="/deplacer/down"] button');
+                const upBtn = row.querySelector('form[action*="/deplacer/up"] button, [data-reorder-move="up"]');
+                const downBtn = row.querySelector('form[action*="/deplacer/down"] button, [data-reorder-move="down"]');
                 if (upBtn) upBtn.disabled = idx === 0;
                 if (downBtn) downBtn.disabled = idx === rows.length - 1;
             });
         };
 
-        const persistOrder = async () => {
-            const ids = Array.from(list.querySelectorAll('[data-reorder-id]')).map(
+        const persistOrder = async (previousRows) => {
+            const ids = getRows().map(
                 (el) => Number(el.getAttribute('data-reorder-id'))
             ).filter((n) => !Number.isNaN(n) && n > 0);
 
@@ -40,7 +51,10 @@ export function initReorderLists() {
                     body: JSON.stringify(body),
                 });
                 const checked = await handleAdminFetchResponse(res);
-                if (checked.sessionExpired) return;
+                if (checked.sessionExpired) {
+                    restoreOrder(previousRows);
+                    return;
+                }
                 if (!res.ok || !checked.data?.ok) throw new Error('HTTP error');
                 updateArrows();
                 showAdminToast('Ordre enregistré avec succès.');
@@ -48,9 +62,12 @@ export function initReorderLists() {
                     window.__portfolioRefreshPreview();
                 }
             } catch {
-                showAdminToast('Impossible de sauvegarder le nouvel ordre.', 'error');
+                restoreOrder(previousRows);
+                showAdminToast('Impossible de sauvegarder le nouvel ordre. L’ordre initial a été restauré.', 'error');
             }
         };
+
+        updateArrows();
 
         list.querySelectorAll('[data-reorder-id]').forEach((row) => {
             const handle = row.querySelector('[data-drag-handle]');
@@ -63,12 +80,34 @@ export function initReorderLists() {
                 });
             }
 
+            row.querySelectorAll('[data-reorder-move]').forEach((moveBtn) => {
+                moveBtn.addEventListener('click', () => {
+                    const dir = moveBtn.getAttribute('data-reorder-move');
+                    const rows = getRows();
+                    const idx = rows.indexOf(row);
+                    if (idx === -1) return;
+                    const previousRows = rows.slice();
+                    if (dir === 'up' && idx > 0) {
+                        rows[idx - 1].before(row);
+                        updateArrows();
+                        moveBtn.focus({ preventScroll: true });
+                        persistOrder(previousRows);
+                    } else if (dir === 'down' && idx < rows.length - 1) {
+                        rows[idx + 1].after(row);
+                        updateArrows();
+                        moveBtn.focus({ preventScroll: true });
+                        persistOrder(previousRows);
+                    }
+                });
+            });
+
             row.addEventListener('dragstart', (event) => {
                 if (!row.draggable) {
                     event.preventDefault();
                     return;
                 }
                 dragged = row;
+                snapshotBefore = getRows();
                 orderBefore = getCurrentOrderKey();
                 row.classList.add('is-dragging');
                 event.dataTransfer.effectAllowed = 'move';
@@ -80,9 +119,11 @@ export function initReorderLists() {
                 list.querySelectorAll('.is-drop-target').forEach((el) => el.classList.remove('is-drop-target'));
                 if (dragged) {
                     const orderAfter = getCurrentOrderKey();
+                    const prev = snapshotBefore.slice();
                     dragged = null;
+                    snapshotBefore = [];
                     if (orderAfter !== orderBefore) {
-                        persistOrder();
+                        persistOrder(prev);
                     }
                 }
             });

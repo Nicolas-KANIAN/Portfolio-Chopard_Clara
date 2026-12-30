@@ -31,7 +31,7 @@
                     <span>{{ alternanceStatus.shortLabel|default('Alternance · Sept. 2027') }}</span>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                 </a>
-                <div class="dashboard-palette-info" aria-label="Palette active : {{ themeLabel }}">
+                <div class="dashboard-palette-info" role="region" aria-label="Palette active : {{ themeLabel }}">
                     <span class="dashboard-palette-info__swatches" aria-hidden="true">
                         {% for hex in activePaletteColors %}
                             {% if themeKey == 'custom' %}

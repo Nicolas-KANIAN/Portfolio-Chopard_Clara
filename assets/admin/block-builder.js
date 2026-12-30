@@ -1,4 +1,4 @@
-import { openStudioConfirm } from './controls.js';
+import { handleAdminFetchResponse, openStudioConfirm } from './controls.js';
 
 const BLOCK_LABELS = {
     text: 'Texte éditorial',
@@ -21,7 +21,7 @@ const createDefaultBlock = (type) => {
         case 'quote': return { type, text: '', author: '' };
         case 'stats': return { type, heading: '', items: [{ value: '', label: '' }, { value: '', label: '' }] };
         case 'before_after': return { type, heading: '', beforeImage: '', beforeLabel: 'Avant', afterImage: '', afterLabel: 'Après' };
-        case 'media_cta': return { type, mode: 'cta', videoPath: '', videoCaption: '', ctaLabel: '', ctaUrl: '', ctaText: '' };
+        case 'media_cta': return { type, mode: 'cta', videoPath: '', videoCaption: '', captionTrack: '', transcript: '', ctaLabel: '', ctaUrl: '', ctaText: '' };
         default: return { type: 'divider', style: 'gold' };
     }
 };
@@ -44,18 +44,22 @@ export function initBlockBuilder() {
     const ensureMediaIndexLoaded = (onReady) => {
         if (!mediaListUrl) return;
         if (!mediaIndexPromise) {
-            mediaIndexPromise = fetch(mediaListUrl, { credentials: 'same-origin' })
-                .then((res) => (res.ok ? res.json() : null))
-                .then((data) => {
-                    if (Array.isArray(data?.items)) {
-                        data.items.forEach((item) => {
-                            if (item?.path && item?.url) {
-                                resolvedUrlByPath.set(String(item.path).replace(/^\/+/, ''), item.url);
-                            }
-                        });
+            mediaIndexPromise = fetch(mediaListUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+                .then((res) => handleAdminFetchResponse(res))
+                .then(({ sessionExpired, data }) => {
+                    if (sessionExpired || !Array.isArray(data?.items)) {
+                        mediaIndexPromise = null;
+                        return;
                     }
+                    data.items.forEach((item) => {
+                        if (item?.path && item?.url) {
+                            resolvedUrlByPath.set(String(item.path).replace(/^\/+/, ''), item.url);
+                        }
+                    });
                 })
-                .catch(() => {});
+                .catch(() => {
+                    mediaIndexPromise = null;
+                });
         }
         mediaIndexPromise.then(() => {
             if (typeof onReady === 'function') onReady();
@@ -87,8 +91,9 @@ export function initBlockBuilder() {
             blocks = [];
         }
 
-        const collapsed = new Set();
+        let collapsed = new WeakSet();
         let dragIndex = null;
+        let fieldIdSeq = 0;
 
         const syncHidden = () => {
             hiddenInput.value = JSON.stringify(blocks);
@@ -100,6 +105,13 @@ export function initBlockBuilder() {
             wrap.className = full ? 'admin-field block-item__full' : 'admin-field';
             const label = document.createElement('label');
             label.textContent = labelText;
+            if (control && (control.tagName === 'INPUT' || control.tagName === 'TEXTAREA' || control.tagName === 'SELECT')) {
+                if (!control.id) {
+                    fieldIdSeq += 1;
+                    control.id = `bb-field-${fieldIdSeq}`;
+                }
+                label.htmlFor = control.id;
+            }
             wrap.appendChild(label);
             wrap.appendChild(control);
             return wrap;
@@ -241,7 +253,7 @@ export function initBlockBuilder() {
 
             blocks.forEach((block, idx) => {
                 const card = document.createElement('div');
-                card.className = collapsed.has(idx) ? 'block-item is-collapsed' : 'block-item';
+                card.className = collapsed.has(block) ? 'block-item is-collapsed' : 'block-item';
                 card.draggable = false;
 
                 card.addEventListener('dragstart', (e) => {
@@ -263,7 +275,6 @@ export function initBlockBuilder() {
                     if (dragIndex === null || dragIndex === idx) return;
                     const [moved] = blocks.splice(dragIndex, 1);
                     blocks.splice(idx, 0, moved);
-                    collapsed.clear();
                     syncHidden();
                     render();
                 });
@@ -317,9 +328,9 @@ export function initBlockBuilder() {
                     render();
                 });
 
-                addBtn(collapsed.has(idx) ? 'Déplier' : 'Replier', 'Replier ou déplier', () => {
-                    if (collapsed.has(idx)) collapsed.delete(idx);
-                    else collapsed.add(idx);
+                addBtn(collapsed.has(block) ? 'Déplier' : 'Replier', 'Replier ou déplier', () => {
+                    if (collapsed.has(block)) collapsed.delete(block);
+                    else collapsed.add(block);
                     render();
                 });
 
@@ -335,7 +346,7 @@ export function initBlockBuilder() {
                         if (choice !== 'primary') return;
                     }
                     blocks.splice(idx, 1);
-                    collapsed.clear();
+                    collapsed.delete(block);
                     syncHidden();
                     render();
                 }, 'btn-danger');
@@ -470,6 +481,8 @@ export function initBlockBuilder() {
                     if (block.mode === 'video') {
                         body.appendChild(makeField('Chemin vidéo (uploads/...)', makeInput(block.videoPath, 'uploads/projets/pub-caudalie.mp4', (v) => { block.videoPath = v; })));
                         body.appendChild(makeField('Légende', makeInput(block.videoCaption, '', (v) => { block.videoCaption = v; })));
+                        body.appendChild(makeField('Sous-titres WebVTT (optionnel)', makeInput(block.captionTrack, 'uploads/projets/sous-titres.vtt', (v) => { block.captionTrack = v; }), true));
+                        body.appendChild(makeField('Transcription textuelle (optionnelle)', makeTextarea(block.transcript, 'Texte intégral de la vidéo pour l’accessibilité…', (v) => { block.transcript = v; }), true));
                     } else {
                         body.appendChild(makeField('Texte du bouton', makeInput(block.ctaLabel, 'Ex. Voir le dossier', (v) => { block.ctaLabel = v; })));
                         body.appendChild(makeField('Lien (https:// ou /...)', makeInput(block.ctaUrl, 'https://...', (v) => { block.ctaUrl = v; })));
@@ -501,7 +514,7 @@ export function initBlockBuilder() {
             } catch {
                 blocks = [];
             }
-            collapsed.clear();
+            collapsed = new WeakSet();
             render();
         });
 

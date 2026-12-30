@@ -353,7 +353,10 @@ export function initAdminControls() {
                 return;
             }
             event.preventDefault();
-            const message = form.getAttribute('data-confirm') || 'Confirmer cette suppression ?';
+            let message = form.getAttribute('data-confirm') || 'Confirmer cette suppression ?';
+            if (typeof window.__studioHasDirtyForms === 'function' && window.__studioHasDirtyForms()) {
+                message = `Attention : des modifications non enregistrées sur cette fiche seront perdues. ${message}`;
+            }
             const choice = await openStudioConfirm({
                 title: 'Confirmer la suppression',
                 message,
@@ -689,6 +692,8 @@ export function initAdminControls() {
     });
 
     if (dirtyForms.length > 0) {
+        window.__studioHasDirtyForms = () => isAnyFormDirty() && !isSubmitting;
+
         window.addEventListener('pageshow', () => {
             isSubmitting = false;
             dirtyUpdaters.forEach((fn) => fn());
@@ -703,45 +708,64 @@ export function initAdminControls() {
 
         window.addEventListener('keydown', (event) => {
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+                const openForm = dirtyForms.find((form) => {
+                    const details = form.closest('details');
+                    return !details || details.open;
+                });
+                if (!openForm) return;
                 event.preventDefault();
-                const targetForm = dirtyForms[0];
                 // isSubmitting est activé uniquement sur l'événement réel 'submit' (si la validation HTML5 passe)
-                if (typeof targetForm.requestSubmit === 'function') {
-                    targetForm.requestSubmit();
+                if (typeof openForm.requestSubmit === 'function') {
+                    openForm.requestSubmit();
                 } else {
-                    targetForm.submit();
+                    openForm.submit();
                 }
             }
         });
 
-        // Garde-fou sur les liens de retour / Annuler des fiches complètes
-        document.querySelectorAll('a[data-dirty-exit-link]').forEach((link) => {
-            link.addEventListener('click', async (event) => {
-                if (!isAnyFormDirty() || isSubmitting) return;
-                if (event.ctrlKey || event.metaKey || event.shiftKey || link.target === '_blank') return;
-                const href = link.getAttribute('href');
-                if (!href || href.startsWith('#')) return;
-                event.preventDefault();
-                const choice = await openStudioConfirm({
-                    title: 'Modifications non enregistrées',
-                    message: 'Vous avez des modifications en cours. Souhaitez-vous les enregistrer avant de quitter cette fiche ?',
-                    primaryLabel: 'Enregistrer et continuer',
-                    secondaryLabel: 'Ignorer les modifications',
-                    cancelLabel: 'Rester ici',
-                });
-                if (choice === 'primary') {
-                    const targetForm = dirtyForms[0];
-                    if (typeof targetForm.requestSubmit === 'function') {
-                        targetForm.requestSubmit();
-                    } else {
-                        targetForm.submit();
-                    }
-                } else if (choice === 'secondary') {
-                    isSubmitting = true;
-                    dirtyFormSet.clear();
-                    window.location.href = href;
-                }
+        const promptDirtyExit = async (href) => {
+            const choice = await openStudioConfirm({
+                title: 'Modifications non enregistrées',
+                message: 'Vous avez des modifications en cours. Souhaitez-vous les enregistrer avant de quitter cette fiche ?',
+                primaryLabel: 'Enregistrer et continuer',
+                secondaryLabel: 'Ignorer les modifications',
+                cancelLabel: 'Rester ici',
             });
+            if (choice === 'primary') {
+                const openForm = dirtyForms.find((form) => {
+                    const details = form.closest('details');
+                    return !details || details.open;
+                }) || dirtyForms[0];
+                if (typeof openForm.requestSubmit === 'function') {
+                    openForm.requestSubmit();
+                } else {
+                    openForm.submit();
+                }
+            } else if (choice === 'secondary') {
+                isSubmitting = true;
+                dirtyFormSet.clear();
+                window.location.href = href;
+            }
+        };
+
+        // Garde-fou global sur tous les liens internes de navigation /admin
+        document.addEventListener('click', (event) => {
+            if (!isAnyFormDirty() || isSubmitting) return;
+            if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+            if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+            const rawHref = link.getAttribute('href') || '';
+            if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:')) return;
+            let parsed;
+            try {
+                parsed = new URL(link.href, window.location.origin);
+            } catch {
+                return;
+            }
+            if (parsed.origin !== window.location.origin || !parsed.pathname.startsWith('/admin')) return;
+            if (parsed.href === window.location.href) return;
+            event.preventDefault();
+            promptDirtyExit(parsed.href);
         });
     }
 

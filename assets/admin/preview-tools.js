@@ -86,12 +86,16 @@ export function initPreviewTools({
     // Navigation 4 onglets du Studio Apparence (.admin-subnav)
     const appTabs = Array.from(document.querySelectorAll('[data-appearance-tab]'));
     const appPanels = Array.from(document.querySelectorAll('[data-appearance-panel]'));
-    const activateAppearanceTab = (tabKey) => {
+    const activateAppearanceTab = (tabKey, focusTab = false) => {
         if (!tabKey || appPanels.length === 0) return;
         appTabs.forEach((btn) => {
             const active = btn.getAttribute('data-appearance-tab') === tabKey;
             btn.classList.toggle('is-active', active);
-            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+            btn.setAttribute('tabindex', active ? '0' : '-1');
+            if (active && focusTab) {
+                btn.focus({ preventScroll: true });
+            }
         });
         appPanels.forEach((pane) => {
             pane.hidden = pane.getAttribute('data-appearance-panel') !== tabKey;
@@ -99,9 +103,25 @@ export function initPreviewTools({
         activatePreviewPane(tabKey === 'seo' ? 'serp' : 'site');
     };
     if (appTabs.length > 0 && appPanels.length > 0) {
-        appTabs.forEach((btn) => {
+        appTabs.forEach((btn, idx) => {
             btn.addEventListener('click', () => {
                 activateAppearanceTab(btn.getAttribute('data-appearance-tab') || 'colors');
+            });
+            btn.addEventListener('keydown', (event) => {
+                let targetIdx = -1;
+                if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+                    targetIdx = (idx + 1) % appTabs.length;
+                } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+                    targetIdx = (idx - 1 + appTabs.length) % appTabs.length;
+                } else if (event.key === 'Home') {
+                    targetIdx = 0;
+                } else if (event.key === 'End') {
+                    targetIdx = appTabs.length - 1;
+                }
+                if (targetIdx >= 0) {
+                    event.preventDefault();
+                    activateAppearanceTab(appTabs[targetIdx].getAttribute('data-appearance-tab') || 'colors', true);
+                }
             });
         });
         if (window.location.hash === '#apparence-seo') {

@@ -1,8 +1,9 @@
 {% extends 'base.html.twig' %}
 
 {% set seo = site_appearance().seo.home|default({}) %}
-{% block title %}{{ seo.title|default('') != '' ? seo.title : 'L’amuse-bouche | ' ~ portfolio_name }}{% endblock %}
-{% block meta_description %}{{ seo.description|default('') != '' ? seo.description : 'Portfolio de Clara Chopard, étudiante en BUT Info-Com à Besançon : direction artistique, édition, webdesign, montage vidéo et communication culinaire.' }}{% endblock %}
+{% set seoDef = site_seo_defaults().home %}
+{% block title %}{{ seo.title|default('') != '' ? seo.title : seoDef.title }}{% endblock %}
+{% block meta_description %}{{ seo.description|default('') != '' ? seo.description : seoDef.description }}{% endblock %}
 
 {% block vendor_stylesheets %}
     <link rel="stylesheet" href="{{ asset('lib/swiper/swiper-bundle.min.css') }}">
@@ -43,12 +44,12 @@
                     'name': portfolio_name,
                     'alternateName': 'Chopard Clara',
                     'url': homeUrl,
-                    'jobTitle': 'Étudiante en communication (BUT Info-Com parcours Publicité), recherche d’alternance',
-                    'description': 'Étudiante en BUT Information-Communication parcours Publicité à l’IUT de Besançon-Vesoul, en recherche d’une alternance pour septembre 2027.',
+                    'jobTitle': hero.subtitle|default('Direction artistique et communication culinaire'),
+                    'description': alternanceStatus.heroMeta|default(''),
                     'sameAs': [site_contact_info().linkedinUrl],
                     'address': {
                         '@type': 'PostalAddress',
-                        'addressLocality': 'Besançon / Strasbourg',
+                        'addressLocality': site_contact_info().city|replace({' (25000)': ''}),
                         'addressCountry': 'FR'
                     },
                     'alumniOf': {
@@ -63,7 +64,7 @@
 
 {% block body %}
     {# --- HERO ÉDITORIAL SOBRE & IMMÉDIAT --- #}
-    <section class="hero"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_contents', {onglet: 'accueil'}) }}" data-edit-label="Modifier l’en-tête"{% endif %}>
+    <section class="hero"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_editor', {page: 'accueil', section: 'home_hero'}) }}" data-edit-label="Modifier l’en-tête"{% endif %}>
         <div class="container">
             <div class="hero__inner">
                 <p class="hero__eyebrow" data-editable-key="hero_eyebrow" data-editable-label="Mention d’en-tête" data-editable-target="contents:accueil">{{ hero.eyebrow }}</p>
@@ -89,7 +90,7 @@
     <hr class="divider-dotted" aria-hidden="true">
 
     {# --- MAIS QUI SUIS-JE ? --- #}
-    <section class="section" aria-labelledby="bio-title"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_contents', {onglet: 'accueil'}) }}" data-edit-label="Modifier la bio et ses photos"{% endif %}>
+    <section class="section" aria-labelledby="bio-title"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_editor', {page: 'accueil', section: 'home_bio'}) }}" data-edit-label="Modifier la bio et ses photos"{% endif %}>
         <div class="container">
             {% set bioImages = bio.images|default({}) %}
             {% set dishSrc = bioImages.dish|default('images/gastronomie/assiette-dressage.jpg') %}
@@ -170,8 +171,23 @@
     } %}
 
     {% set appearance = site_appearance() %}
-    {% if appearance.homeProjectsStyle|default('scrollytelling') == 'grid' %}
-        <section id="a-la-carte-showcase" class="carte-grid-section" data-editable-section="a-la-carte-showcase" data-editable-label="Section À la carte" aria-labelledby="home-carte-title"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_projects') }}" data-edit-label="Gérer les projets"{% endif %}>
+    {% if projects|length == 0 %}
+        <section id="a-la-carte-showcase" class="carte-grid-section" data-editable-section="a-la-carte-showcase" data-editable-label="Section À la carte" aria-labelledby="home-carte-title"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_editor', {page: 'a-la-carte'}) }}" data-edit-label="Gérer les projets"{% endif %}>
+            <div class="container">
+                <div class="section-heading">
+                    <span class="section-heading__eyebrow">Sélection choisie</span>
+                    <h2 id="home-carte-title" class="section-heading__title">À la carte</h2>
+                    <hr class="divider-gold" aria-hidden="true">
+                </div>
+                <div class="public-empty-state">
+                    <p class="public-empty-state__title">La carte est en cours de préparation</p>
+                    <p class="public-empty-state__text">Aucune réalisation n’est publiée pour le moment. Revenez bientôt pour découvrir mes nouveaux projets.</p>
+                    <a class="btn btn--outline-wine btn--sm" href="{{ path('app_contact') }}">Me contacter</a>
+                </div>
+            </div>
+        </section>
+    {% elseif appearance.homeProjectsStyle|default('scrollytelling') == 'grid' %}
+        <section id="a-la-carte-showcase" class="carte-grid-section" data-editable-section="a-la-carte-showcase" data-editable-label="Section À la carte" aria-labelledby="home-carte-title"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_editor', {page: 'a-la-carte'}) }}" data-edit-label="Gérer les projets"{% endif %}>
             <div class="container">
                 <div class="section-heading">
                     <span class="section-heading__eyebrow">Sélection choisie</span>
@@ -205,7 +221,7 @@
             </div>
         </section>
     {% else %}
-    <section id="a-la-carte-showcase" class="carte-story" data-carte-story data-editable-section="a-la-carte-showcase" data-editable-label="Section À la carte" aria-labelledby="home-carte-title"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_projects') }}" data-edit-label="Gérer les projets"{% endif %}>
+    <section id="a-la-carte-showcase" class="carte-story" data-carte-story data-editable-section="a-la-carte-showcase" data-editable-label="Section À la carte" aria-label="À la carte"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_editor', {page: 'a-la-carte'}) }}" data-edit-label="Gérer les projets"{% endif %}>
         {# Version Desktop (> 960px & motion autorisée) : scène sticky scrubbed en 3D + interpolation RGB #}
         <div class="carte-story__track" data-story-track data-slide-count="{{ projects|length }}">
             <div class="carte-story__sticky" data-story-sticky tabindex="-1">
@@ -320,7 +336,7 @@
                             <button type="button" class="carte-story__nav-btn" data-story-prev aria-label="Projet précédent" disabled>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
                             </button>
-                            <button type="button" class="carte-story__nav-btn" data-story-next aria-label="Projet suivant">
+                            <button type="button" class="carte-story__nav-btn" data-story-next aria-label="Projet suivant"{% if projects|length <= 1 %} disabled{% endif %}>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
                             </button>
                         </div>
@@ -371,11 +387,11 @@
                         {% endfor %}
                     </div>
                     <div class="carte-mobile__controls">
-                        <button type="button" class="swiper-nav-btn" data-carte-mobile-prev aria-label="Projet précédent">
+                        <button type="button" class="swiper-nav-btn" data-carte-mobile-prev aria-label="Projet précédent"{% if projects|length <= 1 %} disabled{% endif %}>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
                         </button>
                         <div class="swiper-pagination" data-carte-mobile-pagination></div>
-                        <button type="button" class="swiper-nav-btn" data-carte-mobile-next aria-label="Projet suivant">
+                        <button type="button" class="swiper-nav-btn" data-carte-mobile-next aria-label="Projet suivant"{% if projects|length <= 1 %} disabled{% endif %}>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
                         </button>
                     </div>
@@ -392,7 +408,7 @@
     <hr class="divider-dotted" aria-hidden="true">
 
     {# --- LES SAVOIR-FAIRE --- #}
-    <section class="section" data-editable-section="skills" aria-labelledby="skills-title"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_contents', {onglet: 'accueil'}) }}" data-edit-label="Modifier les savoir-faire"{% endif %}>
+    <section class="section" data-editable-section="skills" aria-labelledby="skills-title"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_editor', {page: 'accueil', section: 'home_skills'}) }}" data-edit-label="Modifier les savoir-faire"{% endif %}>
         <div class="container">
             <div class="section-heading">
                 <span class="section-heading__eyebrow">Ingrédients et méthode</span>

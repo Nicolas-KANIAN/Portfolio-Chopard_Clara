@@ -11,6 +11,7 @@ export function initMessagesInbox() {
             const active = item.getAttribute('data-inbox-item') === id;
             item.classList.toggle('is-active', active);
             item.setAttribute('aria-selected', active ? 'true' : 'false');
+            item.setAttribute('tabindex', active ? '0' : '-1');
         });
         panes.forEach((pane) => {
             pane.hidden = pane.getAttribute('data-inbox-detail') !== id;
@@ -20,9 +21,34 @@ export function initMessagesInbox() {
         }
     };
 
+    const getVisibleItems = () => items.filter((item) => !item.hidden);
+
     items.forEach((item) => {
         item.addEventListener('click', () => {
             showMessage(item.getAttribute('data-inbox-item') || '', true);
+        });
+        item.addEventListener('keydown', (event) => {
+            const visible = getVisibleItems();
+            const currentIdx = visible.indexOf(item);
+            if (currentIdx === -1 || visible.length === 0) return;
+
+            let nextIdx = -1;
+            if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+                nextIdx = (currentIdx + 1) % visible.length;
+            } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+                nextIdx = (currentIdx - 1 + visible.length) % visible.length;
+            } else if (event.key === 'Home') {
+                nextIdx = 0;
+            } else if (event.key === 'End') {
+                nextIdx = visible.length - 1;
+            }
+
+            if (nextIdx >= 0) {
+                event.preventDefault();
+                const target = visible[nextIdx];
+                showMessage(target.getAttribute('data-inbox-item') || '', false);
+                target.focus({ preventScroll: true });
+            }
         });
     });
 

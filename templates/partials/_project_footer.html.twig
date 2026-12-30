@@ -17,8 +17,9 @@
         {% endif %}
 
         {% if project.skills is defined and project.skills|length > 0 %}
+            {% set skillHeadingTag = (project.tools|default([]) is empty) ? 'h2' : 'h3' %}
             <div class="project-skills-block">
-                <h3 class="project-skills-block__title">Compétences mobilisées</h3>
+                <{{ skillHeadingTag }} class="project-skills-block__title">Compétences mobilisées</{{ skillHeadingTag }}>
                 <ul class="project-skills-list" aria-label="Compétences mobilisées">
                     {% for skill in project.skills %}
                         <li class="project-skills-list__item">{{ skill }}</li>

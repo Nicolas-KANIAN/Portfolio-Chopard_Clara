@@ -3,7 +3,7 @@
 {% block title %}{{ project.title }} | {{ portfolio_name }}{% endblock %}
 {% block meta_description %}{{ project.summary }}{% endblock %}
 {% block og_type %}article{% endblock %}
-{% block og_image %}{{ absolute_url(media_url(project.cover)) }}{% endblock %}
+{% block og_image %}{{ project.cover|default('') != '' ? absolute_url(media_url(project.cover)) : parent() }}{% endblock %}
 {% block og_image_alt %}{{ project.coverAlt|default(project.title) }}{% endblock %}
 
 {% block vendor_stylesheets %}
@@ -20,7 +20,7 @@
 {% block body %}
     <div class="reading-progress" data-reading-progress aria-hidden="true"><span class="reading-progress__bar"></span></div>
     {# Gabarit 2 : Web / Multi-visuels (Swiper synchronisé et GLightbox) #}
-    <section class="section section--tight">
+    <section class="section section--tight"{% if is_granted('ROLE_ADMIN') and project.id|default(null) %} data-edit-href="{{ path('app_admin_project_edit', {id: project.id}) }}" data-edit-label="Modifier ce projet"{% endif %}>
         <div class="container">
             <nav class="breadcrumb" aria-label="Fil d’Ariane">
                 <a href="{{ path('app_home') }}">Accueil</a>
@@ -59,20 +59,11 @@
                         </dl>
                     {% endif %}
 
-                    {% if project.externalUrl %}
-                        <div class="detail-context__external">
-                            <a class="btn btn--wine btn--sm" href="{{ project.externalUrl }}" target="_blank" rel="noopener noreferrer">
-                                <span>{{ project.externalLabel|default('Voir le projet en ligne') }}</span>
-                                <svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M10 7h7v7"/></svg>
-                            </a>
-                        </div>
-                    {% elseif project.externalNote %}
-                        <p class="detail-note-offline">{{ project.externalNote }}</p>
-                    {% endif %}
+                    {% include 'partials/_project_external_link.html.twig' with {project: project} only %}
                 </article>
 
                 {% if hasGallery %}
-                    <div class="gallery-card" data-project-gallery tabindex="0" aria-label="Galerie de visuels du projet">
+                    <div class="gallery-card" role="region" data-project-gallery tabindex="0" aria-label="Galerie de visuels du projet">
                     <div class="gallery-card__heading">
                         <h2>Visuels et livrables{% if project.gallery|length > 1 %} ({{ project.gallery|length }} visuels){% endif %}</h2>
                         <span class="gallery-card__hint">

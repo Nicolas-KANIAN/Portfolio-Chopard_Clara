@@ -646,6 +646,7 @@
     justify-content: center;
 }
 
+.admin-empty-state h2,
 .admin-empty-state h3 {
     font-size: 1.16rem;
     color: var(--adm-wine);

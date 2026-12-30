@@ -27,8 +27,17 @@ final class SecurityExtension extends AbstractExtension
             new TwigFunction('site_contact_info', [$this->contentProvider, 'getContactInfo']),
             new TwigFunction('site_alternance_status', [$this->contentProvider, 'getAlternanceStatus']),
             new TwigFunction('site_appearance', [$this->contentProvider, 'getAppearance']),
+            new TwigFunction('site_seo_defaults', [$this, 'getSeoDefaults']),
             new TwigFunction('theme_palette_version', [$this, 'getThemePaletteVersion']),
         ];
+    }
+
+    /**
+     * @return array<string, array{urlPath: string, title: string, description: string}>
+     */
+    public function getSeoDefaults(): array
+    {
+        return SiteContentProvider::SEO_DEFAULTS;
     }
 
     public function getThemePaletteVersion(): string
@@ -40,7 +49,22 @@ final class SecurityExtension extends AbstractExtension
     {
         return [
             new TwigFilter('meta_truncate', [$this, 'truncateMetaDescription']),
+            new TwigFilter('iso_year', [$this, 'extractIsoYear']),
         ];
+    }
+
+    public function extractIsoYear(?string $value): string
+    {
+        $raw = trim((string) $value);
+        if ($raw === '') {
+            return '';
+        }
+
+        if (preg_match('/\b((?:19|20)\d{2})\b/', $raw, $matches) === 1) {
+            return $matches[1];
+        }
+
+        return '';
     }
 
     public function truncateMetaDescription(?string $text, int $maxLength = 155): string

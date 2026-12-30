@@ -88,10 +88,16 @@ export function initQuickSearch() {
         let activeIndex = -1;
         let currentItems = [];
 
+        const closeList = () => {
+            list.hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+            input.removeAttribute('aria-activedescendant');
+        };
+
         const render = (query) => {
             const q = query.trim().toLowerCase();
             if (q === '') {
-                list.hidden = true;
+                closeList();
                 list.textContent = '';
                 currentItems = [];
                 activeIndex = -1;
@@ -106,20 +112,28 @@ export function initQuickSearch() {
 
             list.textContent = '';
             activeIndex = -1;
+            input.removeAttribute('aria-activedescendant');
 
             if (currentItems.length === 0) {
                 const empty = document.createElement('div');
                 empty.className = 'quick-search__empty';
+                empty.setAttribute('role', 'option');
+                empty.setAttribute('aria-disabled', 'true');
+                empty.setAttribute('aria-selected', 'false');
                 empty.textContent = 'Aucun résultat. Essayez « photo », « CV », « couleurs » ou « Google ».';
                 list.appendChild(empty);
                 list.hidden = false;
+                input.setAttribute('aria-expanded', 'true');
                 return;
             }
 
             currentItems.forEach((item, idx) => {
                 const a = document.createElement('a');
                 a.href = item.url;
+                a.id = `quick-search-opt-${idx}`;
                 a.className = 'quick-search__item';
+                a.setAttribute('role', 'option');
+                a.setAttribute('aria-selected', 'false');
                 a.setAttribute('data-idx', String(idx));
 
                 const labelSpan = document.createElement('span');
@@ -134,12 +148,22 @@ export function initQuickSearch() {
                 list.appendChild(a);
             });
             list.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
         };
 
         const updateActive = () => {
+            let activeId = '';
             list.querySelectorAll('.quick-search__item').forEach((el, idx) => {
-                el.classList.toggle('is-active', idx === activeIndex);
+                const isActive = idx === activeIndex;
+                el.classList.toggle('is-active', isActive);
+                el.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                if (isActive && el.id) activeId = el.id;
             });
+            if (activeId) {
+                input.setAttribute('aria-activedescendant', activeId);
+            } else {
+                input.removeAttribute('aria-activedescendant');
+            }
         };
 
         input.addEventListener('input', () => render(input.value));
@@ -150,7 +174,7 @@ export function initQuickSearch() {
         input.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') {
                 event.stopPropagation();
-                list.hidden = true;
+                closeList();
                 input.blur();
             } else if (event.key === 'ArrowDown' && currentItems.length > 0) {
                 event.preventDefault();
@@ -169,7 +193,7 @@ export function initQuickSearch() {
 
         document.addEventListener('click', (event) => {
             if (!wrap.contains(event.target)) {
-                list.hidden = true;
+                closeList();
             }
         });
     });

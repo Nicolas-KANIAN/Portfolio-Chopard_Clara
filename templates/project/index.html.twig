@@ -1,8 +1,18 @@
 {% extends 'base.html.twig' %}
 
 {% set seo = site_appearance().seo.projects|default({}) %}
-{% block title %}{{ seo.title|default('') != '' ? seo.title : 'À la carte | ' ~ portfolio_name }}{% endblock %}
-{% block meta_description %}{{ seo.description|default('') != '' ? seo.description : 'Découvrez les réalisations de Clara Chopard en édition, webdesign, direction artistique, montage vidéo et réseaux sociaux.' }}{% endblock %}
+{% set seoDef = site_seo_defaults().projects %}
+{% block title %}{{ seo.title|default('') != '' ? seo.title : seoDef.title }}{% endblock %}
+{% block meta_description %}{{ seo.description|default('') != '' ? seo.description : seoDef.description }}{% endblock %}
+
+{% block structured_data %}
+    {% include 'partials/_breadcrumb_jsonld.html.twig' with {
+        items: [
+            { name: 'Accueil', url: absolute_url(path('app_home')) },
+            { name: 'À la carte', url: absolute_url(path('app_projects')) }
+        ]
+    } only %}
+{% endblock %}
 
 {% block vendor_stylesheets %}
     {% include 'partials/_glightbox_css.html.twig' %}
@@ -15,7 +25,11 @@
     <section class="page-hero">
         <div class="container">
             <h1 class="page-hero__title">À la carte</h1>
-            <p class="page-hero__subtitle">{{ projects|length }} réalisation{% if projects|length > 1 %}s{% endif %} présentée{% if projects|length > 1 %}s{% endif %} comme des études de cas</p>
+            {% if projects|length > 0 %}
+                <p class="page-hero__subtitle">{{ projects|length }} réalisation{% if projects|length > 1 %}s{% endif %} présentée{% if projects|length > 1 %}s{% endif %} comme des études de cas</p>
+            {% else %}
+                <p class="page-hero__subtitle">Sélection en cours de préparation</p>
+            {% endif %}
             <hr class="divider-gold" aria-hidden="true">
         </div>
     </section>
@@ -39,6 +53,16 @@
                 </div>
             </div>
 
+            {% if projects|length == 0 %}
+                <div class="public-empty-state">
+                    <p class="public-empty-state__title">Aucune réalisation publiée pour le moment</p>
+                    <p class="public-empty-state__text">De nouvelles études de cas arrivent très bientôt. En attendant, vous pouvez consulter mon parcours ou me contacter.</p>
+                    <div class="public-empty-state__actions">
+                        <a class="btn btn--outline-wine btn--sm" href="{{ path('app_journey') }}">Voir mon parcours</a>
+                        <a class="btn btn--wine btn--sm" href="{{ path('app_contact') }}">Me contacter</a>
+                    </div>
+                </div>
+            {% else %}
             {# Filtres dynamiques en pilules (filtrage fluide côté client + repli serveur 100 % accessible) #}
             <nav class="filter-bar" data-filter-bar aria-label="Filtrer les réalisations">
                 <a class="filter-btn{% if activeCategory == 'tous' %} is-active{% endif %}"
@@ -161,6 +185,7 @@
                     </article>
                 {% endfor %}
             </div>
+            {% endif %}
         </div>
     </section>
 {% endblock %}

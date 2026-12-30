@@ -8,11 +8,11 @@
 {% endblock %}
 
 {% block admin_subnav %}
-    <nav class="admin-subnav__nav" aria-label="Sections du studio Apparence">
-        <button type="button" class="admin-subnav__link is-active" data-appearance-tab="colors" aria-pressed="true">Couleurs &amp; Palette</button>
-        <button type="button" class="admin-subnav__link" data-appearance-tab="typography" aria-pressed="false">Typographie &amp; Style</button>
-        <button type="button" class="admin-subnav__link" data-appearance-tab="layout" aria-pressed="false">Mise en page</button>
-        <button type="button" class="admin-subnav__link" data-appearance-tab="seo" aria-pressed="false">Référencement Google</button>
+    <nav class="admin-subnav__nav" role="tablist" aria-label="Sections du studio Apparence">
+        <button type="button" role="tab" id="appearance-tab-colors" class="admin-subnav__link is-active" data-appearance-tab="colors" aria-selected="true" aria-controls="apparence-theme" tabindex="0">Couleurs &amp; Palette</button>
+        <button type="button" role="tab" id="appearance-tab-typography" class="admin-subnav__link" data-appearance-tab="typography" aria-selected="false" aria-controls="apparence-typography" tabindex="-1">Typographie &amp; Style</button>
+        <button type="button" role="tab" id="appearance-tab-layout" class="admin-subnav__link" data-appearance-tab="layout" aria-selected="false" aria-controls="apparence-layout" tabindex="-1">Mise en page</button>
+        <button type="button" role="tab" id="appearance-tab-seo" class="admin-subnav__link" data-appearance-tab="seo" aria-selected="false" aria-controls="apparence-seo" tabindex="-1">Référencement Google</button>
     </nav>
 {% endblock %}
 
@@ -36,7 +36,7 @@
                 </div>
 
                 {# ==================== ONGLET 1 : COULEURS & PALETTE ==================== #}
-                <div class="appearance-panel" data-appearance-panel="colors" id="apparence-theme">
+                <div class="appearance-panel" data-appearance-panel="colors" id="apparence-theme" role="tabpanel" aria-labelledby="appearance-tab-colors" tabindex="0">
                     <section class="admin-card">
                         <div class="admin-card__head">
                             <h2>Palette du portfolio</h2>
@@ -172,7 +172,7 @@
                 </div>
 
                 {# ==================== ONGLET 2 : TYPOGRAPHIE & STYLE ==================== #}
-                <div class="appearance-panel" data-appearance-panel="typography" hidden>
+                <div class="appearance-panel" data-appearance-panel="typography" id="apparence-typography" role="tabpanel" aria-labelledby="appearance-tab-typography" tabindex="0" hidden>
                     <section class="admin-card">
                         <div class="admin-card__head">
                             <h2>Duo typographique</h2>
@@ -308,7 +308,7 @@
                 </div>
 
                 {# ==================== ONGLET 3 : MISE EN PAGE ==================== #}
-                <div class="appearance-panel" data-appearance-panel="layout" hidden>
+                <div class="appearance-panel" data-appearance-panel="layout" id="apparence-layout" role="tabpanel" aria-labelledby="appearance-tab-layout" tabindex="0" hidden>
                     <section class="admin-card">
                         <div class="admin-card__head">
                             <h2>Présentation de « À la carte » sur l’accueil</h2>
@@ -428,7 +428,7 @@
                 </div>
 
                 {# ==================== ONGLET 4 : RÉFÉRENCEMENT GOOGLE ==================== #}
-                <div class="appearance-panel" data-appearance-panel="seo" id="apparence-seo" hidden>
+                <div class="appearance-panel" data-appearance-panel="seo" id="apparence-seo" role="tabpanel" aria-labelledby="appearance-tab-seo" tabindex="0" hidden>
                     <section class="admin-card">
                         <div class="admin-card__head">
                             <h2>Apparence sur Google</h2>

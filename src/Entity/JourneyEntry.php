@@ -6,11 +6,13 @@ namespace App\Entity;
 
 use App\Repository\JourneyEntryRepository;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Event\PreUpdateEventArgs;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: JourneyEntryRepository::class)]
 #[ORM\Table(name: 'journey_entry')]
+#[ORM\HasLifecycleCallbacks]
 class JourneyEntry implements SortableEntityInterface
 {
     public const SECTION_STAGES = 'stages';
@@ -77,6 +79,35 @@ class JourneyEntry implements SortableEntityInterface
 
     #[ORM\Column(options: ['default' => true])]
     private bool $isPublished = true;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $updatedAt = null;
+
+    public function getUpdatedAt(): ?\DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+
+    public function setUpdatedAt(?\DateTimeImmutable $updatedAt): self
+    {
+        $this->updatedAt = $updatedAt;
+
+        return $this;
+    }
+
+    #[ORM\PrePersist]
+    public function onPrePersist(): void
+    {
+        $this->updatedAt ??= new \DateTimeImmutable();
+    }
+
+    #[ORM\PreUpdate]
+    public function onPreUpdate(PreUpdateEventArgs $event): void
+    {
+        if (!$event->hasChangedField('updatedAt')) {
+            $this->updatedAt = new \DateTimeImmutable();
+        }
+    }
 
     public function getId(): ?int
     {

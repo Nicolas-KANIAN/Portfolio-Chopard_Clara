@@ -30,7 +30,13 @@ final class MediaExtension extends AbstractExtension
         return [
             new TwigFunction('image_dimensions', [$this, 'getDimensions']),
             new TwigFunction('media_url', [$this, 'getMediaUrl']),
+            new TwigFunction('cv_exists', [$this, 'cvExists']),
         ];
+    }
+
+    public function cvExists(): bool
+    {
+        return is_file($this->projectDir . '/public/documents/CV-Clara-Chopard.pdf');
     }
 
     public function getMediaUrl(string $assetPath): string

@@ -3,6 +3,28 @@
    ===================================================================== */
 
 /* -------------------- Shell Pleine Largeur -------------------- */
+.admin-skip-link {
+    position: fixed;
+    left: -9999px;
+    top: 0;
+    z-index: 400;
+    background: var(--adm-wine);
+    color: #FFFFFF;
+    padding: 0.7rem 1.2rem;
+    border-radius: 0 0 var(--adm-radius-sm) var(--adm-radius-sm);
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 6px 20px rgba(42, 33, 28, 0.25);
+}
+
+.admin-skip-link:focus {
+    left: 1rem;
+    top: 0.5rem;
+    outline: 2px solid var(--adm-gold);
+    outline-offset: 2px;
+}
+
 .admin-shell {
     display: grid;
     grid-template-columns: var(--adm-sidebar-w) minmax(0, 1fr);
