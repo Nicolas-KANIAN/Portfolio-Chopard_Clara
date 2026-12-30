@@ -1377,7 +1377,7 @@ final class AdminDashboardTest extends WebTestCase
         /** @var UserPasswordHasherInterface $hasher */
         $hasher = $container->get(UserPasswordHasherInterface::class);
 
-        $createdAdmin = false;
+        $createdAdminId = null;
         $admin = $userRepo->findOneByEmail(self::TEST_EMAIL);
         if ($admin === null) {
             $admin = new AdminUser(self::TEST_EMAIL);
@@ -1385,7 +1385,7 @@ final class AdminDashboardTest extends WebTestCase
             $admin->setPassword($hasher->hashPassword($admin, self::TEST_PASS));
             $em->persist($admin);
             $em->flush();
-            $createdAdmin = true;
+            $createdAdminId = $admin->getId();
         }
         $client->loginUser($admin);
 
@@ -1493,20 +1493,27 @@ final class AdminDashboardTest extends WebTestCase
             self::assertNull($em->find(\App\Entity\ContactMessage::class, $oldId));
             self::assertNotNull($em->find(\App\Entity\ContactMessage::class, $recentId));
         } finally {
-            $em->clear();
+            /** @var EntityManagerInterface $cleanupEm */
+            $cleanupEm = static::getContainer()->get(EntityManagerInterface::class);
+            $cleanupEm->clear();
+            $removed = false;
             foreach ([$oldId, $recentId] as $id) {
-                $managed = $id !== null ? $em->find(\App\Entity\ContactMessage::class, $id) : null;
+                $managed = $id !== null ? $cleanupEm->find(\App\Entity\ContactMessage::class, $id) : null;
                 if ($managed !== null) {
-                    $em->remove($managed);
+                    $cleanupEm->remove($managed);
+                    $removed = true;
                 }
             }
-            if ($createdAdmin) {
-                $testAdmin = self::getContainer()->get(AdminUserRepository::class)->findOneByEmail(self::TEST_EMAIL);
+            if ($createdAdminId !== null) {
+                $testAdmin = $cleanupEm->find(AdminUser::class, $createdAdminId);
                 if ($testAdmin !== null) {
-                    $em->remove($testAdmin);
+                    $cleanupEm->remove($testAdmin);
+                    $removed = true;
                 }
             }
-            $em->flush();
+            if ($removed) {
+                $cleanupEm->flush();
+            }
         }
     }
 }
