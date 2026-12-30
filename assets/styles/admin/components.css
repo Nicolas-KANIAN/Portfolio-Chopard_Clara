@@ -125,12 +125,27 @@
     justify-content: space-between;
     gap: 0.65rem;
     padding: 0.45rem 0.85rem;
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(8px);
+    background: var(--adm-surface);
     border: 1px solid var(--adm-border);
     border-radius: var(--adm-radius);
     box-shadow: var(--adm-shadow-sm);
     transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.studio-toolbar::before {
+    content: '';
+    position: absolute;
+    left: -4px;
+    right: -4px;
+    top: calc(-1 * var(--adm-gutter) - 4px);
+    height: calc(var(--adm-gutter) + 12px);
+    background: var(--adm-bg);
+    z-index: -1;
+    pointer-events: none;
+}
+
+.admin-card[id] {
+    scroll-margin-top: 136px;
 }
 
 .studio-toolbar.is-dirty {

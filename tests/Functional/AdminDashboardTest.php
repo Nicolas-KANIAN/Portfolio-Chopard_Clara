@@ -135,8 +135,15 @@ final class AdminDashboardTest extends WebTestCase
         ]);
         $client->submit($form);
         self::assertResponseRedirects('/admin');
-        $client->followRedirect();
+        $firstAdminCrawler = $client->followRedirect();
         self::assertResponseIsSuccessful();
+        self::assertSame('1', $firstAdminCrawler->filter('body')->attr('data-admin-tab-init'));
+        self::assertSame(1, $firstAdminCrawler->filter('form[data-admin-logout-form]')->count());
+
+        // Le marqueur data-admin-tab-init est one-shot : absent dès la requête suivante
+        $secondAdminCrawler = $client->request('GET', '/admin');
+        self::assertResponseIsSuccessful();
+        self::assertNull($secondAdminCrawler->filter('body')->attr('data-admin-tab-init'));
 
         // Vérification de 100 % des routes GET /admin/* -> 200 OK
         /** @var ProjectRepository $projectRepo */
@@ -303,7 +310,16 @@ final class AdminDashboardTest extends WebTestCase
         $sourceAdminModules = glob($projectDir . '/assets/admin/*.js');
         self::assertIsArray($sourceAdminModules);
         $expectedAdminCount = count($sourceAdminModules);
-        self::assertGreaterThanOrEqual(10, $expectedAdminCount);
+        self::assertGreaterThanOrEqual(11, $expectedAdminCount);
+        self::assertFileExists($projectDir . '/assets/admin/session-guard.js');
+        $previewSyncJs = (string) file_get_contents($projectDir . '/assets/admin/preview-sync.js');
+        self::assertStringContainsString('scrollTo(', $previewSyncJs);
+        self::assertStringContainsString('preventScroll: true', $previewSyncJs);
+        self::assertStringNotContainsString('.scrollIntoView(', $previewSyncJs);
+        $frameworkYaml = (string) file_get_contents($projectDir . '/config/packages/framework.yaml');
+        self::assertStringContainsString('cookie_lifetime: 0', $frameworkYaml);
+        $securityYaml = (string) file_get_contents($projectDir . '/config/packages/security.yaml');
+        self::assertStringNotContainsString('remember_me', $securityYaml);
         foreach ($sourceAdminModules as $srcFile) {
             $srcContent = (string) file_get_contents($srcFile);
             self::assertStringNotContainsString("setAttribute('style'", $srcContent, 'setAttribute style interdit dans ' . basename($srcFile));
@@ -611,6 +627,83 @@ final class AdminDashboardTest extends WebTestCase
             }
             foreach (glob($projectDir . '/public/documents/*.tmp') ?: [] as $leftover) {
                 @unlink($leftover);
+            }
+        }
+    }
+
+    public function testAdminSessionTimeoutAndAutoLogoutRedirect(): void
+    {
+        $client = static::createClient();
+        $container = self::getContainer();
+
+        /** @var EntityManagerInterface $em */
+        $em = $container->get(EntityManagerInterface::class);
+        /** @var AdminUserRepository $userRepo */
+        $userRepo = $container->get(AdminUserRepository::class);
+        /** @var UserPasswordHasherInterface $hasher */
+        $hasher = $container->get(UserPasswordHasherInterface::class);
+
+        $admin = $userRepo->findOneByEmail(self::TEST_EMAIL);
+        if ($admin === null) {
+            $admin = new AdminUser(self::TEST_EMAIL);
+            $admin->setRoles(['ROLE_ADMIN']);
+            $admin->setPassword($hasher->hashPassword($admin, self::TEST_PASS));
+            $em->persist($admin);
+            $em->flush();
+        }
+
+        try {
+            // 1. Connexion -> marqueur one-shot présent une seule fois
+            $loginCrawler = $client->request('GET', '/admin/connexion');
+            $client->submit($loginCrawler->selectButton('Se connecter')->form([
+                '_username' => self::TEST_EMAIL,
+                '_password' => self::TEST_PASS,
+            ]));
+            self::assertResponseRedirects('/admin');
+            $firstDash = $client->followRedirect();
+            self::assertSame('1', $firstDash->filter('body')->attr('data-admin-tab-init'));
+
+            $secondDash = $client->request('GET', '/admin');
+            self::assertResponseIsSuccessful();
+            self::assertNull($secondDash->filter('body')->attr('data-admin-tab-init'));
+
+            // 2. Timeout d'inactivité serveur (> 30 min)
+            $session = $client->getRequest()->getSession();
+            $session->set('_admin_last_activity', time() - 1805);
+            $session->save();
+
+            $client->request('GET', '/admin');
+            self::assertResponseRedirects('/admin/connexion?raison=inactivite');
+            $expiredPage = $client->followRedirect();
+            self::assertStringContainsString('30 minutes', $expiredPage->text());
+
+            $client->request('GET', '/admin/projets');
+            self::assertResponseRedirects('/admin/connexion');
+
+            // 3. Auto-logout fermeture d'onglet (auto_logout=1 + CSRF) -> /admin/connexion?raison=onglet
+            $loginCrawler2 = $client->request('GET', '/admin/connexion');
+            $client->submit($loginCrawler2->selectButton('Se connecter')->form([
+                '_username' => self::TEST_EMAIL,
+                '_password' => self::TEST_PASS,
+            ]));
+            $dash2 = $client->followRedirect();
+            $logoutCsrf = (string) $dash2->filter('form[data-admin-logout-form] input[name="_csrf_token"]')->attr('value');
+            $client->request('POST', '/admin/deconnexion', [
+                '_csrf_token' => $logoutCsrf,
+                'auto_logout' => '1',
+            ]);
+            self::assertResponseRedirects('/admin/connexion?raison=onglet');
+            $tabClosedPage = $client->followRedirect();
+            self::assertStringContainsString('fermeture de l’onglet', $tabClosedPage->text());
+
+            $client->request('GET', '/admin');
+            self::assertResponseRedirects('/admin/connexion');
+        } finally {
+            $em2 = self::getContainer()->get(EntityManagerInterface::class);
+            $testAdmin = self::getContainer()->get(AdminUserRepository::class)->findOneByEmail(self::TEST_EMAIL);
+            if ($testAdmin !== null) {
+                $em2->remove($testAdmin);
+                $em2->flush();
             }
         }
     }

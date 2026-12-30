@@ -1,3 +1,4 @@
+import { enforceAdminTabSession } from './admin/session-guard.js';
 import { initAdminControls } from './admin/controls.js';
 import { initMediaLibrary } from './admin/media-library.js';
 import { initBlockBuilder } from './admin/block-builder.js';
@@ -7,6 +8,10 @@ import { initQuickSearch } from './admin/quick-search.js';
 import { initReorderLists } from './admin/reorder.js';
 
 function bootstrapAdminStudio() {
+    if (!enforceAdminTabSession()) {
+        return;
+    }
+
     const tasks = [
         () => initAdminControls(),
         () => initMediaLibrary(),

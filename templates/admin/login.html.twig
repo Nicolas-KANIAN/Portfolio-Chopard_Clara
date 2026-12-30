@@ -22,6 +22,8 @@
                 <h1 class="admin-login__title">Administration du portfolio</h1>
                 <p class="admin-login__lead">Connectez-vous pour gérer vos projets, vos textes, votre parcours et votre CV.</p>
 
+                {% set loginFlashErrors = app.flashes('error') %}
+                {% set loginReason = app.request ? app.request.query.get('raison', '') : '' %}
                 {% if error %}
                     <div class="admin-flash admin-flash--error" role="alert">
                         {% if error.messageKey == 'Too many failed login attempts, please try again in %minutes% minute.' or error.messageKey == 'Too many failed login attempts, please try again in %minutes% minutes.' %}
@@ -29,6 +31,18 @@
                         {% else %}
                             Identifiants incorrects. Vérifiez votre adresse e-mail et votre mot de passe.
                         {% endif %}
+                    </div>
+                {% elseif loginFlashErrors is not empty %}
+                    {% for message in loginFlashErrors %}
+                        <div class="admin-flash admin-flash--error" role="alert">{{ message }}</div>
+                    {% endfor %}
+                {% elseif loginReason == 'onglet' %}
+                    <div class="admin-flash admin-flash--error" role="alert">
+                        Session fermée par sécurité après la fermeture de l’onglet. Veuillez vous reconnecter.
+                    </div>
+                {% elseif loginReason == 'inactivite' %}
+                    <div class="admin-flash admin-flash--error" role="alert">
+                        Votre session a expiré après 30 minutes d’inactivité. Veuillez vous reconnecter.
                     </div>
                 {% endif %}
 

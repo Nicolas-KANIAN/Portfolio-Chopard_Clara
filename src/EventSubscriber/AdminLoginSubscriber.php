@@ -33,5 +33,12 @@ final class AdminLoginSubscriber implements EventSubscriberInterface
         $user->setLastLoginAt(new \DateTimeImmutable());
         $this->entityManager->persist($user);
         $this->entityManager->flush();
+
+        $request = $event->getRequest();
+        if ($request->hasSession()) {
+            $session = $request->getSession();
+            $session->set(AdminSessionTimeoutSubscriber::TAB_INIT_KEY, true);
+            $session->set(AdminSessionTimeoutSubscriber::LAST_ACTIVITY_KEY, time());
+        }
     }
 }

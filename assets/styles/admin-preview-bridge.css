@@ -79,6 +79,10 @@ body.is-admin-preview .carte-story__track {
     height: auto !important;
 }
 
+body.is-admin-preview .carte-story__scroll-hint {
+    display: none !important;
+}
+
 /* 3. Mode « Sélection directe » sans étiquette flottante recouvrant le contenu
       (le libellé actif / survolé est affiché dans la barre de statut du Studio). */
 body.is-admin-preview.studio-select-mode [data-editable-key] {

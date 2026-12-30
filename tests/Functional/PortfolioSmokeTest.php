@@ -850,6 +850,15 @@ final class PortfolioSmokeTest extends WebTestCase
         }
         $adminEntryJs = (string) file_get_contents($projectDir . '/assets/admin.js');
         self::assertStringContainsString('console.error', $adminEntryJs);
+        self::assertStringContainsString('./admin/session-guard.js', $adminEntryJs);
+        $previewSyncJs = (string) file_get_contents($projectDir . '/assets/admin/preview-sync.js');
+        self::assertStringContainsString('scrollTo(', $previewSyncJs);
+        self::assertStringContainsString('preventScroll: true', $previewSyncJs);
+        self::assertStringNotContainsString('.scrollIntoView(', $previewSyncJs);
+        $scrollyJs = (string) file_get_contents($projectDir . '/assets/modules/scrollytelling.js');
+        self::assertStringContainsString('is-admin-preview', $scrollyJs);
+        self::assertStringNotContainsString('setInterval(', $scrollyJs);
+        self::assertStringNotContainsString('autoplay', $scrollyJs);
         foreach (glob($projectDir . '/assets/admin/*.js') ?: [] as $adminModuleFile) {
             $adminModuleContent = (string) file_get_contents($adminModuleFile);
             self::assertStringNotContainsString("setAttribute('style'", $adminModuleContent);
