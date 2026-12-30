@@ -134,6 +134,8 @@ final class PortfolioSmokeTest extends WebTestCase
             self::assertSame(1, $crawler->filter('header.site-header')->count());
             self::assertSame(1, $crawler->filter('footer.site-footer')->count());
             self::assertSame(5, $crawler->filter('header nav.site-nav a')->count());
+            self::assertSame(1, $crawler->filter('button[data-nav-toggle][aria-expanded="false"]')->count(), "Le bouton burger mobile doit démarrer fermé sur {$uri}.");
+            self::assertSame(1, $crawler->filter('[data-nav-backdrop]')->count(), "Le voile du menu mobile doit être présent sur {$uri}.");
             self::assertStringContainsString('Mentions légales', $crawler->filter('footer.site-footer')->text());
 
             foreach ($crawler->filter('a[href]') as $node) {
@@ -1080,5 +1082,38 @@ final class PortfolioSmokeTest extends WebTestCase
         $projectDir = self::getContainer()->getParameter('kernel.project_dir');
         self::assertStringContainsString('JSON_HEX_TAG', (string) file_get_contents($projectDir . '/templates/home/index.html.twig'));
         self::assertStringContainsString('JSON_HEX_TAG', (string) file_get_contents($projectDir . '/templates/partials/_project_jsonld.html.twig'));
+    }
+
+    public function testMobileBurgerMenuLayoutAndReducedMotionGuards(): void
+    {
+        $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
+        $layoutCss = (string) file_get_contents($projectDir . '/assets/styles/layout.css');
+
+        $desktopNavPos = strpos($layoutCss, '.site-nav {');
+        $mobileMediaPos = strpos($layoutCss, '@media (max-width: 980px)');
+        self::assertNotFalse($desktopNavPos, 'Règle desktop .site-nav introuvable.');
+        self::assertNotFalse($mobileMediaPos, 'Media query mobile 980px introuvable.');
+        self::assertGreaterThan($desktopNavPos, $mobileMediaPos, 'La media query mobile doit surcharger la règle desktop .site-nav.');
+
+        $mobileBlock = substr($layoutCss, $mobileMediaPos);
+        foreach ([
+            'position: absolute;',
+            'top: 100%;',
+            'visibility: hidden;',
+            'pointer-events: none;',
+            'opacity: 0;',
+            '.site-nav.is-open {',
+            'visibility: visible;',
+            'pointer-events: auto;',
+            'opacity: 1;',
+            'prefers-reduced-motion: reduce',
+            'body.motion-static',
+            'body.motion-none',
+            'body.motion-subtle',
+            'body.is-nav-open',
+            '.site-nav-backdrop',
+        ] as $needle) {
+            self::assertStringContainsString($needle, $mobileBlock, "Garde CSS mobile manquante : {$needle}");
+        }
     }
 }
