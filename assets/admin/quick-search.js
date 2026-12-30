@@ -37,7 +37,7 @@ export function initQuickSearch() {
         { label: 'Liste des projets (À la carte)', group: 'À la carte', keywords: 'projets realisations carte ajouter modifier ordre', url: ed('a-la-carte') },
         { label: 'Mon parcours (stages, emplois, études)', group: 'Le parcours', keywords: 'parcours stage bockel super u clapclap auchan formation benevole jpo', url: ed('le-parcours') },
         { label: 'Couleurs et palette du site', group: 'Apparence', keywords: 'couleurs theme palette bordeaux terracotta sauge accent style', url: urls.appearance },
-        { label: 'Apparence sur Google', group: 'Google', keywords: 'google seo titre description referencement resultat', url: `${urls.appearance}?focus=seo_title_home` },
+        { label: 'Apparence sur Google', group: 'Google', keywords: 'google seo titre description referencement resultat', url: `${urls.appearance}?focus=seo_title_home#apparence-seo` },
         { label: 'Mon CV PDF', group: 'CV', keywords: 'cv pdf telecharger remplacer document curriculum', url: urls.cv },
         { label: 'Médiathèque (toutes les photos)', group: 'Photos', keywords: 'photos images mediatheque importer upload galerie', url: urls.medias },
         { label: 'Messages reçus', group: 'Messages', keywords: 'messages boite reception contact mail recu', url: urls.messages },

@@ -174,8 +174,14 @@ export function initPreviewTools({
 
         const updateCustomPaletteUI = () => {
             const theme = appearanceForm.querySelector('input[name="theme"]:checked')?.value || 'bordeaux';
-            if (customStudio) customStudio.hidden = theme !== 'custom';
-            if (accentField) accentField.hidden = theme === 'custom';
+            const isCustom = theme === 'custom';
+            if (customStudio) {
+                customStudio.hidden = !isCustom;
+                customStudio.querySelectorAll('[data-color-hex], [data-color-picker]').forEach((input) => {
+                    input.disabled = !isCustom;
+                });
+            }
+            if (accentField) accentField.hidden = isCustom;
 
             syncRadioGroupSelected('.preset-card', 'theme');
             syncRadioGroupSelected('.accent-swatch-pill', 'accent');
@@ -308,6 +314,18 @@ export function initPreviewTools({
         };
         appearanceForm.addEventListener('input', handleAppearanceChange);
         appearanceForm.addEventListener('change', handleAppearanceChange);
+        appearanceForm.addEventListener('invalid', (event) => {
+            const field = event.target;
+            const panelEl = field?.closest?.('[data-appearance-panel]');
+            const panelKey = panelEl?.getAttribute('data-appearance-panel');
+            if (panelKey && panelEl.hidden) {
+                activateAppearanceTab(panelKey);
+            }
+            if (field && typeof field.focus === 'function') {
+                window.requestAnimationFrame(() => field.focus());
+            }
+            showAdminToast('Vérifiez le code couleur saisi (#RRGGBB).', 'error');
+        }, true);
         updateCustomPaletteUI();
     }
 

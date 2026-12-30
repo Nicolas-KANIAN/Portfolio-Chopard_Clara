@@ -4,11 +4,14 @@ framework:
             policy: 'sliding_window'
             limit: 5
             interval: '15 minutes'
+            cache_pool: 'cache.rate_limiter'
         admin_login_local:
             policy: 'sliding_window'
             limit: 5
             interval: '15 minutes'
+            cache_pool: 'cache.rate_limiter'
         admin_login_ip:
             policy: 'sliding_window'
             limit: 20
             interval: '15 minutes'
+            cache_pool: 'cache.rate_limiter'

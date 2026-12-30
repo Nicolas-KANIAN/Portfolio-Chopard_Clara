@@ -144,6 +144,20 @@
                     </div>
                 </section>
             </form>
+
+            {% if not isNew %}
+                <section class="admin-card">
+                    <div class="admin-card__head">
+                        <h2>Supprimer cette étape</h2>
+                    </div>
+                    <p class="admin-help">Cette action retire définitivement cette étape du parcours et ne peut pas être annulée.</p>
+                    <form method="post" action="{{ path('app_admin_journey_delete', {id: entry.id}) }}" data-loading-submit data-confirm="Supprimer définitivement « {{ entry.title }} » ?">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('journey_delete_' ~ entry.id) }}">
+                        <input type="hidden" name="retour" value="{{ returnUrl|default(null) ?: path('app_admin_editor', {page: 'le-parcours'}) }}">
+                        <button type="submit" class="btn-danger">Supprimer cette étape</button>
+                    </form>
+                </section>
+            {% endif %}
         </div>
 
         <div class="studio-resizer" data-split-resizer aria-hidden="true"></div>

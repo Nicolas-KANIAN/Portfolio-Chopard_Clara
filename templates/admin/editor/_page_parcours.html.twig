@@ -68,6 +68,14 @@
                                     <a href="{{ path('app_admin_journey_edit', {id: entry.id, retour: path('app_admin_editor', {page: 'le-parcours'})}) }}" class="btn-icon" title="Ouvrir la fiche complète" aria-label="Fiche complète de {{ entry.title }}">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                                     </a>
+                                    <span class="admin-action-sep" aria-hidden="true"></span>
+                                    <form method="post" action="{{ path('app_admin_journey_delete', {id: entry.id}) }}" class="admin-inline-form" data-loading-submit data-confirm="Supprimer définitivement « {{ entry.title }} » ?">
+                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('journey_delete_' ~ entry.id) }}">
+                                        <input type="hidden" name="retour" value="{{ path('app_admin_editor', {page: 'le-parcours'}) }}">
+                                        <button type="submit" class="btn-icon btn-icon--danger" title="Supprimer" aria-label="Supprimer {{ entry.title }}">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                        </button>
+                                    </form>
                                 </div>
                             </div>
                         </article>

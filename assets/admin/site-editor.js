@@ -553,7 +553,28 @@ export function initSiteEditor() {
                 `Afficher ${entry.title}`
             );
             const thumb = row.querySelector('[data-journey-row-thumb]');
-            if (thumb && entry.imageUrl) thumb.src = entry.imageUrl;
+            if (entry.image && entry.imageUrl) {
+                if (thumb) {
+                    thumb.src = entry.imageUrl;
+                    thumb.alt = entry.title || '';
+                } else {
+                    const img = document.createElement('img');
+                    img.src = entry.imageUrl;
+                    img.alt = entry.title || '';
+                    img.className = 'admin-row__thumb';
+                    img.setAttribute('data-journey-row-thumb', '');
+                    const handle = row.querySelector('[data-drag-handle]');
+                    if (handle) {
+                        handle.insertAdjacentElement('afterend', img);
+                    } else {
+                        row.prepend(img);
+                    }
+                }
+                row.classList.remove('admin-row--no-thumb');
+            } else {
+                if (thumb) thumb.remove();
+                row.classList.add('admin-row--no-thumb');
+            }
         });
     };
 
@@ -684,7 +705,9 @@ export function initSiteEditor() {
             const updated = {
                 ...existing,
                 ...data.entry,
-                imageUrl: (imgEl && !imgEl.hidden && imgEl.getAttribute('src')) || (data.entry.image ? existing.imageUrl : ''),
+                imageUrl: data.entry.image
+                    ? ((imgEl && !imgEl.hidden && imgEl.getAttribute('src')) || existing.imageUrl || '')
+                    : '',
             };
             journeyMap.set(String(id), updated);
             updateJourneyRowDom(updated);

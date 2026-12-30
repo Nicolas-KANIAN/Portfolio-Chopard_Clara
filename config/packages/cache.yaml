@@ -1,5 +1,8 @@
 framework:
     cache:
         app: cache.adapter.filesystem
-        # Les pools sécurité (cache.security_bruteforce, cache.contact_dedup)
-        # sont définis dans config/services.yaml hors de var/cache/ pour survivre aux déploiements.
+        # Les pools sécurité (cache.security_bruteforce, cache.contact_dedup) et cache.rate_limiter
+        # sont stockés hors de var/cache/ en prod pour survivre aux déploiements atomiques.
+        pools:
+            cache.rate_limiter:
+                adapter: app.cache.adapter.security_filesystem

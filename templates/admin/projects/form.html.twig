@@ -301,6 +301,20 @@
                     </div>
                 </section>
             {% endif %}
+
+            {% if not isNew %}
+                <section class="admin-card">
+                    <div class="admin-card__head">
+                        <h2>Supprimer ce projet</h2>
+                    </div>
+                    <p class="admin-help">Cette action retire définitivement le projet du portfolio et ne peut pas être annulée.</p>
+                    <form method="post" action="{{ path('app_admin_project_delete', {id: project.id}) }}" data-loading-submit data-confirm="Supprimer définitivement le projet « {{ project.title }} » ?">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_delete_' ~ project.id) }}">
+                        <input type="hidden" name="retour" value="{{ returnUrl|default(null) ?: path('app_admin_editor', {page: 'a-la-carte'}) }}">
+                        <button type="submit" class="btn-danger">Supprimer ce projet</button>
+                    </form>
+                </section>
+            {% endif %}
         </div>
 
         <div class="studio-resizer" data-split-resizer aria-hidden="true"></div>

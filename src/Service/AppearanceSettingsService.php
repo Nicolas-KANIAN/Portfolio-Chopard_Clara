@@ -104,24 +104,26 @@ final class AppearanceSettingsService
             : ThemePaletteService::DEFAULT_CUSTOM_PALETTE;
 
         $nextCustom = $currentCustom;
-        foreach (['bg' => 'Fond de page', 'primary' => 'Couleur principale', 'text' => 'Couleur du texte', 'secondary' => 'Couleur secondaire'] as $key => $label) {
-            $rawHex = trim((string) $request->request->get('custom_' . $key, $currentCustom[$key] ?? ThemePaletteService::DEFAULT_CUSTOM_PALETTE[$key]));
-            if (!ThemePaletteService::isValidHex($rawHex)) {
-                $validationErrors[] = sprintf('Code couleur invalide pour « %s » (format attendu : #RRGGBB).', $label);
-            } else {
-                $nextCustom[$key] = strtoupper($rawHex);
+        if ($theme === 'custom') {
+            foreach (['bg' => 'Fond de page', 'primary' => 'Couleur principale', 'text' => 'Couleur du texte', 'secondary' => 'Couleur secondaire'] as $key => $label) {
+                $rawHex = trim((string) $request->request->get('custom_' . $key, $currentCustom[$key] ?? ThemePaletteService::DEFAULT_CUSTOM_PALETTE[$key]));
+                if (!ThemePaletteService::isValidHex($rawHex)) {
+                    $validationErrors[] = sprintf('Code couleur invalide pour « %s » (format attendu : #RRGGBB).', $label);
+                } else {
+                    $nextCustom[$key] = strtoupper($rawHex);
+                }
             }
-        }
 
-        $rawSurface = trim((string) $request->request->get('custom_surface', ''));
-        if ($rawSurface !== '') {
-            if (!ThemePaletteService::isValidHex($rawSurface)) {
-                $validationErrors[] = 'Code couleur invalide pour « Fond des cartes » (format attendu : #RRGGBB).';
+            $rawSurface = trim((string) $request->request->get('custom_surface', ''));
+            if ($rawSurface !== '') {
+                if (!ThemePaletteService::isValidHex($rawSurface)) {
+                    $validationErrors[] = 'Code couleur invalide pour « Fond des cartes » (format attendu : #RRGGBB).';
+                } else {
+                    $nextCustom['surface'] = strtoupper($rawSurface);
+                }
             } else {
-                $nextCustom['surface'] = strtoupper($rawSurface);
+                $nextCustom['surface'] = '';
             }
-        } else {
-            $nextCustom['surface'] = '';
         }
 
         $seo = [];
