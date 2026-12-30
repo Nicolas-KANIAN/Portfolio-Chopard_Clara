@@ -101,6 +101,31 @@ jobs:
               if (!is_file($target)) { fwrite(STDERR, "Module manquant : $target\n"); exit(1); }
             }
             echo "AssetMapper OK : $expected imports hashés vérifiés.\n";
+
+            $expectedAdmin = count(glob("assets/admin/*.js"));
+            $adminFiles = glob("public/assets/admin-*.js");
+            if (!$adminFiles) { fwrite(STDERR, "admin-*.js introuvable\n"); exit(1); }
+            $queue = [realpath($adminFiles[0])];
+            $visited = [];
+            $reachedAdmin = [];
+            while ($queue) {
+              $cur = array_shift($queue);
+              if (!$cur || isset($visited[$cur]) || !is_file($cur)) continue;
+              $visited[$cur] = true;
+              $src = file_get_contents($cur);
+              if (preg_match_all("/from\s+[\x27\"](\.\/(?:admin\/)?[a-z0-9_-]+\.js)[\x27\"]/i", $src, $am)) {
+                foreach ($am[1] as $rel) {
+                  $resolved = realpath(dirname($cur) . "/" . $rel);
+                  if (!$resolved || !is_file($resolved)) { fwrite(STDERR, "Import admin introuvable : $rel depuis " . basename($cur) . "\n"); exit(1); }
+                  if (str_contains(str_replace("\\\\", "/", $resolved), "/public/assets/admin/")) {
+                    $reachedAdmin[$resolved] = true;
+                  }
+                  $queue[] = $resolved;
+                }
+              }
+            }
+            if (count($reachedAdmin) !== $expectedAdmin) { fwrite(STDERR, "Attendu $expectedAdmin modules admin atteignables, trouvé " . count($reachedAdmin) . "\n"); exit(1); }
+            echo "AssetMapper Admin OK : $expectedAdmin modules ES hashés atteignables.\n";
           '
 
       - name: Suite de tests PHPUnit

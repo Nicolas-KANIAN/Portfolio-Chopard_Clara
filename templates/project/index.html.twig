@@ -2,13 +2,20 @@
 
 {% set seo = site_appearance().seo.projects|default({}) %}
 {% block title %}{{ seo.title|default('') != '' ? seo.title : 'À la carte | ' ~ portfolio_name }}{% endblock %}
-{% block meta_description %}{{ seo.description|default('') != '' ? seo.description : 'Découvrez les six réalisations de Clara Chopard en édition, webdesign, direction artistique, montage vidéo et réseaux sociaux.' }}{% endblock %}
+{% block meta_description %}{{ seo.description|default('') != '' ? seo.description : 'Découvrez les réalisations de Clara Chopard en édition, webdesign, direction artistique, montage vidéo et réseaux sociaux.' }}{% endblock %}
+
+{% block vendor_stylesheets %}
+    {% include 'partials/_glightbox_css.html.twig' %}
+{% endblock %}
+{% block vendor_javascripts %}
+    {% include 'partials/_glightbox_js.html.twig' %}
+{% endblock %}
 
 {% block body %}
     <section class="page-hero">
         <div class="container">
             <h1 class="page-hero__title">À la carte</h1>
-            <p class="page-hero__subtitle">Six réalisations présentées comme des études de cas</p>
+            <p class="page-hero__subtitle">{{ projects|length }} réalisation{% if projects|length > 1 %}s{% endif %} présentée{% if projects|length > 1 %}s{% endif %} comme des études de cas</p>
             <hr class="divider-gold" aria-hidden="true">
         </div>
     </section>
@@ -70,35 +77,35 @@
                                 {% if project.mockup == 'book' %}
                                     <div class="mockup-book">
                                         <a href="{{ path('app_project_show', {slug: project.slug}) }}">
-                                            <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %} loading="lazy" decoding="async">
+                                            <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %}{% if visibleIndex == 1 %} fetchpriority="high"{% else %} loading="lazy" decoding="async"{% endif %}>
                                         </a>
                                     </div>
                                 {% elseif project.mockup == 'browser' %}
                                     <div class="mockup-browser">
                                         <div class="mockup-browser__bar" aria-hidden="true">
                                             <span></span><span></span><span></span>
-                                            <em>granola.chopard-clara.fr</em>
+                                            <em>portfolio.chopard-clara.fr</em>
                                         </div>
                                         <a href="{{ path('app_project_show', {slug: project.slug}) }}">
-                                            <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %} loading="lazy" decoding="async">
+                                            <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %}{% if visibleIndex == 1 %} fetchpriority="high"{% else %} loading="lazy" decoding="async"{% endif %}>
                                         </a>
                                     </div>
                                 {% elseif project.mockup == 'magazine' %}
                                     <div class="mockup-magazine">
                                         <a href="{{ path('app_project_show', {slug: project.slug}) }}">
-                                            <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %} loading="lazy" decoding="async">
+                                            <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %}{% if visibleIndex == 1 %} fetchpriority="high"{% else %} loading="lazy" decoding="async"{% endif %}>
                                         </a>
                                     </div>
                                 {% elseif project.mockup == 'cinema' %}
                                     <div class="mockup-cinema">
                                         <a href="{{ path('app_project_show', {slug: project.slug}) }}">
-                                            <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %} loading="lazy" decoding="async">
+                                            <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %}{% if visibleIndex == 1 %} fetchpriority="high"{% else %} loading="lazy" decoding="async"{% endif %}>
                                         </a>
                                     </div>
                                 {% else %}
                                     <div class="mockup-editorial">
                                         <a href="{{ path('app_project_show', {slug: project.slug}) }}">
-                                            <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %} loading="lazy" decoding="async">
+                                            <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %}{% if visibleIndex == 1 %} fetchpriority="high"{% else %} loading="lazy" decoding="async"{% endif %}>
                                         </a>
                                     </div>
                                 {% endif %}

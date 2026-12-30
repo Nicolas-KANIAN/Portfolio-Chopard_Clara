@@ -136,44 +136,69 @@
                         </div>
 
                         <div class="form-grid">
+                            {% set fnErr = form.fullName.vars.errors|length > 0 %}
                             <div class="form-field">
                                 {{ form_label(form.fullName, null, {label_attr: {class: 'form-label'}}) }}
-                                {{ form_widget(form.fullName, {attr: {class: 'form-control'}}) }}
-                                {% for error in form.fullName.vars.errors %}
-                                    <span class="form-error">{{ error.message }}</span>
-                                {% endfor %}
+                                {{ form_widget(form.fullName, {attr: fnErr ? {class: 'form-control', 'aria-invalid': 'true', 'aria-describedby': 'err-fullName'} : {class: 'form-control'}}) }}
+                                {% if fnErr %}
+                                    <div id="err-fullName" role="alert">
+                                        {% for error in form.fullName.vars.errors %}
+                                            <span class="form-error">{{ error.message }}</span>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
                             </div>
 
+                            {% set emErr = form.email.vars.errors|length > 0 %}
                             <div class="form-field">
                                 {{ form_label(form.email, null, {label_attr: {class: 'form-label'}}) }}
-                                {{ form_widget(form.email, {attr: {class: 'form-control'}}) }}
-                                {% for error in form.email.vars.errors %}
-                                    <span class="form-error">{{ error.message }}</span>
-                                {% endfor %}
+                                {{ form_widget(form.email, {attr: emErr ? {class: 'form-control', 'aria-invalid': 'true', 'aria-describedby': 'err-email'} : {class: 'form-control'}}) }}
+                                {% if emErr %}
+                                    <div id="err-email" role="alert">
+                                        {% for error in form.email.vars.errors %}
+                                            <span class="form-error">{{ error.message }}</span>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
                             </div>
 
+                            {% set coErr = form.company.vars.errors|length > 0 %}
                             <div class="form-field form-field--full">
                                 {{ form_label(form.company, null, {label_attr: {class: 'form-label'}}) }}
-                                {{ form_widget(form.company, {attr: {class: 'form-control'}}) }}
-                                {% for error in form.company.vars.errors %}
-                                    <span class="form-error">{{ error.message }}</span>
-                                {% endfor %}
+                                {{ form_widget(form.company, {attr: coErr ? {class: 'form-control', 'aria-invalid': 'true', 'aria-describedby': 'err-company'} : {class: 'form-control'}}) }}
+                                {% if coErr %}
+                                    <div id="err-company" role="alert">
+                                        {% for error in form.company.vars.errors %}
+                                            <span class="form-error">{{ error.message }}</span>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
                             </div>
 
+                            {% set suErr = form.subject.vars.errors|length > 0 %}
                             <div class="form-field form-field--full">
                                 {{ form_label(form.subject, null, {label_attr: {class: 'form-label'}}) }}
-                                {{ form_widget(form.subject, {attr: {class: 'form-control'}}) }}
-                                {% for error in form.subject.vars.errors %}
-                                    <span class="form-error">{{ error.message }}</span>
-                                {% endfor %}
+                                {{ form_widget(form.subject, {attr: suErr ? {class: 'form-control', 'aria-invalid': 'true', 'aria-describedby': 'err-subject'} : {class: 'form-control'}}) }}
+                                {% if suErr %}
+                                    <div id="err-subject" role="alert">
+                                        {% for error in form.subject.vars.errors %}
+                                            <span class="form-error">{{ error.message }}</span>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
                             </div>
 
+                            {% set msErr = form.message.vars.errors|length > 0 %}
                             <div class="form-field form-field--full">
                                 {{ form_label(form.message, null, {label_attr: {class: 'form-label'}}) }}
-                                {{ form_widget(form.message, {attr: {class: 'form-control'}}) }}
-                                {% for error in form.message.vars.errors %}
-                                    <span class="form-error">{{ error.message }}</span>
-                                {% endfor %}
+                                {{ form_widget(form.message, {attr: msErr ? {class: 'form-control', 'aria-invalid': 'true', 'aria-describedby': 'err-message'} : {class: 'form-control'}}) }}
+                                {% if msErr %}
+                                    <div id="err-message" role="alert">
+                                        {% for error in form.message.vars.errors %}
+                                            <span class="form-error">{{ error.message }}</span>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
                             </div>
 
                             <div class="form-field form-field--full">
@@ -215,6 +240,10 @@
                         <div class="form-actions">
                             <button class="btn btn--wine" type="submit">Envoyer la réservation</button>
                         </div>
+                        {% if freshToken is defined and freshToken %}
+                            {{ form_widget(form.issuedAt, {value: freshToken.ts}) }}
+                            {{ form_widget(form.issuedSig, {value: freshToken.sig}) }}
+                        {% endif %}
                     {{ form_end(form) }}
                 </div>
             </div>

@@ -47,7 +47,7 @@ export function initProtectedContacts() {
             if (kind === 'email') {
                 link.href = 'mai' + 'lto:' + decoded;
             } else {
-                const digits = decoded.replace(/\s+/g, '');
+                const digits = decoded.replace(/[\s.\-()]+/g, '');
                 const international = digits.startsWith('0') ? '+33' + digits.slice(1) : digits;
                 link.href = 'te' + 'l:' + international;
             }
@@ -56,6 +56,7 @@ export function initProtectedContacts() {
             copyBtn.type = 'button';
             copyBtn.className = 'protected-contact__copy';
             copyBtn.textContent = 'Copier';
+            copyBtn.setAttribute('aria-label', kind === 'email' ? 'Copier l’adresse e-mail' : 'Copier le numéro de téléphone');
             copyBtn.addEventListener('click', async () => {
                 const copied = await copyTextWithFallback(decoded);
                 copyBtn.textContent = copied ? 'Copié ✓' : 'Sélectionnez le texte';
@@ -70,6 +71,7 @@ export function initProtectedContacts() {
             container.replaceChildren(link, copyBtn);
             void container.offsetWidth;
             container.classList.add('is-revealed');
+            link.focus({ preventScroll: true });
         }, { once: true });
     });
 }

@@ -79,7 +79,7 @@ body.theme-terracotta {
     --color-wine-dark: #7A3222;
     --color-wine-soft: rgba(155, 67, 47, 0.09);
     --color-olive: #3A3028;
-    --color-terra: #C06E53;
+    --color-terra: #9E4B32;
     --color-terra-text: #8F3F2B;
     --color-gold: #C7A36B;
 }
@@ -93,8 +93,8 @@ body.theme-sauge {
     --color-wine-dark: #2B4537;
     --color-wine-soft: rgba(59, 91, 74, 0.09);
     --color-olive: #2D332D;
-    --color-terra: #7D8E79;
-    --color-terra-text: #4A5D47;
+    --color-terra: #4B6348;
+    --color-terra-text: #3B5038;
     --color-gold: #B99D6B;
 }
 

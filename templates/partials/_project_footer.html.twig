@@ -2,17 +2,19 @@
 
 <section class="section section--tight section--sand-light tools-section">
     <div class="container">
-        <div class="section-heading">
-            <span class="section-heading__eyebrow">{{ toolsEyebrow|default('Outils et techniques') }}</span>
-            <h2 class="section-heading__title">{{ toolsTitle|default('Outils utilisés') }}</h2>
-            <hr class="divider-gold" aria-hidden="true">
-        </div>
+        {% if project.tools|default([]) is not empty %}
+            <div class="section-heading">
+                <span class="section-heading__eyebrow">{{ toolsEyebrow|default('Outils et techniques') }}</span>
+                <h2 class="section-heading__title">{{ toolsTitle|default('Outils utilisés') }}</h2>
+                <hr class="divider-gold" aria-hidden="true">
+            </div>
 
-        <div class="tools-grid">
-            {% for tool in project.tools %}
-                {% include 'partials/_tool_icon.html.twig' with {tool: tool} only %}
-            {% endfor %}
-        </div>
+            <div class="tools-grid">
+                {% for tool in project.tools %}
+                    {% include 'partials/_tool_icon.html.twig' with {tool: tool} only %}
+                {% endfor %}
+            </div>
+        {% endif %}
 
         {% if project.skills is defined and project.skills|length > 0 %}
             <div class="project-skills-block">

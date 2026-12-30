@@ -58,7 +58,8 @@ final class ThemePaletteServiceTest extends TestCase
         self::assertSame('2px', $vars['--radius-sm']);
 
         $css = $service->renderCustomCss($custom);
-        self::assertStringContainsString(':root,', $css);
+        self::assertStringContainsString('body.theme-custom {', $css);
+        self::assertStringContainsString(':root {', $css);
         self::assertStringContainsString('--color-sand: #F7F3EC;', $css);
         self::assertStringContainsString('--color-wine: #6E1F2A;', $css);
         self::assertStringContainsString('--radius-md: 4px;', $css);

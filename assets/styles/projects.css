@@ -91,7 +91,7 @@
 .filter-btn.is-active {
     background-color: var(--color-wine);
     border-color: var(--color-wine);
-    color: var(--color-white);
+    color: var(--color-on-primary, var(--color-white));
 }
 
 .recipes-stack {

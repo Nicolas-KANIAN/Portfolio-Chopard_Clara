@@ -66,6 +66,9 @@ export function initLightboxAndGalleries() {
                 const isActive = idx === currentIndex;
                 slide.classList.toggle('is-active', isActive);
                 slide.setAttribute('aria-hidden', isActive ? 'false' : 'true');
+                slide.querySelectorAll('a, button').forEach((focusable) => {
+                    focusable.setAttribute('tabindex', isActive ? '0' : '-1');
+                });
             });
 
             thumbs.forEach((thumb, idx) => {

@@ -2,7 +2,16 @@
 
 {% block title %}{{ project.title }} | {{ portfolio_name }}{% endblock %}
 {% block meta_description %}{{ project.summary }}{% endblock %}
+{% block og_type %}article{% endblock %}
 {% block og_image %}{{ absolute_url(media_url(project.cover)) }}{% endblock %}
+{% block og_image_alt %}{{ project.coverAlt|default(project.title) }}{% endblock %}
+
+{% block vendor_stylesheets %}
+    {% include 'partials/_glightbox_css.html.twig' %}
+{% endblock %}
+{% block vendor_javascripts %}
+    {% include 'partials/_glightbox_js.html.twig' %}
+{% endblock %}
 
 {% block structured_data %}
     {% include 'partials/_project_jsonld.html.twig' with {project: project, portfolio_name: portfolio_name} only %}
@@ -25,7 +34,7 @@
                 <div class="cinema-screen">
                     {% if project.videoPath %}
                         <video controls playsinline preload="metadata" poster="{{ media_url(project.cover) }}">
-                            <source src="{{ asset(project.videoPath) }}" type="video/mp4">
+                            <source src="{{ media_url(project.videoPath) }}" type="video/mp4">
                             Votre navigateur ne prend pas en charge la lecture vidéo HTML5.
                         </video>
                     {% else %}
@@ -35,11 +44,10 @@
                            data-title="{{ project.title }}"
                            data-description="{{ project.subtitle }}">
                             {% set coverDim = image_dimensions(project.cover) %}
-                            <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}" data-editable-key="cover" data-editable-label="Image de couverture"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %}>
+                            <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}" fetchpriority="high" data-editable-key="cover" data-editable-label="Image de couverture"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %}>
                         </a>
                         <a class="zoom-trigger glightbox"
                            href="{{ media_url(project.cover) }}"
-                           data-gallery="project-{{ project.slug }}"
                            data-title="{{ project.title }}"
                            data-description="{{ project.subtitle }}">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
@@ -65,7 +73,7 @@
                         {% endif %}
                     </div>
                     <audio controls preload="metadata" class="editorial-audio-player__control">
-                        <source src="{{ asset(project.audioPath) }}" type="audio/mpeg">
+                        <source src="{{ media_url(project.audioPath) }}" type="audio/mpeg">
                         Votre navigateur ne prend pas en charge la lecture audio HTML5.
                     </audio>
                 </div>

@@ -4,6 +4,17 @@
 {% block title %}{{ seo.title|default('') != '' ? seo.title : 'En cuisine | ' ~ portfolio_name }}{% endblock %}
 {% block meta_description %}{{ seo.description|default('') != '' ? seo.description : 'Découvrez le profil de Clara Chopard, ses deux casquettes en direction artistique et communication culinaire, ses passions, ses qualités et ses outils.' }}{% endblock %}
 
+{% block vendor_stylesheets %}
+    {% if aboutBlocks|default([])|length > 0 %}
+        {% include 'partials/_glightbox_css.html.twig' %}
+    {% endif %}
+{% endblock %}
+{% block vendor_javascripts %}
+    {% if aboutBlocks|default([])|length > 0 %}
+        {% include 'partials/_glightbox_js.html.twig' %}
+    {% endif %}
+{% endblock %}
+
 {% block body %}
     <section class="page-hero">
         <div class="container">
@@ -20,7 +31,7 @@
             {% set introDim = image_dimensions(introPhoto) %}
             <div class="about-intro">
                 <figure class="about-intro__photo" data-editable-key="about-intro-photo" data-editable-label="Photo portrait En cuisine" data-editable-target="contents:cuisine">
-                    <img src="{{ media_url(introPhoto) }}" alt="{{ about.introPhotoAlt|default('Clara Chopard sur un pont de Strasbourg devant la cathédrale') }}"{% if introDim %} width="{{ introDim.width }}" height="{{ introDim.height }}"{% endif %}>
+                    <img src="{{ media_url(introPhoto) }}" alt="{{ about.introPhotoAlt|default('Clara Chopard sur un pont de Strasbourg devant la cathédrale') }}"{% if introDim %} width="{{ introDim.width }}" height="{{ introDim.height }}"{% endif %} fetchpriority="high">
                 </figure>
                 <div class="about-intro__panel" data-editable-key="about_presentation" data-editable-label="Présentation En cuisine" data-editable-target="contents:cuisine">
                     <h2 id="about-presentation-title">Ma présentation</h2>
