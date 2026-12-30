@@ -256,6 +256,10 @@
     margin-bottom: 1.5rem;
 }
 
+.flash-container[hidden] {
+    display: none;
+}
+
 .flash {
     padding: 1rem 1.25rem;
     border-radius: var(--radius-sm);

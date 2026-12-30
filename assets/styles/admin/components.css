@@ -1731,6 +1731,10 @@ label.is-loading {
     border-top: 1px solid rgba(54, 46, 37, 0.08);
 }
 
+.admin-confirm__actions [hidden] {
+    display: none;
+}
+
 .btn-primary:focus-visible,
 .btn-secondary:focus-visible,
 .btn-ghost:focus-visible,

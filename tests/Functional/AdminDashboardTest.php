@@ -1331,4 +1331,16 @@ final class AdminDashboardTest extends WebTestCase
             }
         }
     }
+
+    public function testConfirmModalHiddenButtonGuard(): void
+    {
+        $projectDir = (string) dirname(__DIR__, 2);
+        $tokensCss = (string) file_get_contents($projectDir . '/assets/styles/admin/tokens.css');
+        $componentsCss = (string) file_get_contents($projectDir . '/assets/styles/admin/components.css');
+        $controlsJs = (string) file_get_contents($projectDir . '/assets/admin/controls.js');
+
+        self::assertMatchesRegularExpression('/\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/', $tokensCss);
+        self::assertMatchesRegularExpression('/\.admin-confirm__actions\s+\[hidden\]\s*\{\s*display:\s*none;\s*\}/', $componentsCss);
+        self::assertStringContainsString('secondaryBtn.disabled = !secondaryLabel;', $controlsJs);
+    }
 }

@@ -94,6 +94,7 @@ export function openStudioConfirm({
     if (secondaryBtn) {
         secondaryBtn.textContent = secondaryLabel;
         secondaryBtn.hidden = !secondaryLabel;
+        secondaryBtn.disabled = !secondaryLabel;
     }
     if (cancelBtn) cancelBtn.textContent = cancelLabel;
 
