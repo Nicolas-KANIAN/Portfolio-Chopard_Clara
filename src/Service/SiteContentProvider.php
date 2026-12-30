@@ -140,6 +140,14 @@ final class SiteContentProvider implements ResetInterface
                 'radiusStyle' => 'soft',
                 'customPalette' => ThemePaletteService::DEFAULT_CUSTOM_PALETTE,
                 'accent' => 'default',
+                'typographyPreset' => 'editorial',
+                'fontScale' => 'balanced',
+                'buttonStyle' => 'solid',
+                'cardStyle' => 'bordered',
+                'spacingScale' => 'balanced',
+                'motionLevel' => 'fluid',
+                'heroLayout' => 'centered',
+                'stickyHeader' => true,
                 'homeProjectsStyle' => 'scrollytelling',
                 'showSkillsSection' => true,
                 'showNextStepsSection' => true,
@@ -281,7 +289,7 @@ final class SiteContentProvider implements ResetInterface
         $defaults = $this->getDefaults()[self::KEY_APPEARANCE];
         $saved = $this->get(self::KEY_APPEARANCE);
 
-        $theme = in_array($saved['theme'] ?? 'bordeaux', ['bordeaux', 'terracotta', 'sauge', 'custom'], true)
+        $theme = in_array($saved['theme'] ?? 'bordeaux', ThemePaletteService::ALLOWED_THEMES, true)
             ? (string) $saved['theme']
             : 'bordeaux';
         $paletteMode = ($theme === 'custom' || ($saved['paletteMode'] ?? 'preset') === 'custom')
@@ -290,7 +298,7 @@ final class SiteContentProvider implements ResetInterface
         if ($paletteMode === 'custom') {
             $theme = 'custom';
         }
-        $radiusStyle = in_array($saved['radiusStyle'] ?? 'soft', ['soft', 'square', 'rounded'], true)
+        $radiusStyle = in_array($saved['radiusStyle'] ?? 'soft', ThemePaletteService::ALLOWED_RADIUS_STYLES, true)
             ? (string) $saved['radiusStyle']
             : 'soft';
         $rawCustom = is_array($saved['customPalette'] ?? null) ? $saved['customPalette'] : [];
@@ -302,9 +310,30 @@ final class SiteContentProvider implements ResetInterface
             'secondary' => ThemePaletteService::normalizeHex((string) ($rawCustom['secondary'] ?? ''), ThemePaletteService::DEFAULT_CUSTOM_PALETTE['secondary']),
             'surface' => ThemePaletteService::isValidHex($customSurface) ? strtoupper($customSurface) : '',
         ];
-        $accent = in_array($saved['accent'] ?? 'default', ['default', 'wine', 'terracotta', 'sage', 'navy', 'espresso'], true)
+        $accent = in_array($saved['accent'] ?? 'default', ThemePaletteService::ALLOWED_ACCENTS, true)
             ? (string) $saved['accent']
             : 'default';
+        $typographyPreset = array_key_exists((string) ($saved['typographyPreset'] ?? 'editorial'), ThemePaletteService::TYPOGRAPHY_PRESETS)
+            ? (string) ($saved['typographyPreset'] ?? 'editorial')
+            : 'editorial';
+        $fontScale = array_key_exists((string) ($saved['fontScale'] ?? 'balanced'), ThemePaletteService::FONT_SCALES)
+            ? (string) ($saved['fontScale'] ?? 'balanced')
+            : 'balanced';
+        $buttonStyle = in_array($saved['buttonStyle'] ?? 'solid', ThemePaletteService::ALLOWED_BUTTON_STYLES, true)
+            ? (string) $saved['buttonStyle']
+            : 'solid';
+        $cardStyle = in_array($saved['cardStyle'] ?? 'bordered', ThemePaletteService::ALLOWED_CARD_STYLES, true)
+            ? (string) $saved['cardStyle']
+            : 'bordered';
+        $spacingScale = in_array($saved['spacingScale'] ?? 'balanced', ThemePaletteService::ALLOWED_SPACING_SCALES, true)
+            ? (string) $saved['spacingScale']
+            : 'balanced';
+        $motionLevel = in_array($saved['motionLevel'] ?? 'fluid', ThemePaletteService::ALLOWED_MOTION_LEVELS, true)
+            ? (string) $saved['motionLevel']
+            : 'fluid';
+        $heroLayout = in_array($saved['heroLayout'] ?? 'centered', ThemePaletteService::ALLOWED_HERO_LAYOUTS, true)
+            ? (string) $saved['heroLayout']
+            : 'centered';
         $homeProjectsStyle = in_array($saved['homeProjectsStyle'] ?? 'scrollytelling', ['scrollytelling', 'grid'], true)
             ? (string) $saved['homeProjectsStyle']
             : 'scrollytelling';
@@ -327,6 +356,14 @@ final class SiteContentProvider implements ResetInterface
             'radiusStyle' => $radiusStyle,
             'customPalette' => $customPalette,
             'accent' => $accent,
+            'typographyPreset' => $typographyPreset,
+            'fontScale' => $fontScale,
+            'buttonStyle' => $buttonStyle,
+            'cardStyle' => $cardStyle,
+            'spacingScale' => $spacingScale,
+            'motionLevel' => $motionLevel,
+            'heroLayout' => $heroLayout,
+            'stickyHeader' => (bool) ($saved['stickyHeader'] ?? true),
             'homeProjectsStyle' => $homeProjectsStyle,
             'showSkillsSection' => (bool) ($saved['showSkillsSection'] ?? true),
             'showNextStepsSection' => (bool) ($saved['showNextStepsSection'] ?? true),

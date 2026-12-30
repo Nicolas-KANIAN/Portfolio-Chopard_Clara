@@ -204,22 +204,24 @@ final class AdminDashboardTest extends WebTestCase
         self::assertSame('SAMEORIGIN', $cvPreviewResp->headers->get('X-Frame-Options'));
         self::assertStringContainsString('no-store', (string) $cvPreviewResp->headers->get('Cache-Control'));
 
-        // Présence des panneaux d'aperçu temps réel adaptatifs et contrôles CSS custom
+        // Dashboard plein écran visuel (sans aperçu iframe ni bouton Masquer l'aperçu)
         $dashCrawler = $client->request('GET', '/admin');
-        self::assertSame(1, $dashCrawler->filter('[data-studio-preview]')->count());
-        self::assertSame(1, $dashCrawler->filter('[data-split-resizer]')->count());
-        self::assertSame(1, $dashCrawler->filter('[data-preview-adaptive]')->count());
-        self::assertSame(1, $dashCrawler->filter('[data-preview-status]')->count());
-        self::assertSame('Accueil', trim($dashCrawler->filter('[data-preview-page-name]')->text()));
-        self::assertSame(0, $dashCrawler->filter('.preview-tip')->count());
-        self::assertSame(1, $dashCrawler->filter('iframe[src="/?admin_preview=1"]')->count());
+        self::assertSame(0, $dashCrawler->filter('[data-studio-preview]')->count(), 'Le dashboard ne doit plus embarquer d’iframe d’aperçu.');
+        self::assertSame(0, $dashCrawler->filter('[data-split-resizer]')->count());
+        self::assertSame(0, $dashCrawler->filter('[data-preview-drawer-open]')->count(), 'Masquer l’aperçu ne doit plus apparaître sur /admin.');
+        self::assertSame(0, $dashCrawler->filter('iframe')->count());
+        self::assertSame(1, $dashCrawler->filter('.dashboard-canvas')->count());
+        self::assertSame(1, $dashCrawler->filter('.dashboard-hero')->count());
+        self::assertSame(1, $dashCrawler->filter('.dashboard-palette-info')->count());
+        self::assertSame(1, $dashCrawler->filter('.dashboard-health-progress')->count());
+        self::assertSame(3, $dashCrawler->filter('.dashboard-glance-tile')->count());
         self::assertSame(6, $dashCrawler->filter('.admin-nav__link')->count(), 'La sidebar doit contenir exactement 6 entrées.');
         self::assertSame(1, $dashCrawler->filter('.admin-sidebar__actions a[target="_blank"]')->count(), 'Voir le site doit être placé dans le pied de sidebar.');
         self::assertStringContainsString('Voir le site', $dashCrawler->filter('.admin-sidebar__actions a[target="_blank"]')->text());
         self::assertSame(1, $dashCrawler->filter('.admin-sidebar__actions form[data-admin-logout-form]')->count(), 'Déconnexion doit rester dans le pied de sidebar avec data-admin-logout-form.');
         self::assertStringNotContainsString('Voir le site', $dashCrawler->filter('.admin-topbar')->text(), 'Voir le site ne doit plus être dupliqué dans la topbar.');
         self::assertSame(0, $dashCrawler->filter('.admin-subnav')->count(), 'La sous-navbar ne doit pas apparaître sur /admin.');
-        self::assertSame(5, $dashCrawler->filter('.editor-page-card')->count(), 'Le dashboard doit proposer les 5 pages dans Modifier une page.');
+        self::assertSame(5, $dashCrawler->filter('.editor-page-card')->count(), 'Le dashboard doit proposer les 5 pages dans Vos pages du portfolio.');
         self::assertSame(0, $dashCrawler->filter('.admin-shortcut')->count(), 'Le dashboard ne doit plus dupliquer Actions rapides.');
         self::assertSame(0, $dashCrawler->filter('.admin-stats')->count(), 'Le dashboard ne doit plus dupliquer les 4 KPIs.');
         self::assertSame(1, $dashCrawler->filter('.dashboard-status-pill')->count());
@@ -1062,14 +1064,55 @@ final class AdminDashboardTest extends WebTestCase
             self::assertNotEmpty($carteEdData);
             self::assertGreaterThan(0, $carteEd->filter('[data-project-row]')->count());
 
-            // 6. Palette sur mesure CSP-safe : validation stricte 422 + GET /theme-custom.css
+            // 6. Studio Apparence & Google : 4 onglets, palettes sur mesure + nouvelles options + validation stricte 422
             $appCrawler = $client->request('GET', '/admin/apparence');
+            self::assertSame(1, $appCrawler->filter('.admin-subnav')->count());
+            self::assertSame(4, $appCrawler->filter('[data-appearance-tab]')->count());
+            self::assertSame(5, $appCrawler->filter('[data-appearance-preview-pages] [data-preview-src]')->count());
+            self::assertSame(2, $appCrawler->filter('[data-serp-device]')->count());
             self::assertSame(1, $appCrawler->filter('[data-custom-palette-studio]')->count());
             $badAppForm = $appCrawler->selectButton('Enregistrer les réglages')->form();
             $badAppForm['theme'] = 'custom';
             $badAppForm['custom_bg'] = '#fff; } body { background: red;';
             $client->submit($badAppForm);
             self::assertResponseStatusCodeSame(422);
+
+            // Validation stricte 422 sur une option de style invalide
+            $badStyleCsrf = (string) $client->request('GET', '/admin/apparence')->filter('form[data-appearance-form] input[name="_csrf_token"]')->attr('value');
+            $client->request('POST', '/admin/apparence', [
+                '_csrf_token' => $badStyleCsrf,
+                'theme' => 'encre',
+                'typographyPreset' => 'evil_font',
+                'buttonStyle' => 'invalid_btn',
+            ]);
+            self::assertResponseStatusCodeSame(422);
+
+            // Soumission valide de la palette Encre & Parchemin + nouvelles options typographie/forme/mouvement/hero
+            $appCrawlerEncre = $client->request('GET', '/admin/apparence');
+            $encreForm = $appCrawlerEncre->selectButton('Enregistrer les réglages')->form();
+            $encreForm['theme'] = 'encre';
+            $encreForm['typographyPreset'] = 'gallery';
+            $encreForm['fontScale'] = 'comfortable';
+            $encreForm['buttonStyle'] = 'outline';
+            $encreForm['cardStyle'] = 'shadow';
+            $encreForm['spacingScale'] = 'airy';
+            $encreForm['motionLevel'] = 'subtle';
+            $encreForm['heroLayout'] = 'editorial-left';
+            $encreForm['stickyHeader']->untick();
+            $client->submit($encreForm);
+            self::assertResponseRedirects('/admin/apparence');
+
+            $client->request('GET', '/theme-custom.css');
+            self::assertResponseIsSuccessful();
+            $encreCss = (string) $client->getResponse()->getContent();
+            self::assertStringContainsString('Plus Jakarta Sans', $encreCss);
+            self::assertStringContainsString('font-size: 17px;', $encreCss);
+
+            $homeEncre = $client->request('GET', '/');
+            $encreClasses = (string) $homeEncre->filter('body')->attr('class');
+            foreach (['theme-encre', 'typo-gallery', 'btn-style-outline', 'card-style-shadow', 'spacing-airy', 'motion-subtle', 'hero-style-editorial-left', 'header-static'] as $expectedCls) {
+                self::assertStringContainsString($expectedCls, $encreClasses, "Classe {$expectedCls} manquante sur <body>.");
+            }
 
             $appCrawler2 = $client->request('GET', '/admin/apparence');
             $goodAppForm = $appCrawler2->selectButton('Enregistrer les réglages')->form();
@@ -1095,11 +1138,11 @@ final class AdminDashboardTest extends WebTestCase
             self::assertSame(1, $homeCustom->filter('link[href^="/theme-custom.css"]')->count());
             self::assertStringContainsString('theme-custom', (string) $homeCustom->filter('body')->attr('class'));
 
-            // 7. Refonte Dashboard /admin épuré + Cache-Control no-store + onglet Médiathèque unused
+            // 7. Refonte Dashboard /admin plein écran visuel + Cache-Control no-store + onglet Médiathèque unused
             $dashCrawler = $client->request('GET', '/admin');
             self::assertResponseIsSuccessful();
             self::assertStringContainsString('no-store', (string) $client->getResponse()->headers->get('Cache-Control'));
-            self::assertSame(1, $dashCrawler->filter('.dashboard-context-banner')->count());
+            self::assertSame(1, $dashCrawler->filter('.dashboard-hero')->count());
             self::assertSame(1, $dashCrawler->filter('[data-dashboard-health]')->count());
             self::assertSame(7, $dashCrawler->filter('.dashboard-health-details .admin-health-grid .status-row--link')->count());
             $okBanner = $dashCrawler->filter('.dashboard-health-ok');
@@ -1108,7 +1151,8 @@ final class AdminDashboardTest extends WebTestCase
             } else {
                 self::assertGreaterThanOrEqual(1, $dashCrawler->filter('.dashboard-health-warnings .status-row--link')->count());
             }
-            self::assertSame(5, $dashCrawler->filter('.dashboard-preview-tabs [data-preview-src]')->count());
+            self::assertSame(0, $dashCrawler->filter('[data-studio-preview]')->count());
+            self::assertSame(3, $dashCrawler->filter('.dashboard-glance-tile')->count());
 
             $mediaCrawler = $client->request('GET', '/admin/medias?filtre=unused');
             self::assertResponseIsSuccessful();

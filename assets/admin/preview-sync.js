@@ -717,13 +717,33 @@ export function initPreviewSync({
         if (!form || !doc?.body) return;
 
         const theme = form.querySelector('input[name="theme"]:checked')?.value || 'bordeaux';
-        const accent = form.querySelector('select[name="accent"]')?.value || 'default';
+        const accent = form.querySelector('input[name="accent"]:checked')?.value
+            || form.querySelector('select[name="accent"]')?.value
+            || 'default';
         const radiusStyle = form.querySelector('input[name="radiusStyle"]:checked')?.value || 'soft';
+        const typographyPreset = form.querySelector('input[name="typographyPreset"]:checked')?.value || 'editorial';
+        const fontScale = form.querySelector('input[name="fontScale"]:checked')?.value || 'balanced';
+        const buttonStyle = form.querySelector('input[name="buttonStyle"]:checked')?.value || 'solid';
+        const cardStyle = form.querySelector('input[name="cardStyle"]:checked')?.value || 'bordered';
+        const spacingScale = form.querySelector('input[name="spacingScale"]:checked')?.value || 'balanced';
+        const motionLevel = form.querySelector('input[name="motionLevel"]:checked')?.value || 'fluid';
+        const heroLayout = form.querySelector('input[name="heroLayout"]:checked')?.value || 'centered';
+        const stickyHeader = form.querySelector('input[name="stickyHeader"]')?.checked ?? true;
         const showSkills = form.querySelector('input[name="showSkillsSection"]')?.checked ?? true;
         const showNextSteps = form.querySelector('input[name="showNextStepsSection"]')?.checked ?? true;
 
         Array.from(doc.body.classList).forEach((cls) => {
-            if (cls.startsWith('theme-') || cls.startsWith('accent-')) {
+            if (
+                cls.startsWith('theme-')
+                || cls.startsWith('accent-')
+                || cls.startsWith('typo-')
+                || cls.startsWith('btn-style-')
+                || cls.startsWith('card-style-')
+                || cls.startsWith('spacing-')
+                || cls.startsWith('motion-')
+                || cls.startsWith('hero-style-')
+                || cls === 'header-static'
+            ) {
                 doc.body.classList.remove(cls);
             }
         });
@@ -779,6 +799,35 @@ export function initPreviewSync({
 
         const rVars = RADIUS_VARS[radiusStyle] || RADIUS_VARS.soft;
         Object.entries(rVars).forEach(([k, v]) => rootStyle.setProperty(k, v));
+
+        // Typographie locale (zéro CDN externe)
+        rootStyle.removeProperty('--font-serif');
+        rootStyle.removeProperty('--font-script');
+        rootStyle.removeProperty('--font-sans');
+        if (typographyPreset === 'gallery') {
+            rootStyle.setProperty('--font-serif', "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif");
+            rootStyle.setProperty('--font-script', "'Cormorant Garamond', Georgia, 'Times New Roman', serif");
+        } else if (typographyPreset === 'literary') {
+            rootStyle.setProperty('--font-sans', "'Cormorant Garamond', Georgia, 'Times New Roman', serif");
+        }
+        if (typographyPreset !== 'editorial') doc.body.classList.add(`typo-${typographyPreset}`);
+
+        // Échelle de texte
+        if (fontScale === 'compact') {
+            doc.body.style.fontSize = '15px';
+        } else if (fontScale === 'comfortable') {
+            doc.body.style.fontSize = '17px';
+        } else {
+            doc.body.style.removeProperty('font-size');
+        }
+
+        // Styles boutons, cartes, rythme, animations, hero et en-tête
+        if (buttonStyle !== 'solid') doc.body.classList.add(`btn-style-${buttonStyle}`);
+        if (cardStyle !== 'bordered') doc.body.classList.add(`card-style-${cardStyle}`);
+        if (spacingScale !== 'balanced') doc.body.classList.add(`spacing-${spacingScale}`);
+        if (motionLevel !== 'fluid') doc.body.classList.add(`motion-${motionLevel}`);
+        if (heroLayout !== 'centered') doc.body.classList.add(`hero-style-${heroLayout}`);
+        if (!stickyHeader) doc.body.classList.add('header-static');
 
         const skillsSection = doc.querySelector('[data-editable-section="skills"]') || doc.querySelector('#skills-title')?.closest('section');
         if (skillsSection) skillsSection.hidden = !showSkills;
@@ -1114,8 +1163,8 @@ export function initPreviewSync({
     }
 
     const appearanceForm = document.querySelector('[data-appearance-form]');
-    if (appearanceForm) {
-        bindSpotlightFields(appearanceForm);
+    if (appearanceForm && statusBar && statusText && !selectModeBtn) {
+        setPreviewStatus('idle', 'Aperçu en direct · toutes vos modifications apparaissent instantanément');
     }
 
     // Aperçu live des blocs modulaires via POST /admin/apercu/blocs (debouncé 400ms)
