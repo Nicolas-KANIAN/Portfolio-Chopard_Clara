@@ -167,6 +167,7 @@ final class AdminDashboardTest extends WebTestCase
             '/admin/parcours/' . $firstJourney->getId() . '/modifier',
             '/admin/contenus?onglet=accueil',
             '/admin/contenus?onglet=cuisine',
+            '/admin/contenus?onglet=reservation',
             '/admin/contenus?onglet=coordonnees',
             '/admin/medias',
             '/admin/medias/liste',
@@ -235,6 +236,54 @@ final class AdminDashboardTest extends WebTestCase
         $contentsProjects = json_decode($contentsProjectsJson, true, 512, JSON_THROW_ON_ERROR);
         self::assertIsArray($contentsProjects);
         self::assertNotEmpty($contentsProjects, 'data-admin-projects doit être fourni sur /admin/contenus.');
+
+        // Expérience marquante intégrée directement dans /admin/parcours
+        $journeyAdminCheck = $client->request('GET', '/admin/parcours');
+        self::assertSame(1, $journeyAdminCheck->filter('#journey-highlight-card [data-highlight-form]')->count());
+        self::assertStringNotContainsString('Textes et pages → Coordonnées et Parcours', $journeyAdminCheck->text());
+
+        // Onglet Page en ligne actif par défaut sur un projet existant + accordéon Options avancées
+        $projEditCrawler = $client->request('GET', '/admin/projets/' . $nonnaId . '/modifier');
+        self::assertSame(1, $projEditCrawler->filter('[data-preview-pane-toggle="page"].is-active')->count());
+        self::assertNull($projEditCrawler->filter('[data-preview-pane="page"]')->attr('hidden'));
+        self::assertSame(1, $projEditCrawler->filter('#project-advanced-options')->count());
+
+        // data-editable-key="status_contact_title" présent sur /la-reservation
+        $contactPageCrawler = $client->request('GET', '/la-reservation');
+        self::assertSame(1, $contactPageCrawler->filter('[data-editable-key="status_contact_title"]')->count());
+        self::assertSame(1, $contactPageCrawler->filter('[data-editable-key="status_contact_text"]')->count());
+
+        // Endpoint POST /admin/apercu/blocs : CSRF invalide -> 403, CSRF valide -> 200 assaini (anti-XSS)
+        $blocksPreviewCsrf = (string) $projEditCrawler->filter('body')->attr('data-blocks-preview-csrf');
+        $client->request('POST', '/admin/apercu/blocs', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode([
+            '_csrf_token' => 'invalide',
+            'blocksJson' => '[]',
+        ], JSON_THROW_ON_ERROR));
+        self::assertResponseStatusCodeSame(403);
+
+        $client->request('POST', '/admin/apercu/blocs', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode([
+            '_csrf_token' => $blocksPreviewCsrf,
+            'blocksJson' => json_encode([
+                [
+                    'type' => 'text',
+                    'heading' => 'Aperçu <script>alert(1)</script>',
+                    'body' => 'Bloc sûr.',
+                    'align' => 'left',
+                ],
+                [
+                    'type' => 'media_cta',
+                    'mode' => 'cta',
+                    'ctaLabel' => 'Bloqué',
+                    'ctaUrl' => 'javascript:alert(1)',
+                ],
+            ], JSON_THROW_ON_ERROR),
+        ], JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+        $previewBlocksData = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame(2, $previewBlocksData['count']);
+        self::assertStringNotContainsString('<script>alert(1)</script>', $previewBlocksData['html']);
+        self::assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $previewBlocksData['html']);
+        self::assertStringNotContainsString('javascript:alert(1)', $previewBlocksData['html']);
 
         $appearanceCrawler = $client->request('GET', '/admin/apparence');
         self::assertSame(1, $appearanceCrawler->filter('[data-studio-preview]')->count());
@@ -705,6 +754,71 @@ final class AdminDashboardTest extends WebTestCase
                 $em2->remove($testAdmin);
                 $em2->flush();
             }
+        }
+    }
+
+    public function testDraftProjectPreviewAndAnonymousBlocksPreviewGuard(): void
+    {
+        $client = static::createClient();
+        $container = self::getContainer();
+
+        /** @var EntityManagerInterface $em */
+        $em = $container->get(EntityManagerInterface::class);
+        /** @var AdminUserRepository $userRepo */
+        $userRepo = $container->get(AdminUserRepository::class);
+        /** @var UserPasswordHasherInterface $hasher */
+        $hasher = $container->get(UserPasswordHasherInterface::class);
+        /** @var ProjectRepository $projectRepo */
+        $projectRepo = $container->get(ProjectRepository::class);
+
+        // Endpoint POST /admin/apercu/blocs refusé en anonyme
+        $client->request('POST', '/admin/apercu/blocs', [], [], ['CONTENT_TYPE' => 'application/json'], '{"blocksJson":"[]"}');
+        self::assertResponseRedirects('/admin/connexion');
+
+        $project = $projectRepo->findOneBy(['slug' => 'couverture-comme-la-nonna']);
+        self::assertNotNull($project);
+        $projectId = $project->getId();
+        $wasPublished = $project->isPublished();
+
+        $admin = $userRepo->findOneByEmail(self::TEST_EMAIL);
+        if ($admin === null) {
+            $admin = new AdminUser(self::TEST_EMAIL);
+            $admin->setRoles(['ROLE_ADMIN']);
+            $admin->setPassword($hasher->hashPassword($admin, self::TEST_PASS));
+            $em->persist($admin);
+        }
+        $project->setPublished(false);
+        $em->flush();
+
+        try {
+            // Anonyme : 404 même avec ?admin_preview=1
+            $client->request('GET', '/a-la-carte/couverture-comme-la-nonna');
+            self::assertResponseStatusCodeSame(404);
+            $client->request('GET', '/a-la-carte/couverture-comme-la-nonna?admin_preview=1');
+            self::assertResponseStatusCodeSame(404);
+
+            // Connexion ROLE_ADMIN : 200 avec ?admin_preview=1 + bandeau brouillon
+            $loginCrawler = $client->request('GET', '/admin/connexion');
+            $client->submit($loginCrawler->selectButton('Se connecter')->form([
+                '_username' => self::TEST_EMAIL,
+                '_password' => self::TEST_PASS,
+            ]));
+            $client->followRedirect();
+
+            $draftPreview = $client->request('GET', '/a-la-carte/couverture-comme-la-nonna?admin_preview=1');
+            self::assertResponseIsSuccessful();
+            self::assertSame(1, $draftPreview->filter('.admin-draft-banner')->count());
+        } finally {
+            $em2 = self::getContainer()->get(EntityManagerInterface::class);
+            $managedProj = self::getContainer()->get(ProjectRepository::class)->find($projectId);
+            if ($managedProj !== null) {
+                $managedProj->setPublished($wasPublished);
+            }
+            $testAdmin = self::getContainer()->get(AdminUserRepository::class)->findOneByEmail(self::TEST_EMAIL);
+            if ($testAdmin !== null) {
+                $em2->remove($testAdmin);
+            }
+            $em2->flush();
         }
     }
 }

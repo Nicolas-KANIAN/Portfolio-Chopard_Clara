@@ -28,6 +28,8 @@
         data-media-list-url="{{ path('app_admin_media_list') }}"
         data-media-upload-url="{{ path('app_admin_media_upload') }}"
         data-media-csrf="{{ csrf_token('media_upload') }}"
+        data-blocks-preview-url="{{ path('app_admin_preview_blocks') }}"
+        data-blocks-preview-csrf="{{ csrf_token('preview_blocks') }}"
         data-admin-urls="{{ adminUrls|json_encode|e('html_attr') }}"
         data-admin-projects="{{ quickProjects|json_encode|e('html_attr') }}"
         {% if adminTabInit %} data-admin-tab-init="1"{% endif %}

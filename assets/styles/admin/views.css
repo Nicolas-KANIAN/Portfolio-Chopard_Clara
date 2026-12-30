@@ -640,19 +640,6 @@
         gap: 0.45rem;
         padding: 0.4rem 0.7rem;
     }
-
-    .admin-row--draggable {
-        grid-template-columns: 20px 58px minmax(0, 1fr);
-    }
-
-    .admin-row--draggable.admin-row--no-thumb {
-        grid-template-columns: 20px minmax(0, 1fr);
-    }
-
-    .admin-row--draggable .admin-row__actions {
-        grid-column: 2 / -1;
-        justify-content: flex-start;
-    }
 }
 
 /* -------------------- Responsive (< 1280px : tiroir d'aperçu pleine largeur) -------------------- */

@@ -276,16 +276,20 @@ final class AdminProjectController extends AbstractController
 
         // Validations avec retour HTTP 422 et conservation intégrale des saisies
         $validationError = null;
+        $openAdvanced = false;
         if ($title === '') {
             $validationError = 'Le titre du projet est obligatoire.';
         } else {
             $existingWithSlug = $this->projectRepository->findOneBy(['slug' => $slug]);
             if ($existingWithSlug !== null && $existingWithSlug->getId() !== $project->getId()) {
                 $validationError = 'Cette adresse web courte est déjà utilisée par un autre projet.';
+                $openAdvanced = true;
             } elseif ($externalUrl !== '' && !preg_match('#^https?://#i', $externalUrl)) {
                 $validationError = 'Le lien externe doit commencer par http:// ou https://.';
+                $openAdvanced = true;
             } elseif ($videoPath !== '' && !MediaLibraryService::isValidMediaPath($videoPath)) {
                 $validationError = 'Le chemin de la vidéo locale est invalide (format attendu : uploads/... ou images/...).';
+                $openAdvanced = true;
             }
         }
 
@@ -308,7 +312,7 @@ final class AdminProjectController extends AbstractController
             $project->setMedia($media);
             $this->addFlash('error', $validationError);
 
-            return $this->renderForm($project, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->renderForm($project, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY, $openAdvanced);
         }
 
         if ($videoPath !== '') {
@@ -377,7 +381,7 @@ final class AdminProjectController extends AbstractController
         return $raw;
     }
 
-    private function renderForm(Project $project, bool $isNew, int $status = Response::HTTP_OK): Response
+    private function renderForm(Project $project, bool $isNew, int $status = Response::HTTP_OK, bool $openAdvanced = false): Response
     {
         $ingredientsLines = [];
         foreach ($project->getIngredients() as $k => $v) {
@@ -389,6 +393,7 @@ final class AdminProjectController extends AbstractController
         return $this->render('admin/projects/form.html.twig', [
             'project' => $project,
             'isNew' => $isNew,
+            'openAdvanced' => $openAdvanced,
             'categories' => ProjectCategory::cases(),
             'templates' => ProjectTemplate::cases(),
             'descriptionText' => implode("\n\n", $project->getDescription()),

@@ -15,6 +15,8 @@ const FIELD_TO_EDITABLE_KEY = {
     about_intro_photo_alt: 'about-intro-photo',
     hat_image_0: 'hat-img-0',
     hat_image_1: 'hat-img-1',
+    hat_text_0: 'hat_title_0',
+    hat_text_1: 'hat_title_1',
     hl_image: 'hl-image',
     hl_period: 'hl_badge',
     skill_items_0: 'skill_title_0',
@@ -189,6 +191,10 @@ const scrollIframeToElement = (iframeWin, doc, target) => {
 
 const highlightAndFocusField = (fieldEl) => {
     if (!fieldEl) return false;
+    const detailsParent = fieldEl.closest('details');
+    if (detailsParent && !detailsParent.open) {
+        detailsParent.open = true;
+    }
     const container = fieldEl.closest('.admin-photo-card, .admin-field, .seo-group, .admin-row') || fieldEl;
     window.requestAnimationFrame(() => {
         scrollEditorToElement(container);
@@ -315,7 +321,7 @@ export function initPreviewSync({
         }
     };
 
-    const spotlightInIframe = (key, flash = true) => {
+    const spotlightInIframe = (key, flash = true, sourceEl = null) => {
         const doc = getIframeDoc();
         const iframeWin = iframe?.contentWindow || null;
         if (!doc || !key) return;
@@ -325,7 +331,17 @@ export function initPreviewSync({
         const target = doc.querySelector(`[data-editable-key="${key}"]`)
             || doc.querySelector(`[data-editable-section="${key}"]`)
             || doc.getElementById(key);
-        if (!target) return;
+        if (!target) {
+            lastSpotKey = null;
+            lastSpotLabel = '';
+            const fieldLocation = sourceEl?.closest?.('[data-field-location]')?.getAttribute('data-field-location') || '';
+            if (fieldLocation) {
+                setPreviewStatus('idle', `Affiché sur : ${fieldLocation}`);
+            } else {
+                setPreviewStatus('idle', 'Champ non affiché directement dans cette vue');
+            }
+            return;
+        }
 
         // Si la cible est un slide du carrousel « À la carte », l'activer avant de défiler
         const storyIndex = target.getAttribute?.('data-story-copy');
@@ -370,6 +386,8 @@ export function initPreviewSync({
             window.location.href = adminUrls.projectEdit.replace('__ID__', encodeURIComponent(value));
         } else if (type === 'journey' && adminUrls.journeyEdit && value) {
             window.location.href = adminUrls.journeyEdit.replace('__ID__', encodeURIComponent(value));
+        } else if (type === 'journey_highlight' && adminUrls.journey) {
+            window.location.href = `${adminUrls.journey}?focus=${encodeURIComponent(key)}`;
         } else if (type === 'appearance' && adminUrls.appearance) {
             window.location.href = `${adminUrls.appearance}?focus=${encodeURIComponent(key)}`;
         }
@@ -568,15 +586,81 @@ export function initPreviewSync({
             if (doc.querySelector('[data-editable-key="qualities"]')) setIframeList(doc, '[data-editable-key="qualities"]', val('qualities'), 'tag-item');
             if (doc.querySelector('[data-editable-key="values"]')) setIframeList(doc, '[data-editable-key="values"]', val('values'));
             if (doc.querySelector('[data-editable-key="technical_skills"]')) setIframeList(doc, '[data-editable-key="technical_skills"]', val('technical_skills'));
-        } else if (tab === 'coordonnees') {
-            setIframeText(doc, '#highlight-exp-title', val('hl_title'));
-            setIframeText(doc, '.highlight-exp__quote', val('hl_quote'));
-            setIframeText(doc, '[data-editable-key="hl_description"]', val('hl_description'));
-            setIframeText(doc, '[data-editable-key="hl_badge"]', `${val('hl_badge')} · ${val('hl_period')}`);
+        } else if (tab === 'reservation' || tab === 'coordonnees') {
+            const titleVal = val('status_contact_title');
+            setIframeText(doc, '[data-editable-key="status_contact_title"]', titleVal ? `${titleVal} :` : '');
+            setIframeText(doc, '[data-editable-key="status_contact_text"]', val('status_contact_text'));
             setIframeText(doc, '[data-editable-key="contact_city"]', val('contact_city'));
             setIframeText(doc, '[data-editable-key="contact_mobility"]', val('contact_mobility'));
-            setIframeImageSrc(doc, '.highlight-collage__main img', resolveInputMediaUrl(form, 'hl_image'));
+            const liLink = doc.querySelector('[data-editable-key="linkedin_url"]');
+            const liUrl = val('linkedin_url');
+            if (liLink && /^https?:\/\//i.test(liUrl)) {
+                liLink.setAttribute('href', liUrl);
+            }
         }
+    };
+
+    const syncHighlightToIframe = () => {
+        const form = document.querySelector('[data-highlight-form]');
+        const doc = getIframeDoc();
+        if (!form || !doc) return;
+        const val = (name) => form.querySelector(`[name="${name}"]`)?.value ?? '';
+        setIframeText(doc, '#highlight-exp-title', val('hl_title'));
+        setIframeText(doc, '.highlight-exp__quote', val('hl_quote'));
+        setIframeText(doc, '[data-editable-key="hl_description"]', val('hl_description'));
+        setIframeText(doc, '[data-editable-key="hl_badge"]', `${val('hl_badge')} · ${val('hl_period')}`);
+        setIframeImageSrc(doc, '.highlight-collage__main img', resolveInputMediaUrl(form, 'hl_image'));
+    };
+
+    const syncProjectToIframe = () => {
+        const form = document.querySelector('[data-project-form]');
+        const doc = getIframeDoc();
+        if (!form || !doc) return;
+        const val = (name) => form.querySelector(`[name="${name}"]`)?.value ?? '';
+
+        const titleVal = val('title');
+        setIframeText(doc, '[data-editable-key="title"]', titleVal);
+        setIframeText(doc, '[data-project-title-crumb]', titleVal);
+
+        const subtitleEl = doc.querySelector('[data-editable-key="subtitle"]');
+        const subtitleVal = val('subtitle');
+        if (subtitleEl) {
+            subtitleEl.textContent = subtitleVal;
+            subtitleEl.hidden = subtitleVal.trim() === '';
+        }
+
+        setIframeText(doc, '[data-editable-key="summary"]', val('summary'));
+        setIframeText(doc, '[data-editable-key="discipline"]', val('discipline'));
+        setIframeText(doc, '[data-editable-key="yearLabel"]', val('yearLabel'));
+
+        const catSel = form.querySelector('select[name="category"]');
+        const catLabel = catSel?.selectedOptions?.[0]?.textContent?.trim() || '';
+        const catValue = catSel?.value || '';
+        const badgeEl = doc.querySelector('[data-editable-key="category"]');
+        if (badgeEl && catLabel) {
+            badgeEl.textContent = catLabel;
+            Array.from(badgeEl.classList).forEach((cls) => {
+                if (cls.startsWith('badge--')) badgeEl.classList.remove(cls);
+            });
+            if (catValue) badgeEl.classList.add(`badge--${catValue}`);
+        }
+
+        const descContainer = doc.querySelector('[data-editable-key="description"]');
+        if (descContainer) {
+            const parts = val('description').split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
+            descContainer.textContent = '';
+            parts.forEach((part) => {
+                const p = doc.createElement('p');
+                p.textContent = part;
+                descContainer.appendChild(p);
+            });
+        }
+
+        const localCoverImg = form.querySelector('[data-media-target-preview]');
+        const coverUrl = (localCoverImg?.src && localCoverImg.src.startsWith('blob:'))
+            ? localCoverImg.src
+            : resolveInputMediaUrl(form, 'cover');
+        setIframeImageSrc(doc, '[data-editable-key="cover"]', coverUrl);
     };
 
     const initLoadedIframe = () => {
@@ -607,13 +691,16 @@ export function initPreviewSync({
             form.addEventListener(evt, (event) => {
                 const target = event.target;
                 const name = target?.getAttribute?.('name') || '';
+                if (name === 'contentBlocksJson') {
+                    return;
+                }
                 if (name === 'theme' || name === 'accent') {
                     const iframeWin = iframe?.contentWindow;
                     iframeWin?.scrollTo({ top: 0, behavior: 'smooth' });
                     return;
                 }
                 const key = resolveEditableKeyFromElement(target);
-                if (key) spotlightInIframe(key, true);
+                if (key) spotlightInIframe(key, true, target);
             });
         });
     };
@@ -629,9 +716,81 @@ export function initPreviewSync({
         bindSpotlightFields(contentsForm);
     }
 
+    const highlightForm = document.querySelector('[data-highlight-form]');
+    if (highlightForm) {
+        highlightForm.addEventListener('input', syncHighlightToIframe);
+        highlightForm.addEventListener('change', syncHighlightToIframe);
+        bindSpotlightFields(highlightForm);
+    }
+
+    const projectForm = document.querySelector('[data-project-form]');
+    if (projectForm) {
+        projectForm.addEventListener('input', syncProjectToIframe);
+        projectForm.addEventListener('change', syncProjectToIframe);
+        bindSpotlightFields(projectForm);
+    }
+
     const appearanceForm = document.querySelector('[data-appearance-form]');
     if (appearanceForm) {
         bindSpotlightFields(appearanceForm);
+    }
+
+    // Aperçu live des blocs modulaires via POST /admin/apercu/blocs (debouncé 400ms)
+    const blocksPreviewUrl = document.body?.getAttribute('data-blocks-preview-url') || '';
+    const blocksPreviewCsrf = document.body?.getAttribute('data-blocks-preview-csrf') || '';
+    const blocksInput = document.querySelector('[data-blocks-input]');
+    let blocksTimer = null;
+    let blocksReqSeq = 0;
+
+    if (blocksInput && blocksPreviewUrl && blocksPreviewCsrf && iframe) {
+        const requestBlocksPreview = () => {
+            const doc = getIframeDoc();
+            const slot = doc?.querySelector('[data-live-blocks-container]');
+            if (!doc || !slot) return;
+            const currentSeq = ++blocksReqSeq;
+
+            fetch(blocksPreviewUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    _csrf_token: blocksPreviewCsrf,
+                    blocksJson: blocksInput.value || '[]',
+                }),
+            })
+                .then((res) => (res.ok ? res.json() : null))
+                .then((data) => {
+                    if (!data || currentSeq !== blocksReqSeq) return;
+                    const liveDoc = getIframeDoc();
+                    const liveSlot = liveDoc?.querySelector('[data-live-blocks-container]');
+                    if (!liveDoc || !liveSlot) return;
+
+                    const parsed = new DOMParser().parseFromString(String(data.html || ''), 'text/html');
+                    liveSlot.textContent = '';
+                    Array.from(parsed.body.childNodes).forEach((node) => {
+                        liveSlot.appendChild(liveDoc.importNode(node, true));
+                    });
+
+                    const section = liveSlot.closest('[data-live-blocks-section]');
+                    if (section) {
+                        section.hidden = (data.count || 0) === 0;
+                    }
+                    if ((data.count || 0) > 0) {
+                        scrollIframeToElement(iframe.contentWindow, liveDoc, liveSlot);
+                        setPreviewStatus('active', 'Blocs mis à jour dans l’aperçu (non enregistrés)');
+                    } else {
+                        restoreIdleOrActiveStatus();
+                    }
+                })
+                .catch((err) => {
+                    console.error('[Studio Admin][Blocks Preview]', err);
+                });
+        };
+
+        blocksInput.addEventListener('change', () => {
+            if (blocksTimer !== null) window.clearTimeout(blocksTimer);
+            blocksTimer = window.setTimeout(requestBlocksPreview, 400);
+        });
     }
 
     return {

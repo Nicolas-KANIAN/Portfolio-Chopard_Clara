@@ -8,6 +8,7 @@ use App\Entity\JourneyEntry;
 use App\Repository\JourneyEntryRepository;
 use App\Service\MediaLibraryService;
 use App\Service\MediaUploader;
+use App\Service\SiteContentProvider;
 use App\Service\SortableOrderService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -27,6 +28,7 @@ final class AdminJourneyController extends AbstractController
         private readonly JourneyEntryRepository $journeyRepository,
         private readonly MediaUploader $mediaUploader,
         private readonly SortableOrderService $orderService,
+        private readonly SiteContentProvider $contentProvider,
     ) {
     }
 
@@ -38,7 +40,34 @@ final class AdminJourneyController extends AbstractController
             'experiences' => $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_EXPERIENCES),
             'benevolat' => $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_BENEVOLAT),
             'formations' => $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_FORMATIONS),
+            'highlight' => $this->contentProvider->get(SiteContentProvider::KEY_JOURNEY_HIGHLIGHT),
+            'defaultHighlightImage' => SiteContentProvider::DEFAULT_HIGHLIGHT_IMAGE,
         ]);
+    }
+
+    #[Route('/experience-marquante', name: 'app_admin_journey_highlight', methods: ['POST'])]
+    public function saveHighlight(Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('journey_highlight', (string) $request->request->get('_csrf_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+
+        $currentHighlight = $this->contentProvider->get(SiteContentProvider::KEY_JOURNEY_HIGHLIGHT);
+        $this->contentProvider->save(SiteContentProvider::KEY_JOURNEY_HIGHLIGHT, array_merge($currentHighlight, [
+            'badge' => trim((string) $request->request->get('hl_badge', $currentHighlight['badge'] ?? '')),
+            'title' => trim((string) $request->request->get('hl_title', $currentHighlight['title'] ?? '')),
+            'period' => trim((string) $request->request->get('hl_period', $currentHighlight['period'] ?? '')),
+            'quote' => trim((string) $request->request->get('hl_quote', $currentHighlight['quote'] ?? '')),
+            'description' => trim((string) $request->request->get('hl_description', $currentHighlight['description'] ?? '')),
+            'image' => MediaLibraryService::safeMediaPath(
+                (string) $request->request->get('hl_image'),
+                SiteContentProvider::DEFAULT_HIGHLIGHT_IMAGE
+            ),
+        ]));
+
+        $this->addFlash('success', 'L’expérience marquante a bien été mise à jour.');
+
+        return $this->redirectToRoute('app_admin_journey');
     }
 
     #[Route('/nouveau', name: 'app_admin_journey_new', methods: ['GET', 'POST'])]

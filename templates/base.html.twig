@@ -60,6 +60,11 @@
         {% include 'partials/_header.html.twig' %}
 
         <main id="main-content">
+            {% if isDraftPreview|default(false) and isAdminPreview %}
+                <div class="admin-draft-banner" role="status">
+                    Brouillon · aperçu administrateur uniquement (invisible sur le site public)
+                </div>
+            {% endif %}
             {% block body %}{% endblock %}
         </main>
 

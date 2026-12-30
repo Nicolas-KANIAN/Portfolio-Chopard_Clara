@@ -18,7 +18,7 @@
     {% set edit_url = path('app_admin_project_edit', {id: project.id}) %}
     {% set edit_label = 'Modifier ce projet' %}
 {% elseif current_route == 'app_contact' %}
-    {% set edit_url = path('app_admin_contents', {onglet: 'coordonnees'}) %}
+    {% set edit_url = path('app_admin_contents', {onglet: 'reservation'}) %}
     {% set edit_label = 'Modifier cette page' %}
 {% endif %}
 

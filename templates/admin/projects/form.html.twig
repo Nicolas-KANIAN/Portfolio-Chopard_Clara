@@ -10,7 +10,7 @@
 {% block body %}
     <div class="studio-split">
         <div class="studio-editor">
-            <form method="post" enctype="multipart/form-data" class="studio-editor__form" data-dirty-form data-live-card-form data-loading-submit>
+            <form method="post" enctype="multipart/form-data" class="studio-editor__form" data-dirty-form data-live-card-form data-project-form data-loading-submit>
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token(isNew ? 'project_new' : 'project_edit_' ~ project.id) }}">
 
                 <div class="studio-toolbar" data-sticky-save>
@@ -68,19 +68,13 @@
 
                 <section class="admin-card">
                     <div class="admin-card__head">
-                        <h2>2. Identité du projet</h2>
+                        <h2>2. L’essentiel</h2>
                     </div>
 
                     <div class="admin-form-grid">
-                        <div class="admin-field">
+                        <div class="admin-field admin-field--full">
                             <label for="title">Titre du projet *</label>
                             <input type="text" id="title" name="title" value="{{ project.title }}" required>
-                        </div>
-
-                        <div class="admin-field">
-                            <label for="slug">Adresse web courte</label>
-                            <input type="text" id="slug" name="slug" value="{{ project.slug }}" placeholder="Créée automatiquement si vide">
-                            <span class="admin-help">Exemple : affiche-salon-chocolat</span>
                         </div>
 
                         <div class="admin-field admin-field--full">
@@ -98,15 +92,6 @@
                         </div>
 
                         <div class="admin-field">
-                            <label for="mockup">Cadre d’aperçu sur À la carte</label>
-                            <select id="mockup" name="mockup">
-                                {% for key, label in {editorial: 'Cadre éditorial', book: 'Livre', magazine: 'Magazine', browser: 'Navigateur web', cinema: 'Écran vidéo 16:9'} %}
-                                    <option value="{{ key }}"{% if project.mockup == key %} selected{% endif %}>{{ label }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-
-                        <div class="admin-field">
                             <label for="discipline">Discipline</label>
                             <input type="text" id="discipline" name="discipline" value="{{ project.discipline }}" placeholder="Ex. Édition culinaire">
                         </div>
@@ -116,19 +101,9 @@
                             <input type="text" id="yearLabel" name="yearLabel" value="{{ project.yearLabel }}" placeholder="Ex. 2026 ou 2025-2026">
                         </div>
 
-                        <div class="admin-field">
-                            <label for="numberLabel">Numéro affiché</label>
-                            <input type="text" id="numberLabel" name="numberLabel" value="{{ project.numberLabel }}" placeholder="Ex. Projet n° 01">
-                        </div>
-
-                        <div class="admin-field">
-                            <label for="noteLabel">Petite étiquette (titre)</label>
-                            <input type="text" id="noteLabel" name="noteLabel" value="{{ project.noteLabel }}">
-                        </div>
-
                         <div class="admin-field admin-field--full">
-                            <label for="noteText">Petite étiquette (texte)</label>
-                            <input type="text" id="noteText" name="noteText" value="{{ project.noteText }}">
+                            <label for="summary">Résumé court (accueil et carte)</label>
+                            <textarea id="summary" name="summary" rows="3">{{ project.summary }}</textarea>
                         </div>
 
                         <div class="admin-field admin-field--full">
@@ -143,25 +118,10 @@
 
                 <section class="admin-card">
                     <div class="admin-card__head">
-                        <h2>3. Contenu éditorial</h2>
+                        <h2>3. Contenu détaillé</h2>
                     </div>
 
                     <div class="admin-form-grid">
-                        <div class="admin-field admin-field--full">
-                            <label for="summary">Résumé court (accueil et carte)</label>
-                            <textarea id="summary" name="summary" rows="3">{{ project.summary }}</textarea>
-                        </div>
-
-                        <div class="admin-field">
-                            <label for="contextShort">Les ingrédients (résumé court)</label>
-                            <textarea id="contextShort" name="contextShort" rows="3">{{ project.contextShort }}</textarea>
-                        </div>
-
-                        <div class="admin-field">
-                            <label for="deliverablesShort">Le dressage / livrables</label>
-                            <textarea id="deliverablesShort" name="deliverablesShort" rows="3">{{ project.deliverablesShort }}</textarea>
-                        </div>
-
                         <div class="admin-field admin-field--full">
                             <label for="description">Description détaillée</label>
                             <textarea id="description" name="description" rows="6">{{ descriptionText }}</textarea>
@@ -185,44 +145,9 @@
                     </div>
                 </section>
 
-                <details class="admin-card admin-details"{% if project.externalUrl or project.media.videoPath|default('') %} open{% endif %}>
-                    <summary class="admin-details__summary">
-                        <span>4. Liens externes et vidéo (optionnel)</span>
-                        <span class="admin-details__chevron" aria-hidden="true">▾</span>
-                    </summary>
-                    <div class="admin-details__body">
-                        <div class="admin-form-grid">
-                            <div class="admin-field">
-                                <label for="externalUrl">Lien externe</label>
-                                <input type="url" id="externalUrl" name="externalUrl" value="{{ project.externalUrl }}" placeholder="https://...">
-                            </div>
-
-                            <div class="admin-field">
-                                <label for="externalLabel">Libellé du bouton externe</label>
-                                <input type="text" id="externalLabel" name="externalLabel" value="{{ project.externalLabel }}" placeholder="Visiter le site">
-                            </div>
-
-                            <div class="admin-field admin-field--full">
-                                <label for="externalNote">Note si lien indisponible</label>
-                                <input type="text" id="externalNote" name="externalNote" value="{{ project.externalNote }}">
-                            </div>
-
-                            <div class="admin-field">
-                                <label for="videoPath">Chemin vidéo locale</label>
-                                <input type="text" id="videoPath" name="videoPath" value="{{ project.media.videoPath|default('') }}" placeholder="uploads/projets/pub-caudalie.mp4">
-                            </div>
-
-                            <div class="admin-field">
-                                <label for="videoNote">Note sous la vidéo</label>
-                                <input type="text" id="videoNote" name="videoNote" value="{{ project.media.videoNote|default('') }}">
-                            </div>
-                        </div>
-                    </div>
-                </details>
-
                 <section class="admin-card">
                     <div class="admin-card__head">
-                        <h2>5. Couverture et galerie rapide</h2>
+                        <h2>4. Couverture et galerie rapide</h2>
                     </div>
 
                     <div class="admin-form-grid">
@@ -264,6 +189,84 @@
 
                 {% include 'admin/partials/_block_builder.html.twig' with {blocksJson: blocksJson|default('[]')} only %}
 
+                <details class="admin-card admin-details" id="project-advanced-options"{% if openAdvanced|default(false) %} open{% endif %}>
+                    <summary class="admin-details__summary">
+                        <span class="admin-details__title-group">
+                            <span>Options avancées (adresse web, liens externes, vidéo, étiquettes)</span>
+                            <span class="admin-help">Réglages optionnels pour personnaliser les cartes et l’URL</span>
+                        </span>
+                        <span class="admin-details__chevron" aria-hidden="true">▾</span>
+                    </summary>
+                    <div class="admin-details__body">
+                        <div class="admin-form-grid">
+                            <div class="admin-field">
+                                <label for="slug">Adresse web courte</label>
+                                <input type="text" id="slug" name="slug" value="{{ project.slug }}" placeholder="Créée automatiquement si vide">
+                                <span class="admin-help">Exemple : affiche-salon-chocolat</span>
+                            </div>
+
+                            <div class="admin-field">
+                                <label for="numberLabel">Numéro affiché</label>
+                                <input type="text" id="numberLabel" name="numberLabel" value="{{ project.numberLabel }}" placeholder="Ex. Projet n° 01">
+                            </div>
+
+                            <div class="admin-field">
+                                <label for="mockup">Cadre d’aperçu sur À la carte</label>
+                                <select id="mockup" name="mockup">
+                                    {% for key, label in {editorial: 'Cadre éditorial', book: 'Livre', magazine: 'Magazine', browser: 'Navigateur web', cinema: 'Écran vidéo 16:9'} %}
+                                        <option value="{{ key }}"{% if project.mockup == key %} selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="admin-field">
+                                <label for="noteLabel">Petite étiquette (titre)</label>
+                                <input type="text" id="noteLabel" name="noteLabel" value="{{ project.noteLabel }}">
+                            </div>
+
+                            <div class="admin-field admin-field--full">
+                                <label for="noteText">Petite étiquette (texte)</label>
+                                <input type="text" id="noteText" name="noteText" value="{{ project.noteText }}">
+                            </div>
+
+                            <div class="admin-field">
+                                <label for="contextShort">Les ingrédients (résumé court)</label>
+                                <textarea id="contextShort" name="contextShort" rows="3">{{ project.contextShort }}</textarea>
+                            </div>
+
+                            <div class="admin-field">
+                                <label for="deliverablesShort">Le dressage / livrables</label>
+                                <textarea id="deliverablesShort" name="deliverablesShort" rows="3">{{ project.deliverablesShort }}</textarea>
+                            </div>
+
+                            <div class="admin-field">
+                                <label for="externalUrl">Lien externe</label>
+                                <input type="url" id="externalUrl" name="externalUrl" value="{{ project.externalUrl }}" placeholder="https://...">
+                            </div>
+
+                            <div class="admin-field">
+                                <label for="externalLabel">Libellé du bouton externe</label>
+                                <input type="text" id="externalLabel" name="externalLabel" value="{{ project.externalLabel }}" placeholder="Visiter le site">
+                            </div>
+
+                            <div class="admin-field admin-field--full">
+                                <label for="externalNote">Note si lien indisponible</label>
+                                <input type="text" id="externalNote" name="externalNote" value="{{ project.externalNote }}">
+                            </div>
+
+                            <div class="admin-field">
+                                <label for="videoPath">Chemin vidéo locale</label>
+                                <input type="text" id="videoPath" name="videoPath" value="{{ project.media.videoPath|default('') }}" placeholder="uploads/projets/pub-caudalie.mp4">
+                            </div>
+
+                            <div class="admin-field">
+                                <label for="videoNote">Note sous la vidéo</label>
+                                <input type="text" id="videoNote" name="videoNote" value="{{ project.media.videoNote|default('') }}">
+                            </div>
+                        </div>
+                    </div>
+                </details>
+
                 <div class="admin-form-actions">
                     <button type="submit" class="btn-primary" data-loading-label="Enregistrement…">{{ isNew ? 'Créer le projet' : 'Enregistrer les modifications' }}</button>
                     <a href="{{ path('app_admin_projects') }}" class="btn-secondary">Annuler</a>
@@ -297,12 +300,22 @@
             <div class="studio-preview-card studio-preview-card--fill">
                 <div class="studio-preview__bar">
                     <div class="studio-preview__title-group">
-                        <span class="studio-preview__dot" aria-hidden="true"></span>
+                        <span class="studio-preview__dot{% if not isNew and not project.published %} studio-preview__dot--draft{% endif %}" aria-hidden="true"></span>
                         <span class="studio-preview__page-name" data-preview-page-name>{{ project.title ?: 'Nouveau projet' }}</span>
+                        {% if not isNew and not project.published %}
+                            <span class="admin-badge admin-badge--draft">Brouillon</span>
+                        {% endif %}
                     </div>
                     <div class="studio-preview__tools">
-                        {% if not isNew and project.published %}
-                            <a href="{{ path('app_project_show', {slug: project.slug}) }}" class="btn-icon" data-preview-open-tab target="_blank" rel="noopener noreferrer" title="Ouvrir dans un onglet" aria-label="Ouvrir dans un onglet">
+                        {% if not isNew %}
+                            <button type="button" class="btn-select-mode is-active" aria-pressed="true" data-preview-select-mode title="Cliquer directement sur un élément pour le modifier">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
+                                <span>Sélection directe</span>
+                            </button>
+                            <button type="button" class="btn-icon" data-preview-refresh title="Actualiser l’aperçu" aria-label="Actualiser l’aperçu">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                            </button>
+                            <a href="{{ path('app_project_show', project.published ? {slug: project.slug} : {slug: project.slug, admin_preview: 1}) }}" class="btn-icon" data-preview-open-tab target="_blank" rel="noopener noreferrer" title="Ouvrir dans un onglet" aria-label="Ouvrir dans un onglet">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                             </a>
                         {% endif %}
@@ -310,14 +323,26 @@
                     </div>
                 </div>
 
-                {% if not isNew and project.published %}
+                {% if not isNew %}
                     <div class="studio-preview__tabs">
-                        <button type="button" class="studio-preview__tab is-active" data-preview-pane-toggle="card">Carte en direct</button>
-                        <button type="button" class="studio-preview__tab" data-preview-pane-toggle="page">Page en ligne</button>
+                        <button type="button" class="studio-preview__tab is-active" data-preview-pane-toggle="page">Page en ligne</button>
+                        <button type="button" class="studio-preview__tab" data-preview-pane-toggle="card">Aperçu dans À la carte</button>
                     </div>
                 {% endif %}
 
-                <div class="studio-preview__pane" data-preview-pane="card">
+                {% if not isNew %}
+                    <div class="studio-preview__pane" data-preview-pane="page">
+                        <div class="studio-preview__viewport" data-preview-viewport data-preview-adaptive>
+                            <iframe src="{{ path('app_project_show', {slug: project.slug, admin_preview: 1}) }}" title="Page du projet" class="studio-preview__iframe" data-preview-iframe></iframe>
+                        </div>
+                        <div class="studio-preview__status is-idle" data-preview-status aria-live="polite">
+                            <span class="studio-preview__status-dot" aria-hidden="true"></span>
+                            <span class="studio-preview__status-text" data-preview-status-text>{{ project.published ? 'Modifications affichées en direct · cliquez sur Enregistrer pour publier' : 'Aperçu brouillon visible par vous uniquement' }}</span>
+                        </div>
+                    </div>
+                {% endif %}
+
+                <div class="studio-preview__pane" data-preview-pane="card"{% if not isNew %} hidden{% endif %}>
                     <div class="studio-preview__body">
                         <article class="live-card-preview" data-live-card-preview>
                             <div class="live-card-preview__media">
@@ -334,18 +359,6 @@
                         </article>
                     </div>
                 </div>
-
-                {% if not isNew and project.published %}
-                    <div class="studio-preview__pane" data-preview-pane="page" hidden>
-                        <div class="studio-preview__viewport" data-preview-viewport data-preview-adaptive>
-                            <iframe src="{{ path('app_project_show', {slug: project.slug, admin_preview: 1}) }}" title="Page du projet" class="studio-preview__iframe" data-preview-iframe loading="lazy"></iframe>
-                        </div>
-                        <div class="studio-preview__status is-idle" data-preview-status aria-live="polite">
-                            <span class="studio-preview__status-dot" aria-hidden="true"></span>
-                            <span class="studio-preview__status-text" data-preview-status-text>Enregistrez vos modifications pour actualiser la page publiée</span>
-                        </div>
-                    </div>
-                {% endif %}
             </div>
         </aside>
     </div>

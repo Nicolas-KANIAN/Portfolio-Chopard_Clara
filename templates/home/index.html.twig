@@ -397,10 +397,12 @@
     </section>
     {% endif %}
 
-    {% if (homeBlocks|default([]))|length > 0 %}
-        <section class="section section--tight">
+    {% if (homeBlocks|default([]))|length > 0 or (is_granted('ROLE_ADMIN') and app.request and app.request.query.get('admin_preview') == '1') %}
+        <section class="section section--tight live-blocks-section" data-live-blocks-section{% if (homeBlocks|default([]))|length == 0 %} hidden{% endif %}>
             <div class="container">
-                {% include 'partials/_content_blocks.html.twig' with {blocks: homeBlocks} only %}
+                <div class="live-blocks-slot" data-live-blocks-container>
+                    {% include 'partials/_content_blocks.html.twig' with {blocks: homeBlocks|default([])} only %}
+                </div>
             </div>
         </section>
     {% endif %}

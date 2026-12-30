@@ -83,6 +83,22 @@ body.is-admin-preview .carte-story__scroll-hint {
     display: none !important;
 }
 
+.admin-draft-banner {
+    background: #FDF3E6;
+    border-bottom: 1px solid rgba(184, 107, 25, 0.35);
+    color: #7A430D;
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 0.45rem 1rem;
+    text-align: center;
+}
+
+.live-blocks-slot {
+    min-height: 1px;
+}
+
 /* 3. Mode « Sélection directe » sans étiquette flottante recouvrant le contenu
       (le libellé actif / survolé est affiché dans la barre de statut du Studio). */
 body.is-admin-preview.studio-select-mode [data-editable-key] {

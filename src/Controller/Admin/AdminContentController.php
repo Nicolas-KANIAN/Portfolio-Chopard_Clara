@@ -27,12 +27,19 @@ final class AdminContentController extends AbstractController
     public function index(Request $request): Response
     {
         $tab = (string) $request->query->get('onglet', 'accueil');
-        if (!in_array($tab, ['accueil', 'cuisine', 'coordonnees'], true)) {
+        if ($tab === 'coordonnees') {
+            $tab = 'reservation';
+        }
+        if (!in_array($tab, ['accueil', 'cuisine', 'reservation'], true)) {
             $tab = 'accueil';
         }
 
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('contents_' . $tab, (string) $request->request->get('_csrf_token'))) {
+            $csrfTab = (string) $request->query->get('onglet', $tab);
+            if (
+                !$this->isCsrfTokenValid('contents_' . $tab, (string) $request->request->get('_csrf_token'))
+                && !$this->isCsrfTokenValid('contents_' . $csrfTab, (string) $request->request->get('_csrf_token'))
+            ) {
                 throw $this->createAccessDeniedException('Jeton CSRF invalide.');
             }
 
@@ -41,7 +48,7 @@ final class AdminContentController extends AbstractController
             } elseif ($tab === 'cuisine') {
                 $warnings = $this->saveAbout($request);
             } else {
-                $warnings = $this->saveContactAndHighlight($request);
+                $warnings = $this->saveReservation($request);
             }
 
             $this->contentProvider->flush();
@@ -88,7 +95,7 @@ final class AdminContentController extends AbstractController
         $pageBlocksKey = match ($tab) {
             'accueil' => SiteContentProvider::KEY_HOME_BLOCKS,
             'cuisine' => SiteContentProvider::KEY_ABOUT_BLOCKS,
-            default => SiteContentProvider::KEY_JOURNEY_BLOCKS,
+            default => null,
         };
 
         return $this->render('admin/contents/index.html.twig', [
@@ -111,7 +118,9 @@ final class AdminContentController extends AbstractController
             'contact' => $contact,
             'highlight' => $highlight,
             'defaultHighlightImage' => SiteContentProvider::DEFAULT_HIGHLIGHT_IMAGE,
-            'blocksJson' => json_encode($this->contentProvider->getPageBlocks($pageBlocksKey), \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES) ?: '[]',
+            'blocksJson' => $pageBlocksKey !== null
+                ? (json_encode($this->contentProvider->getPageBlocks($pageBlocksKey), \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES) ?: '[]')
+                : '[]',
         ]);
     }
 
@@ -143,12 +152,10 @@ final class AdminContentController extends AbstractController
         ], false);
 
         $currentStatus = $this->contentProvider->getAlternanceStatus();
-        $this->contentProvider->save(SiteContentProvider::KEY_STATUS_ALTERNANCE, [
+        $this->contentProvider->save(SiteContentProvider::KEY_STATUS_ALTERNANCE, array_merge($currentStatus, [
             'shortLabel' => trim((string) $request->request->get('status_short', $currentStatus['shortLabel'] ?? '')),
             'heroMeta' => trim((string) $request->request->get('status_hero_meta', $currentStatus['heroMeta'] ?? '')),
-            'contactTitle' => trim((string) $request->request->get('status_contact_title', $currentStatus['contactTitle'] ?? '')),
-            'contactText' => trim((string) $request->request->get('status_contact_text', $currentStatus['contactText'] ?? '')),
-        ], false);
+        ]), false);
 
         $columns = [];
         for ($i = 0; $i < 2; $i++) {
@@ -236,7 +243,7 @@ final class AdminContentController extends AbstractController
     /**
      * @return list<string>
      */
-    private function saveContactAndHighlight(Request $request): array
+    private function saveReservation(Request $request): array
     {
         $warnings = [];
         $current = $this->contentProvider->getContactInfo();
@@ -258,22 +265,11 @@ final class AdminContentController extends AbstractController
             'mobility' => trim((string) $request->request->get('contact_mobility', $current['mobility'])),
         ], false);
 
-        $currentHighlight = $this->contentProvider->get(SiteContentProvider::KEY_JOURNEY_HIGHLIGHT);
-        $this->contentProvider->save(SiteContentProvider::KEY_JOURNEY_HIGHLIGHT, array_merge($currentHighlight, [
-            'badge' => trim((string) $request->request->get('hl_badge', $currentHighlight['badge'] ?? '')),
-            'title' => trim((string) $request->request->get('hl_title', $currentHighlight['title'] ?? '')),
-            'period' => trim((string) $request->request->get('hl_period', $currentHighlight['period'] ?? '')),
-            'quote' => trim((string) $request->request->get('hl_quote', $currentHighlight['quote'] ?? '')),
-            'description' => trim((string) $request->request->get('hl_description', $currentHighlight['description'] ?? '')),
-            'image' => MediaLibraryService::safeMediaPath((string) $request->request->get('hl_image'), SiteContentProvider::DEFAULT_HIGHLIGHT_IMAGE),
+        $currentStatus = $this->contentProvider->getAlternanceStatus();
+        $this->contentProvider->save(SiteContentProvider::KEY_STATUS_ALTERNANCE, array_merge($currentStatus, [
+            'contactTitle' => trim((string) $request->request->get('status_contact_title', $currentStatus['contactTitle'] ?? '')),
+            'contactText' => trim((string) $request->request->get('status_contact_text', $currentStatus['contactText'] ?? '')),
         ]), false);
-
-        $blocksJson = $request->request->get('contentBlocksJson');
-        if (is_string($blocksJson)) {
-            $this->contentProvider->save(SiteContentProvider::KEY_JOURNEY_BLOCKS, [
-                'blocks' => $this->blockSanitizer->sanitizeFromJson($blocksJson),
-            ], false);
-        }
 
         return $warnings;
     }
