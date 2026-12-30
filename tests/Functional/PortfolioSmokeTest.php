@@ -642,6 +642,35 @@ final class PortfolioSmokeTest extends WebTestCase
         self::assertStringContainsString('Veuillez cocher cette case pour accepter', $crawlerAfter->filter('[data-rgpd-error]')->text());
     }
 
+    public function testContactFormShowsErrorBannerWhenMessageTooShort(): void
+    {
+        $client = static::createClient([], ['REMOTE_ADDR' => '10.3.0.15']);
+        $crawler = $client->request('GET', '/la-reservation');
+
+        self::assertSame(1, $crawler->filter('[data-contact-error-banner][hidden]')->count());
+
+        /** @var ContactFormGuard $guard */
+        $guard = self::getContainer()->get(ContactFormGuard::class);
+        $past = $guard->createTimestampToken(time() - 10);
+
+        $shortForm = $crawler->selectButton('Envoyer la réservation')->form([
+            'contact[fullName]' => 'Camille Laurent',
+            'contact[email]' => 'camille@maison-exemple.fr',
+            'contact[subject]' => 'Question rapide',
+            'contact[message]' => 'bonjour',
+            'contact[issuedAt]' => $past['ts'],
+            'contact[issuedSig]' => $past['sig'],
+        ]);
+        $shortForm['contact[rgpdConsent]']->tick();
+
+        $crawlerAfter = $client->submit($shortForm);
+        self::assertResponseStatusCodeSame(422);
+        self::assertEmailCount(0);
+        $banner = $crawlerAfter->filter('[data-contact-error-banner]:not([hidden]) .flash--error');
+        self::assertSame(1, $banner->count());
+        self::assertStringContainsString('Votre message doit comporter au moins 10 caractères.', $banner->text());
+    }
+
     public function testContactFormPersistsMessageInDatabaseAndSendsEmail(): void
     {
         $client = static::createClient([], ['REMOTE_ADDR' => '10.3.0.12']);

@@ -6,11 +6,52 @@ export function initContactForm(prefersReducedMotion = false) {
     const checkbox = form.querySelector('[data-rgpd-checkbox]');
     const errorEl = form.querySelector('[data-rgpd-error]');
     const errorTextEl = form.querySelector('[data-rgpd-error-text]');
+    const messageField = form.querySelector('textarea[name="contact[message]"]');
+    const errorBanner = document.querySelector('[data-contact-error-banner]');
+    const errorBannerText = errorBanner?.querySelector('[data-contact-error-text]');
     const submitBtn = form.querySelector('[data-contact-submit]');
 
     const defaultBtnLabel = submitBtn?.textContent?.trim() || 'Envoyer la réservation';
     const loadingBtnLabel = submitBtn?.getAttribute('data-loading-label') || 'Envoi en cours…';
+    const shortMessageError = 'Votre message doit comporter au moins 10 caractères.';
     let isSubmitting = false;
+
+    const showBannerError = (text) => {
+        if (!errorBanner || !errorBannerText) return;
+        errorBannerText.textContent = text;
+        errorBanner.hidden = false;
+        errorBanner.scrollIntoView({
+            behavior: prefersReducedMotion ? 'auto' : 'smooth',
+            block: 'center',
+        });
+    };
+
+    const clearShortMessageError = () => {
+        if (messageField) {
+            messageField.setAttribute('aria-invalid', 'false');
+        }
+        if (errorBanner && errorBannerText && errorBannerText.textContent.trim() === shortMessageError) {
+            errorBannerText.textContent = '';
+            errorBanner.hidden = true;
+        }
+    };
+
+    const validateMessageLength = () => {
+        if (!messageField) return true;
+        if (messageField.value.trim().length < 10) {
+            messageField.setAttribute('aria-invalid', 'true');
+            showBannerError(shortMessageError);
+            messageField.focus({ preventScroll: true });
+            return false;
+        }
+        return true;
+    };
+
+    messageField?.addEventListener('input', () => {
+        if (messageField.value.trim().length >= 10) {
+            clearShortMessageError();
+        }
+    });
 
     const resetSubmitState = () => {
         isSubmitting = false;
@@ -37,6 +78,10 @@ export function initContactForm(prefersReducedMotion = false) {
     if (!box || !checkbox || !errorEl) {
         form.addEventListener('submit', (event) => {
             if (isSubmitting) {
+                event.preventDefault();
+                return;
+            }
+            if (!validateMessageLength()) {
                 event.preventDefault();
                 return;
             }
@@ -68,6 +113,11 @@ export function initContactForm(prefersReducedMotion = false) {
 
     form.addEventListener('submit', (event) => {
         if (isSubmitting) {
+            event.preventDefault();
+            return;
+        }
+
+        if (!validateMessageLength()) {
             event.preventDefault();
             return;
         }
