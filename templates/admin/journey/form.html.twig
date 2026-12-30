@@ -10,7 +10,7 @@
 {% block body %}
     <div class="studio-split">
         <div class="studio-editor">
-            <form method="post" enctype="multipart/form-data" class="studio-editor__form" data-dirty-form data-live-card-form>
+            <form method="post" enctype="multipart/form-data" class="studio-editor__form" data-dirty-form data-live-card-form data-loading-submit>
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token(isNew ? 'journey_new' : 'journey_edit_' ~ entry.id) }}">
 
                 <div class="studio-toolbar" data-sticky-save>
@@ -136,7 +136,7 @@
                     </div>
 
                     <div class="admin-form-actions">
-                        <button type="submit" class="btn-primary">{{ isNew ? 'Ajouter au parcours' : 'Enregistrer les modifications' }}</button>
+                        <button type="submit" class="btn-primary" data-loading-label="Enregistrement…">{{ isNew ? 'Ajouter au parcours' : 'Enregistrer les modifications' }}</button>
                         <a href="{{ path('app_admin_journey') }}" class="btn-secondary">Annuler</a>
                     </div>
                 </section>

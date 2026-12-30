@@ -415,4 +415,47 @@ export function initAdminControls() {
             }
         });
     }
+
+    // État de chargement sur les formulaires lourds (uploads CV, Médiathèque, Projets, Parcours)
+    const loadingForms = Array.from(document.querySelectorAll('form[data-loading-submit]'));
+    const resetLoadingForm = (form) => {
+        delete form.dataset.isSubmitting;
+        form.querySelectorAll('button[type="submit"]').forEach((btn) => {
+            btn.disabled = false;
+            btn.removeAttribute('aria-busy');
+            btn.classList.remove('is-loading');
+            if (btn.dataset.originalLabel) {
+                btn.textContent = btn.dataset.originalLabel;
+            }
+        });
+    };
+
+    loadingForms.forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            if (form.dataset.isSubmitting === '1') {
+                event.preventDefault();
+                return;
+            }
+            if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+                return;
+            }
+            form.dataset.isSubmitting = '1';
+            const submitter = event.submitter || form.querySelector('button[type="submit"]');
+            if (submitter && submitter.tagName === 'BUTTON') {
+                const loadingLabel = submitter.getAttribute('data-loading-label') || 'Envoi en cours…';
+                submitter.dataset.originalLabel = submitter.textContent || '';
+                submitter.textContent = loadingLabel;
+                submitter.classList.add('is-loading');
+                submitter.setAttribute('aria-busy', 'true');
+                // Désactive sur le tick suivant pour préserver l'envoi du name/value éventuel du bouton
+                window.setTimeout(() => { submitter.disabled = true; }, 0);
+            }
+        });
+    });
+
+    if (loadingForms.length > 0) {
+        window.addEventListener('pageshow', () => {
+            loadingForms.forEach(resetLoadingForm);
+        });
+    }
 }

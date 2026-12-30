@@ -10,9 +10,13 @@ use App\Repository\AdminUserRepository;
 use App\Repository\ContactMessageRepository;
 use App\Repository\JourneyEntryRepository;
 use App\Repository\ProjectRepository;
+use App\Service\MediaUploader;
 use App\Service\ProjectSeeder;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class AdminDashboardTest extends WebTestCase
@@ -64,10 +68,13 @@ final class AdminDashboardTest extends WebTestCase
         self::assertStringNotContainsString('admin-preview-bridge', $homeHtml);
         self::assertGreaterThan(0, $home->filter('[data-editable-key]')->count());
 
-        // ?admin_preview=1 en anonyme ne doit JAMAIS charger le CSS du pont admin
+        // ?admin_preview=1 en anonyme ne doit JAMAIS charger le CSS du pont admin ni autoriser blob: dans img-src
         $client->request('GET', '/?admin_preview=1');
         self::assertResponseIsSuccessful();
-        self::assertStringNotContainsString('admin-preview-bridge', (string) $client->getResponse()->getContent());
+        $anonPreviewResp = $client->getResponse();
+        self::assertStringNotContainsString('admin-preview-bridge', (string) $anonPreviewResp->getContent());
+        self::assertStringContainsString("img-src 'self' data:;", (string) $anonPreviewResp->headers->get('Content-Security-Policy'));
+        self::assertStringNotContainsString('blob:', (string) $anonPreviewResp->headers->get('Content-Security-Policy'));
 
         // Routes POST reorder refusées en anonyme
         $client->request('POST', '/admin/projets/reordonner', [], [], ['CONTENT_TYPE' => 'application/json'], '{"ids":[1]}');
@@ -234,12 +241,18 @@ final class AdminDashboardTest extends WebTestCase
         self::assertSame(1, $cvAdminCrawler->filter('[data-dropzone]')->count());
         self::assertSame(1, $cvAdminCrawler->filter('iframe[src="/admin/cv/apercu"]')->count());
 
-        // ?admin_preview=1 en ROLE_ADMIN charge bien admin-preview-bridge.css et masque edit-mode-bar
+        // ?admin_preview=1 en ROLE_ADMIN charge bien admin-preview-bridge.css, masque edit-mode-bar et autorise img-src blob:
         $previewHome = $client->request('GET', '/?admin_preview=1');
         self::assertResponseIsSuccessful();
         $previewHomeHtml = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('admin-preview-bridge', $previewHomeHtml);
+        self::assertStringContainsString("img-src 'self' data: blob:", (string) $client->getResponse()->headers->get('Content-Security-Policy'));
         self::assertSame(0, $previewHome->filter('.edit-mode-bar')->count());
+
+        // En ROLE_ADMIN mais SANS ?admin_preview=1, la CSP publique reste stricte (pas de blob:)
+        $client->request('GET', '/');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('blob:', (string) $client->getResponse()->headers->get('Content-Security-Policy'));
 
         // Les 3 images de la mosaïque sur /?admin_preview=1 pointent vers des URLs résolues existantes
         $previewMosaicImgs = $previewHome->filter('.bio-mosaic img');
@@ -285,36 +298,64 @@ final class AdminDashboardTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(['ok' => true], json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR));
 
-        // Vérification compilation AssetMapper de admin.js et de tous ses modules ./admin/*.js
+        // Vérification compilation AssetMapper de admin.js et de tous ses modules ./admin/*.js (graphe d'imports BFS)
         $projectDir = self::getContainer()->getParameter('kernel.project_dir');
         $sourceAdminModules = glob($projectDir . '/assets/admin/*.js');
         self::assertIsArray($sourceAdminModules);
         $expectedAdminCount = count($sourceAdminModules);
-        self::assertGreaterThanOrEqual(7, $expectedAdminCount);
+        self::assertGreaterThanOrEqual(10, $expectedAdminCount);
         foreach ($sourceAdminModules as $srcFile) {
             $srcContent = (string) file_get_contents($srcFile);
             self::assertStringNotContainsString("setAttribute('style'", $srcContent, 'setAttribute style interdit dans ' . basename($srcFile));
             self::assertStringNotContainsString('setAttribute("style"', $srcContent, 'setAttribute style interdit dans ' . basename($srcFile));
+            if (str_starts_with(basename($srcFile), 'preview')) {
+                self::assertStringNotContainsString('/assets/${', $srcContent, basename($srcFile) . ' ne doit pas construire d’URL /assets/${...} sans digest AssetMapper.');
+            }
         }
-        $previewJsContent = (string) file_get_contents($projectDir . '/assets/admin/preview.js');
-        self::assertStringNotContainsString('/assets/${', $previewJsContent, 'preview.js ne doit pas construire d’URL /assets/${...} sans digest AssetMapper.');
 
-        $adminCss = (string) file_get_contents($projectDir . '/assets/styles/admin.css');
+        $adminCssParts = [];
+        $adminCssEntry = (string) file_get_contents($projectDir . '/assets/styles/admin.css');
+        $adminCssParts[] = $adminCssEntry;
+        foreach (['tokens.css', 'layout.css', 'components.css', 'views.css'] as $cssPart) {
+            $cssPartPath = $projectDir . '/assets/styles/admin/' . $cssPart;
+            self::assertFileExists($cssPartPath);
+            self::assertStringContainsString("./admin/{$cssPart}", $adminCssEntry);
+            $adminCssParts[] = (string) file_get_contents($cssPartPath);
+        }
+        $adminCss = implode("\n", $adminCssParts);
         self::assertMatchesRegularExpression('/\.studio-preview__iframe\s*\{[^}]*max-width:\s*none/s', $adminCss);
         $btnSecondaryPos = strpos($adminCss, '.btn-secondary');
         $menuOverridePos = strpos($adminCss, '.admin-topbar .admin-menu-btn');
         self::assertNotFalse($btnSecondaryPos);
         self::assertNotFalse($menuOverridePos);
         self::assertGreaterThan($btnSecondaryPos, $menuOverridePos, 'La règle .admin-topbar .admin-menu-btn doit surcharger .btn-secondary.');
+
         $compiledAdminJs = glob($projectDir . '/public/assets/admin-*.js');
         self::assertIsArray($compiledAdminJs);
         self::assertNotEmpty($compiledAdminJs);
-        $adminJsContent = (string) file_get_contents($compiledAdminJs[0]);
-        preg_match_all('/from\s+[\'"](\.\/admin\/[a-z0-9_-]+\.js)[\'"]/i', $adminJsContent, $adminMatches);
-        self::assertCount($expectedAdminCount, $adminMatches[1], "Les {$expectedAdminCount} imports ./admin/*.js doivent être présents dans admin-*.js.");
-        foreach ($adminMatches[1] as $relPath) {
-            self::assertFileExists($projectDir . '/public/assets/' . ltrim($relPath, './'));
+        $visited = [];
+        $queue = [realpath($compiledAdminJs[0])];
+        $compiledAdminModules = [];
+        while ($queue !== []) {
+            $currentFile = array_shift($queue);
+            if (!is_string($currentFile) || isset($visited[$currentFile]) || !is_file($currentFile)) {
+                continue;
+            }
+            $visited[$currentFile] = true;
+            $jsContent = (string) file_get_contents($currentFile);
+            if (preg_match_all('/from\s+[\'"](\.\/(?:admin\/)?[a-z0-9_-]+\.js)[\'"]/i', $jsContent, $matches)) {
+                foreach ($matches[1] as $relImport) {
+                    $resolved = realpath(dirname($currentFile) . '/' . $relImport);
+                    self::assertNotFalse($resolved, "Import JS compilé introuvable : {$relImport} depuis " . basename($currentFile));
+                    self::assertFileExists($resolved);
+                    if (str_contains(str_replace('\\', '/', $resolved), '/public/assets/admin/')) {
+                        $compiledAdminModules[$resolved] = true;
+                    }
+                    $queue[] = $resolved;
+                }
+            }
         }
+        self::assertCount($expectedAdminCount, $compiledAdminModules, "Les {$expectedAdminCount} modules assets/admin/*.js doivent être atteignables depuis admin-*.js.");
 
         // Endpoint JSON médiathèque
         $client->request('GET', '/admin/medias/liste');
@@ -518,5 +559,59 @@ final class AdminDashboardTest extends WebTestCase
         }
 
         self::getContainer()->get(ProjectSeeder::class)->seed(false);
+    }
+
+    public function testMediaPruneCommandAndAtomicCvUpload(): void
+    {
+        self::bootKernel();
+        $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
+        $orphanName = 'orphan-test-' . bin2hex(random_bytes(4)) . '.png';
+        $orphanPath = $projectDir . '/public/uploads/projects/' . $orphanName;
+        $cvPath = $projectDir . '/public/documents/CV-Clara-Chopard.pdf';
+        $cvBackup = is_file($cvPath) ? (string) file_get_contents($cvPath) : null;
+        $tmpPdfSource = sys_get_temp_dir() . '/cv-atomic-test-' . bin2hex(random_bytes(4)) . '.pdf';
+
+        // Minimal 1x1 PNG
+        $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', true);
+        self::assertIsString($pngBytes);
+        file_put_contents($orphanPath, $pngBytes);
+
+        try {
+            $app = new Application(self::$kernel);
+            $command = $app->find('app:media:prune');
+            $tester = new CommandTester($command);
+
+            // 1. Par défaut (dry-run) : liste le fichier orphelin sans le supprimer
+            $tester->execute([]);
+            self::assertSame(0, $tester->getStatusCode());
+            self::assertStringContainsString($orphanName, $tester->getDisplay());
+            self::assertFileExists($orphanPath);
+
+            // 2. Avec --force : supprime le fichier orphelin sans toucher au CV
+            $tester->execute(['--force' => true]);
+            self::assertSame(0, $tester->getStatusCode());
+            self::assertFileDoesNotExist($orphanPath);
+            self::assertFileExists($cvPath);
+
+            // 3. Remplacement atomique du CV PDF : aucun résidu .tmp
+            file_put_contents($tmpPdfSource, "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+            $uploaded = new UploadedFile($tmpPdfSource, 'test.pdf', 'application/pdf', null, true);
+            self::getContainer()->get(MediaUploader::class)->uploadCvPdf($uploaded);
+            self::assertFileExists($cvPath);
+            self::assertSame([], glob($projectDir . '/public/documents/*.tmp') ?: []);
+        } finally {
+            if (is_file($orphanPath)) {
+                @unlink($orphanPath);
+            }
+            if (is_file($tmpPdfSource)) {
+                @unlink($tmpPdfSource);
+            }
+            if ($cvBackup !== null) {
+                file_put_contents($cvPath, $cvBackup);
+            }
+            foreach (glob($projectDir . '/public/documents/*.tmp') ?: [] as $leftover) {
+                @unlink($leftover);
+            }
+        }
     }
 }

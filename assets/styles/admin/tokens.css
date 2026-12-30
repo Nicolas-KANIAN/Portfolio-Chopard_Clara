@@ -1,0 +1,127 @@
+/* =====================================================================
+   STUDIO ADMIN (/admin) — Design System éditorial épuré
+   Palette : Bordeaux #7A1C1C · Crème #FAF7F4 · Sable #E6DAD0 · Charbon #362E25 · Or #C9A96E
+   ===================================================================== */
+:root {
+    --adm-bg: #F6F1EC;
+    --adm-sand: #E6DAD0;
+    --adm-sand-soft: #EFE6DE;
+    --adm-surface: #FFFFFF;
+    --adm-surface-alt: #FAF7F4;
+    --adm-wine: #7A1C1C;
+    --adm-wine-dark: #5C1414;
+    --adm-wine-soft: rgba(122, 28, 28, 0.08);
+    --adm-wine-ring: rgba(122, 28, 28, 0.15);
+    --adm-olive: #362E25;
+    --adm-olive-soft: #63574A;
+    --adm-olive-muted: #7D7062;
+    --adm-terra: #A65B54;
+    --adm-gold: #C9A96E;
+    --adm-gold-light: rgba(201, 169, 110, 0.36);
+    --adm-border: rgba(54, 46, 37, 0.11);
+    --adm-border-strong: rgba(54, 46, 37, 0.21);
+    --adm-success-bg: #EDF6F0;
+    --adm-success-border: #2E6A45;
+    --adm-success-text: #1F5B39;
+    --adm-warn-bg: #FDF4E7;
+    --adm-warn-border: #B86B19;
+    --adm-warn-text: #8A4A10;
+    --adm-danger-bg: #FCEEEF;
+    --adm-danger-border: rgba(134, 31, 39, 0.32);
+    --adm-danger-text: #861F27;
+    --adm-radius: 12px;
+    --adm-radius-sm: 8px;
+    --adm-shadow: 0 4px 20px rgba(54, 46, 37, 0.055);
+    --adm-shadow-sm: 0 1px 4px rgba(54, 46, 37, 0.045);
+    --adm-shadow-lg: 0 18px 48px rgba(24, 18, 12, 0.16);
+    --adm-topbar-h: 58px;
+    --adm-sidebar-w: 240px;
+    --adm-gutter: 1.15rem;
+    --adm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --adm-font-sans: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --adm-font-serif: Georgia, 'Times New Roman', serif;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(122, 28, 28, 0.24) transparent;
+}
+
+body {
+    margin: 0;
+    font-family: var(--adm-font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--adm-olive);
+    background-color: var(--adm-bg);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbars fines harmonisées (Firefox + Chromium/Edge/Safari) */
+.admin-sidebar,
+.studio-preview__body,
+.admin-media-picker-grid,
+.inbox-list,
+textarea {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(122, 28, 28, 0.22) transparent;
+}
+
+.admin-sidebar {
+    scrollbar-color: rgba(201, 169, 110, 0.28) transparent;
+}
+
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(54, 46, 37, 0.2);
+    border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(122, 28, 28, 0.4);
+}
+
+.admin-sidebar::-webkit-scrollbar-thumb {
+    background: rgba(201, 169, 110, 0.28);
+}
+
+a {
+    color: var(--adm-wine);
+}
+
+h1, h2, h3 {
+    font-family: var(--adm-font-serif);
+    color: var(--adm-olive);
+    margin: 0;
+    line-height: 1.25;
+}
+
+:focus-visible {
+    outline: 2px solid var(--adm-wine);
+    outline-offset: 2px;
+}
+
+.sr-only-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}

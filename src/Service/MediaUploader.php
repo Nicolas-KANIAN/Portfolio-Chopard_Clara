@@ -95,7 +95,23 @@ final class MediaUploader
             throw new \RuntimeException('Impossible de créer le dossier des documents.');
         }
 
-        $file->move($targetDir, 'CV-Clara-Chopard.pdf');
+        // Remplacement atomique via fichier temporaire dans le même répertoire
+        $tmpName = sprintf('CV-Clara-Chopard.pdf.%s.tmp', bin2hex(random_bytes(6)));
+        $tmpPath = $targetDir . '/' . $tmpName;
+        $finalPath = $targetDir . '/CV-Clara-Chopard.pdf';
+
+        try {
+            $file->move($targetDir, $tmpName);
+            @chmod($tmpPath, 0644);
+            if (!@rename($tmpPath, $finalPath)) {
+                throw new \RuntimeException('Impossible de remplacer le fichier CV PDF de façon atomique.');
+            }
+        } catch (\Throwable $e) {
+            if (is_file($tmpPath)) {
+                @unlink($tmpPath);
+            }
+            throw $e;
+        }
     }
 
     private function detectMimeType(string $path): string

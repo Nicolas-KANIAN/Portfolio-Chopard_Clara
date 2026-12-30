@@ -193,6 +193,55 @@ final class MediaLibraryService
     }
 
     /**
+     * Liste uniquement les images téléversées dans public/uploads/ (jpg, jpeg, png, webp)
+     * qui ne sont référencées par aucun projet, bloc, entrée de parcours ou contenu actif.
+     *
+     * @return list<array{path: string, fullPath: string, sizeBytes: int}>
+     */
+    public function findOrphanedUploads(): array
+    {
+        $usagesMap = $this->buildUsagesMap();
+        $uploadsRoot = $this->projectDir . '/public/uploads';
+        if (!is_dir($uploadsRoot)) {
+            return [];
+        }
+
+        $orphans = [];
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($uploadsRoot, \FilesystemIterator::SKIP_DOTS)
+        );
+        foreach ($iterator as $fileInfo) {
+            if (!$fileInfo instanceof \SplFileInfo || !$fileInfo->isFile()) {
+                continue;
+            }
+            $ext = strtolower($fileInfo->getExtension());
+            if (!in_array($ext, self::IMAGE_EXTENSIONS, true)) {
+                continue;
+            }
+            $full = str_replace('\\', '/', $fileInfo->getPathname());
+            $marker = '/public/';
+            $pos = strpos($full, $marker);
+            if ($pos === false) {
+                continue;
+            }
+            $relPath = substr($full, $pos + strlen($marker));
+            if (($usagesMap[$relPath] ?? []) !== []) {
+                continue;
+            }
+
+            $orphans[] = [
+                'path' => $relPath,
+                'fullPath' => $full,
+                'sizeBytes' => (int) ($fileInfo->getSize() ?: 0),
+            ];
+        }
+
+        usort($orphans, static fn (array $a, array $b): int => strcmp($a['path'], $b['path']));
+
+        return $orphans;
+    }
+
+    /**
      * @param array<string, list<string>> $usagesMap
      *
      * @return array{

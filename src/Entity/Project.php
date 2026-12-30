@@ -12,7 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: ProjectRepository::class)]
 #[ORM\Table(name: 'project')]
-class Project
+class Project implements SortableEntityInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
