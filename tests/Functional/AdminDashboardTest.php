@@ -1078,7 +1078,7 @@ final class AdminDashboardTest extends WebTestCase
             self::assertResponseStatusCodeSame(422);
 
             // Validation stricte 422 sur une option de style invalide
-            $badStyleCsrf = (string) $client->request('GET', '/admin/apparence')->filter('input[name="_csrf_token"]')->attr('value');
+            $badStyleCsrf = (string) $client->request('GET', '/admin/apparence')->filter('form[data-appearance-form] input[name="_csrf_token"]')->attr('value');
             $client->request('POST', '/admin/apparence', [
                 '_csrf_token' => $badStyleCsrf,
                 'theme' => 'encre',

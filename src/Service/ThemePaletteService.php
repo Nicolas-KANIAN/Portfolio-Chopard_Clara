@@ -263,10 +263,6 @@ final class ThemePaletteService
     public function renderCustomCss(array $appearance): string
     {
         $vars = $this->buildCssVariables($appearance);
-        if ($vars === []) {
-            return "/* Portfolio theme: preset actif */\n";
-        }
-
         $colorLines = [];
         $rootLines = [];
         $bodyLines = [];
@@ -305,7 +301,7 @@ final class ThemePaletteService
         }
 
         if ($colorLines === [] && $rootLines === [] && $bodyLines === []) {
-            return "/* Portfolio theme: aucune variable active */\n";
+            return "/* Portfolio theme: preset actif */\n";
         }
 
         $chunks = [];
