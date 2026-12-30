@@ -59,7 +59,8 @@ const KEY_TO_SECTION_MAP = {
 const parseJsonAttr = (el, name, fallback) => {
     try {
         return JSON.parse(el.getAttribute(name) || '') || fallback;
-    } catch {
+    } catch (err) {
+        console.error(`[Studio Admin][Site Editor] Invalid JSON in ${name}`, err);
         return fallback;
     }
 };
@@ -132,16 +133,18 @@ export function initSiteEditor() {
     };
 
     const focusKeyInPanel = (panel, key) => {
-        if (!panel || !key) return;
-        const field = panel.querySelector(`#${CSS.escape(key)}`)
-            || panel.querySelector(`[name="${CSS.escape(key)}"]`);
-        if (!field) return;
+        if (!panel) return;
         window.requestAnimationFrame(() => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            const field = key
+                ? (panel.querySelector(`#${CSS.escape(key)}`) || panel.querySelector(`[name="${CSS.escape(key)}"]`))
+                : panel.querySelector('input:not([type="hidden"]), textarea, select');
+            if (!field) return;
             const target = (field.type === 'hidden')
                 ? (field.closest('[data-media-field]')?.querySelector('[data-open-media-picker]') || field)
                 : field;
             if (target && typeof target.focus === 'function') {
-                target.focus({ preventScroll: false });
+                target.focus({ preventScroll: true });
             }
         });
     };
@@ -204,6 +207,7 @@ export function initSiteEditor() {
         if (pubCheck) pubCheck.checked = Boolean(proj.published);
         const fullLink = form.querySelector('[data-qp-full-link]');
         if (fullLink) fullLink.href = proj.editUrl || '#';
+        focusKeyInPanel(panel, 'qp_title');
         return true;
     };
 
@@ -248,6 +252,7 @@ export function initSiteEditor() {
         if (pubCheck) pubCheck.checked = Boolean(entry.isPublished);
         const fullLink = form.querySelector('[data-qj-full-link]');
         if (fullLink) fullLink.href = entry.editUrl || '#';
+        focusKeyInPanel(panel, 'qj_title');
         return true;
     };
 
@@ -306,17 +311,39 @@ export function initSiteEditor() {
         });
     };
 
-    // Liens Plan -> Inspecteur
+    // Liens Plan -> Inspecteur (+ synchronisation survol/clic vers l'aperçu droit)
     root.querySelectorAll('[data-open-section]').forEach((btn) => {
         btn.addEventListener('click', () => {
             openSection(btn.getAttribute('data-open-section') || '', btn.getAttribute('data-section-title') || '');
         });
     });
     root.querySelectorAll('[data-open-project]').forEach((btn) => {
-        btn.addEventListener('click', () => openProjectQuick(btn.getAttribute('data-open-project') || ''));
+        const pid = btn.getAttribute('data-open-project') || '';
+        btn.addEventListener('mouseenter', () => {
+            if (pid && typeof window.__portfolioSpotlightKey === 'function') {
+                window.__portfolioSpotlightKey(`project_${pid}`, false);
+            }
+        });
+        btn.addEventListener('click', () => {
+            if (pid && typeof window.__portfolioSpotlightKey === 'function') {
+                window.__portfolioSpotlightKey(`project_${pid}`, true);
+            }
+            openProjectQuick(pid);
+        });
     });
     root.querySelectorAll('[data-open-journey]').forEach((btn) => {
-        btn.addEventListener('click', () => openJourneyQuick(btn.getAttribute('data-open-journey') || ''));
+        const jid = btn.getAttribute('data-open-journey') || '';
+        btn.addEventListener('mouseenter', () => {
+            if (jid && typeof window.__portfolioSpotlightKey === 'function') {
+                window.__portfolioSpotlightKey(`journey_${jid}`, false);
+            }
+        });
+        btn.addEventListener('click', () => {
+            if (jid && typeof window.__portfolioSpotlightKey === 'function') {
+                window.__portfolioSpotlightKey(`journey_${jid}`, true);
+            }
+            openJourneyQuick(jid);
+        });
     });
     backBtn?.addEventListener('click', showOutline);
 
@@ -331,28 +358,40 @@ export function initSiteEditor() {
         }
     });
 
-    // Interception des clics dans l'aperçu (Sélection directe sans redirection)
-    window.addEventListener('studio:preview-select', (event) => {
-        const key = event.detail?.key || '';
-        if (!key) return;
+    // Interception directe des clics dans l'aperçu (Sélection directe sans redirection)
+    const handlePreviewSelect = (key, targetSpec = '') => {
+        const safeKey = String(key || '').trim();
+        const safeSpec = String(targetSpec || '').trim();
+        const [specType, specValue] = safeSpec.split(':');
 
-        if (key.startsWith('project_')) {
-            const id = key.slice('project_'.length);
-            if (openProjectQuick(id)) {
-                event.preventDefault();
-                return;
-            }
+        if (safeKey.startsWith('project_')) {
+            const id = safeKey.slice('project_'.length);
+            if (openProjectQuick(id)) return true;
         }
-        if (key.startsWith('journey_')) {
-            const id = key.slice('journey_'.length);
-            if (openJourneyQuick(id)) {
-                event.preventDefault();
-                return;
-            }
+        if (specType === 'project' && specValue && openProjectQuick(specValue)) {
+            return true;
+        }
+        if (safeKey.startsWith('journey_')) {
+            const id = safeKey.slice('journey_'.length);
+            if (openJourneyQuick(id)) return true;
+        }
+        if (specType === 'journey' && specValue && openJourneyQuick(specValue)) {
+            return true;
+        }
+        if (specType === 'journey_highlight' && openSection('journey_highlight', '', safeKey)) {
+            return true;
         }
         const pageMap = KEY_TO_SECTION_MAP[page] || {};
-        const sectionId = pageMap[key];
-        if (sectionId && openSection(sectionId, '', key)) {
+        const sectionId = pageMap[safeKey];
+        if (sectionId && openSection(sectionId, '', safeKey)) {
+            return true;
+        }
+        return false;
+    };
+
+    window.__studioEditorHandleSelect = handlePreviewSelect;
+    window.addEventListener('studio:preview-select', (event) => {
+        if (handlePreviewSelect(event.detail?.key || '', event.detail?.targetSpec || '')) {
             event.preventDefault();
         }
     });

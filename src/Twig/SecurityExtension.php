@@ -6,6 +6,7 @@ namespace App\Twig;
 
 use App\Service\ContactObfuscator;
 use App\Service\SiteContentProvider;
+use App\Service\ThemePaletteService;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
@@ -15,6 +16,7 @@ final class SecurityExtension extends AbstractExtension
     public function __construct(
         private readonly ContactObfuscator $obfuscator,
         private readonly SiteContentProvider $contentProvider,
+        private readonly ThemePaletteService $paletteService,
     ) {
     }
 
@@ -25,7 +27,13 @@ final class SecurityExtension extends AbstractExtension
             new TwigFunction('site_contact_info', [$this->contentProvider, 'getContactInfo']),
             new TwigFunction('site_alternance_status', [$this->contentProvider, 'getAlternanceStatus']),
             new TwigFunction('site_appearance', [$this->contentProvider, 'getAppearance']),
+            new TwigFunction('theme_palette_version', [$this, 'getThemePaletteVersion']),
         ];
+    }
+
+    public function getThemePaletteVersion(): string
+    {
+        return $this->paletteService->getVersionHash($this->contentProvider->getAppearance());
     }
 
     public function getFilters(): array

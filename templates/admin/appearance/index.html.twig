@@ -41,7 +41,8 @@
                         { key: 'terracotta', label: 'Terracotta et Lin', desc: 'Chaleureux et lumineux', colors: ['#EADFD3', '#9B432F', '#3A3028', '#C7A36B'] },
                         { key: 'sauge', label: 'Sauge et Ivoire', desc: 'Doux, végétal et contemporain', colors: ['#E3E7DF', '#3B5B4A', '#2D332D', '#B99D6B'] }
                     ] %}
-                    <div class="preset-grid">
+                    {% set cp = appearance.customPalette|default(defaultCustomPalette) %}
+                    <div class="preset-grid" data-theme-presets="{{ themePresets|json_encode|e('html_attr') }}" data-default-custom="{{ defaultCustomPalette|json_encode|e('html_attr') }}">
                         {% for theme in themes %}
                             <label class="preset-card{% if appearance.theme == theme.key %} is-selected{% endif %}">
                                 <input type="radio" name="theme" value="{{ theme.key }}" class="sr-only-input"{% if appearance.theme == theme.key %} checked{% endif %}>
@@ -57,22 +58,103 @@
                                 <span class="admin-help">{{ theme.desc }}</span>
                             </label>
                         {% endfor %}
+                        <label class="preset-card{% if appearance.theme == 'custom' %} is-selected{% endif %}">
+                            <input type="radio" name="theme" value="custom" class="sr-only-input"{% if appearance.theme == 'custom' %} checked{% endif %}>
+                            <span class="card-check-badge" aria-hidden="true">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                            </span>
+                            <div class="preset-card__swatches" aria-hidden="true">
+                                <span class="swatch-dot swatch-dot--custom" data-custom-swatch="bg"></span>
+                                <span class="swatch-dot swatch-dot--custom" data-custom-swatch="primary"></span>
+                                <span class="swatch-dot swatch-dot--custom" data-custom-swatch="text"></span>
+                                <span class="swatch-dot swatch-dot--custom" data-custom-swatch="secondary"></span>
+                            </div>
+                            <strong>Palette sur mesure</strong>
+                            <span class="admin-help">Composez vos propres couleurs</span>
+                        </label>
                     </div>
 
-                    <div class="admin-field admin-field--spaced">
-                        <label for="accent">Couleur d’accent optionnelle</label>
-                        <select id="accent" name="accent">
-                            {% for key, label in {
-                                default: 'Par défaut (liée au thème choisi)',
-                                wine: 'Bordeaux profond',
-                                terracotta: 'Terracotta cuit',
-                                sage: 'Vert sauge',
-                                navy: 'Bleu marine éditorial',
-                                espresso: 'Brun café'
-                            } %}
-                                <option value="{{ key }}"{% if appearance.accent == key %} selected{% endif %}>{{ label }}</option>
+                    <div class="custom-palette-studio" data-custom-palette-studio{% if appearance.theme != 'custom' %} hidden{% endif %}>
+                        <div class="custom-palette-studio__head">
+                            <div>
+                                <h3>Studio couleurs sur mesure</h3>
+                                <p class="admin-help">Partez d’une ambiance existante ou ajustez chaque teinte en direct.</p>
+                            </div>
+                            <div class="custom-palette-studio__presets">
+                                <button type="button" class="btn-secondary admin-btn--sm" data-copy-preset="bordeaux">Copier Bordeaux</button>
+                                <button type="button" class="btn-secondary admin-btn--sm" data-copy-preset="terracotta">Copier Terracotta</button>
+                                <button type="button" class="btn-secondary admin-btn--sm" data-copy-preset="sauge">Copier Sauge</button>
+                                <button type="button" class="btn-ghost admin-btn--sm" data-reset-custom-palette>Réinitialiser</button>
+                            </div>
+                        </div>
+
+                        <div class="color-picker-grid">
+                            {% for item in [
+                                { key: 'bg', label: 'Fond de page', desc: 'Couleur de fond principale du portfolio', val: cp.bg },
+                                { key: 'primary', label: 'Couleur principale', desc: 'Boutons, titres et accents forts', val: cp.primary },
+                                { key: 'text', label: 'Couleur du texte', desc: 'Encre principale des paragraphes', val: cp.text },
+                                { key: 'secondary', label: 'Couleur secondaire', desc: 'Filets, bordures et badges dorés', val: cp.secondary }
+                            ] %}
+                                <div class="color-picker-row">
+                                    <div class="color-picker-row__meta">
+                                        <label for="custom_hex_{{ item.key }}">{{ item.label }}</label>
+                                        <span class="admin-help">{{ item.desc }}</span>
+                                    </div>
+                                    <div class="color-picker-row__controls">
+                                        <input type="color" class="color-picker-native" value="{{ item.val }}" data-color-picker="{{ item.key }}" aria-label="Choisir {{ item.label }}">
+                                        <input type="text" id="custom_hex_{{ item.key }}" name="custom_{{ item.key }}" value="{{ item.val }}" maxlength="7" class="color-picker-hex" data-color-hex="{{ item.key }}" pattern="^#[0-9A-Fa-f]{6}$">
+                                    </div>
+                                </div>
                             {% endfor %}
-                        </select>
+
+                            <div class="color-picker-row color-picker-row--full">
+                                <div class="color-picker-row__meta">
+                                    <label for="custom_hex_surface">Fond des encadrés / cartes (optionnel)</label>
+                                    <span class="admin-help">Laissez vide pour un calcul automatique harmonieux.</span>
+                                </div>
+                                <div class="color-picker-row__controls">
+                                    <input type="color" class="color-picker-native" value="{{ cp.surface ?: '#FAF7F4' }}" data-color-picker="surface" aria-label="Choisir le fond des cartes">
+                                    <input type="text" id="custom_hex_surface" name="custom_surface" value="{{ cp.surface }}" maxlength="7" placeholder="Auto" class="color-picker-hex" data-color-hex="surface">
+                                    <button type="button" class="btn-ghost admin-btn--sm" data-clear-surface>Auto</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="contrast-bar" aria-live="polite">
+                            <span class="contrast-pill" data-contrast-text-bg>Contraste texte / fond : calcul…</span>
+                            <span class="contrast-pill" data-contrast-btn>Contraste bouton : calcul…</span>
+                        </div>
+                    </div>
+
+                    <div class="admin-form-grid admin-field--spaced">
+                        <div class="admin-field" data-accent-field{% if appearance.theme == 'custom' %} hidden{% endif %}>
+                            <label for="accent">Couleur d’accent optionnelle</label>
+                            <select id="accent" name="accent">
+                                {% for key, label in {
+                                    default: 'Par défaut (liée au thème choisi)',
+                                    wine: 'Bordeaux profond',
+                                    terracotta: 'Terracotta cuit',
+                                    sage: 'Vert sauge',
+                                    navy: 'Bleu marine éditorial',
+                                    espresso: 'Brun café'
+                                } %}
+                                    <option value="{{ key }}"{% if appearance.accent == key %} selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="admin-field">
+                            <label>Style d’arrondis des boutons et cartes</label>
+                            <div class="radius-choice-grid">
+                                {% for rKey, rLabel in { soft: 'Classique doux', square: 'Éditorial carré', rounded: 'Moderne arrondi' } %}
+                                    <label class="radius-choice{% if appearance.radiusStyle|default('soft') == rKey %} is-selected{% endif %}">
+                                        <input type="radio" name="radiusStyle" value="{{ rKey }}" class="sr-only-input"{% if appearance.radiusStyle|default('soft') == rKey %} checked{% endif %}>
+                                        <span class="radius-choice__sample radius-choice__sample--{{ rKey }}" aria-hidden="true"></span>
+                                        <span>{{ rLabel }}</span>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
                     </div>
                 </section>
 

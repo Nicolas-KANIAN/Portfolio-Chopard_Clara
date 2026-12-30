@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Service\SiteContentProvider;
+use App\Service\ThemePaletteService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -65,8 +66,14 @@ final class AdminAppearanceController extends AbstractController
             }
 
             $theme = (string) $request->request->get('theme', 'bordeaux');
-            if (!in_array($theme, ['bordeaux', 'terracotta', 'sauge'], true)) {
+            if (!in_array($theme, ['bordeaux', 'terracotta', 'sauge', 'custom'], true)) {
                 $theme = 'bordeaux';
+            }
+            $paletteMode = $theme === 'custom' ? 'custom' : 'preset';
+
+            $radiusStyle = (string) $request->request->get('radiusStyle', 'soft');
+            if (!in_array($radiusStyle, ['soft', 'square', 'rounded'], true)) {
+                $radiusStyle = 'soft';
             }
 
             $accent = (string) $request->request->get('accent', 'default');
@@ -79,6 +86,33 @@ final class AdminAppearanceController extends AbstractController
                 $homeStyle = 'scrollytelling';
             }
 
+            $currentAppearance = $this->contentProvider->getAppearance();
+            $currentCustom = is_array($currentAppearance['customPalette'] ?? null)
+                ? $currentAppearance['customPalette']
+                : ThemePaletteService::DEFAULT_CUSTOM_PALETTE;
+
+            $colorErrors = [];
+            $nextCustom = $currentCustom;
+            foreach (['bg' => 'Fond de page', 'primary' => 'Couleur principale', 'text' => 'Couleur du texte', 'secondary' => 'Couleur secondaire'] as $key => $label) {
+                $rawHex = trim((string) $request->request->get('custom_' . $key, $currentCustom[$key] ?? ThemePaletteService::DEFAULT_CUSTOM_PALETTE[$key]));
+                if (!ThemePaletteService::isValidHex($rawHex)) {
+                    $colorErrors[] = sprintf('Code couleur invalide pour « %s » (format attendu : #RRGGBB).', $label);
+                } else {
+                    $nextCustom[$key] = strtoupper($rawHex);
+                }
+            }
+
+            $rawSurface = trim((string) $request->request->get('custom_surface', ''));
+            if ($rawSurface !== '') {
+                if (!ThemePaletteService::isValidHex($rawSurface)) {
+                    $colorErrors[] = 'Code couleur invalide pour « Fond des cartes » (format attendu : #RRGGBB).';
+                } else {
+                    $nextCustom['surface'] = strtoupper($rawSurface);
+                }
+            } else {
+                $nextCustom['surface'] = '';
+            }
+
             $seo = [];
             foreach (array_keys(self::SEO_PAGES) as $pageKey) {
                 $seo[$pageKey] = [
@@ -87,8 +121,35 @@ final class AdminAppearanceController extends AbstractController
                 ];
             }
 
+            if ($colorErrors !== []) {
+                foreach ($colorErrors as $err) {
+                    $this->addFlash('error', $err);
+                }
+
+                return $this->render('admin/appearance/index.html.twig', [
+                    'appearance' => [
+                        'theme' => $theme,
+                        'paletteMode' => $paletteMode,
+                        'radiusStyle' => $radiusStyle,
+                        'customPalette' => $nextCustom,
+                        'accent' => $accent,
+                        'homeProjectsStyle' => $homeStyle,
+                        'showSkillsSection' => $request->request->getBoolean('showSkillsSection'),
+                        'showNextStepsSection' => $request->request->getBoolean('showNextStepsSection'),
+                        'seo' => $seo,
+                    ],
+                    'seoPages' => self::SEO_PAGES,
+                    'seoDefaults' => self::SEO_DEFAULTS,
+                    'themePresets' => ThemePaletteService::PRESETS,
+                    'defaultCustomPalette' => ThemePaletteService::DEFAULT_CUSTOM_PALETTE,
+                ], new Response('', Response::HTTP_UNPROCESSABLE_ENTITY));
+            }
+
             $this->contentProvider->save(SiteContentProvider::KEY_APPEARANCE, [
                 'theme' => $theme,
+                'paletteMode' => $paletteMode,
+                'radiusStyle' => $radiusStyle,
+                'customPalette' => $nextCustom,
                 'accent' => $accent,
                 'homeProjectsStyle' => $homeStyle,
                 'showSkillsSection' => $request->request->getBoolean('showSkillsSection'),
@@ -105,6 +166,8 @@ final class AdminAppearanceController extends AbstractController
             'appearance' => $this->contentProvider->getAppearance(),
             'seoPages' => self::SEO_PAGES,
             'seoDefaults' => self::SEO_DEFAULTS,
+            'themePresets' => ThemePaletteService::PRESETS,
+            'defaultCustomPalette' => ThemePaletteService::DEFAULT_CUSTOM_PALETTE,
         ]);
     }
 

@@ -30,6 +30,7 @@
         <link rel="stylesheet" href="{{ asset('lib/swiper/swiper-bundle.min.css') }}">
         <link rel="stylesheet" href="{{ asset('lib/glightbox/glightbox.min.css') }}">
         <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+        <link rel="stylesheet" href="{{ path('app_theme_custom_css', {v: theme_palette_version()}) }}">
         {% if isAdminPreview %}
             <link rel="stylesheet" href="{{ asset('styles/admin-preview-bridge.css') }}">
         {% endif %}
@@ -45,10 +46,10 @@
     </head>
     {% set appearance = site_appearance() %}
     {% set body_classes = [] %}
-    {% if appearance.theme != 'bordeaux' %}
+    {% if appearance.theme != 'bordeaux' and appearance.theme != 'custom' %}
         {% set body_classes = body_classes|merge(['theme-' ~ appearance.theme]) %}
     {% endif %}
-    {% if appearance.accent != 'default' %}
+    {% if appearance.theme != 'custom' and appearance.accent != 'default' %}
         {% set body_classes = body_classes|merge(['accent-' ~ appearance.accent]) %}
     {% endif %}
     {% if isAdminPreview %}

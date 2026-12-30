@@ -124,6 +124,9 @@ final class SiteContentProvider implements ResetInterface
             self::KEY_JOURNEY_HIGHLIGHT => $journey['highlight'],
             self::KEY_APPEARANCE => [
                 'theme' => 'bordeaux',
+                'paletteMode' => 'preset',
+                'radiusStyle' => 'soft',
+                'customPalette' => ThemePaletteService::DEFAULT_CUSTOM_PALETTE,
                 'accent' => 'default',
                 'homeProjectsStyle' => 'scrollytelling',
                 'showSkillsSection' => true,
@@ -258,9 +261,27 @@ final class SiteContentProvider implements ResetInterface
         $defaults = $this->getDefaults()[self::KEY_APPEARANCE];
         $saved = $this->get(self::KEY_APPEARANCE);
 
-        $theme = in_array($saved['theme'] ?? 'bordeaux', ['bordeaux', 'terracotta', 'sauge'], true)
+        $theme = in_array($saved['theme'] ?? 'bordeaux', ['bordeaux', 'terracotta', 'sauge', 'custom'], true)
             ? (string) $saved['theme']
             : 'bordeaux';
+        $paletteMode = ($theme === 'custom' || ($saved['paletteMode'] ?? 'preset') === 'custom')
+            ? 'custom'
+            : 'preset';
+        if ($paletteMode === 'custom') {
+            $theme = 'custom';
+        }
+        $radiusStyle = in_array($saved['radiusStyle'] ?? 'soft', ['soft', 'square', 'rounded'], true)
+            ? (string) $saved['radiusStyle']
+            : 'soft';
+        $rawCustom = is_array($saved['customPalette'] ?? null) ? $saved['customPalette'] : [];
+        $customSurface = trim((string) ($rawCustom['surface'] ?? ''));
+        $customPalette = [
+            'bg' => ThemePaletteService::normalizeHex((string) ($rawCustom['bg'] ?? ''), ThemePaletteService::DEFAULT_CUSTOM_PALETTE['bg']),
+            'primary' => ThemePaletteService::normalizeHex((string) ($rawCustom['primary'] ?? ''), ThemePaletteService::DEFAULT_CUSTOM_PALETTE['primary']),
+            'text' => ThemePaletteService::normalizeHex((string) ($rawCustom['text'] ?? ''), ThemePaletteService::DEFAULT_CUSTOM_PALETTE['text']),
+            'secondary' => ThemePaletteService::normalizeHex((string) ($rawCustom['secondary'] ?? ''), ThemePaletteService::DEFAULT_CUSTOM_PALETTE['secondary']),
+            'surface' => ThemePaletteService::isValidHex($customSurface) ? strtoupper($customSurface) : '',
+        ];
         $accent = in_array($saved['accent'] ?? 'default', ['default', 'wine', 'terracotta', 'sage', 'navy', 'espresso'], true)
             ? (string) $saved['accent']
             : 'default';
@@ -282,6 +303,9 @@ final class SiteContentProvider implements ResetInterface
 
         return [
             'theme' => $theme,
+            'paletteMode' => $paletteMode,
+            'radiusStyle' => $radiusStyle,
+            'customPalette' => $customPalette,
             'accent' => $accent,
             'homeProjectsStyle' => $homeProjectsStyle,
             'showSkillsSection' => (bool) ($saved['showSkillsSection'] ?? true),

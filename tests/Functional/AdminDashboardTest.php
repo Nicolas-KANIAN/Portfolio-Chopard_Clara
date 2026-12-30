@@ -992,6 +992,61 @@ final class AdminDashboardTest extends WebTestCase
             self::assertStringNotContainsString('evil.example', (string) $evil2->filter('.studio-toolbar a')->attr('href'));
             $validBack = $client->request('GET', '/admin/projets/' . $projectId . '/modifier?retour=/admin/editeur/a-la-carte');
             self::assertSame('/admin/editeur/a-la-carte', $validBack->filter('.studio-toolbar a')->attr('href'));
+
+            // 5. /admin/editeur/le-parcours et /admin/editeur/accueil doivent bien hydrater leurs listes (bug $context += corrigé)
+            $parcoursEd = $client->request('GET', '/admin/editeur/le-parcours');
+            self::assertResponseIsSuccessful();
+            $parcoursText = $parcoursEd->text();
+            foreach (['Stage en communication', 'Expériences professionnelles', 'Bénévolat', 'Formations', '+ Ajouter'] as $expectedLabel) {
+                self::assertStringContainsString($expectedLabel, $parcoursText);
+            }
+            self::assertGreaterThan(0, $parcoursEd->filter('[data-journey-row]')->count());
+            $journeyJson = json_decode((string) $parcoursEd->filter('[data-site-editor]')->attr('data-editor-journey'), true, 512, JSON_THROW_ON_ERROR);
+            self::assertNotEmpty($journeyJson);
+
+            $accueilEdData = json_decode((string) $accueilEd->filter('[data-site-editor]')->attr('data-editor-projects'), true, 512, JSON_THROW_ON_ERROR);
+            self::assertNotEmpty($accueilEdData);
+            $carteEd = $client->request('GET', '/admin/editeur/a-la-carte');
+            $carteEdData = json_decode((string) $carteEd->filter('[data-site-editor]')->attr('data-editor-projects'), true, 512, JSON_THROW_ON_ERROR);
+            self::assertNotEmpty($carteEdData);
+            self::assertGreaterThan(0, $carteEd->filter('[data-project-row]')->count());
+
+            // 6. Palette sur mesure CSP-safe : validation stricte 422 + GET /theme-custom.css
+            $appCrawler = $client->request('GET', '/admin/apparence');
+            self::assertSame(1, $appCrawler->filter('[data-custom-palette-studio]')->count());
+            $badAppForm = $appCrawler->selectButton('Enregistrer les réglages')->form();
+            $badAppForm['theme'] = 'custom';
+            $badAppForm['custom_bg'] = '#fff; } body { background: red;';
+            $client->submit($badAppForm);
+            self::assertResponseStatusCodeSame(422);
+
+            $appCrawler2 = $client->request('GET', '/admin/apparence');
+            $goodAppForm = $appCrawler2->selectButton('Enregistrer les réglages')->form();
+            $goodAppForm['theme'] = 'custom';
+            $goodAppForm['radiusStyle'] = 'square';
+            $goodAppForm['custom_bg'] = '#F7F3EC';
+            $goodAppForm['custom_primary'] = '#2C4A52';
+            $goodAppForm['custom_text'] = '#1E2426';
+            $goodAppForm['custom_secondary'] = '#C29B61';
+            $client->submit($goodAppForm);
+            self::assertResponseRedirects('/admin/apparence');
+
+            $client->request('GET', '/theme-custom.css');
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString('text/css', (string) $client->getResponse()->headers->get('Content-Type'));
+            $customCss = (string) $client->getResponse()->getContent();
+            self::assertStringContainsString('--color-sand: #F7F3EC;', $customCss);
+            self::assertStringContainsString('--color-wine: #2C4A52;', $customCss);
+            self::assertStringContainsString('--radius-md: 4px;', $customCss);
+
+            $homeCustom = $client->request('GET', '/');
+            self::assertSame(0, $homeCustom->filter('style')->count());
+            self::assertSame(1, $homeCustom->filter('link[href^="/theme-custom.css"]')->count());
+
+            // Réinitialisation propre de l'apparence
+            $resetCrawler = $client->request('GET', '/admin/apparence');
+            $client->submit($resetCrawler->filter('form[action="/admin/apparence/reinitialiser"]')->form());
+            self::assertResponseRedirects('/admin/apparence');
         } finally {
             $em2 = self::getContainer()->get(EntityManagerInterface::class);
             if ($origHeroTitle !== '') {
