@@ -639,11 +639,12 @@ final class PortfolioSmokeTest extends WebTestCase
         self::assertSame(1, $crawlerAfter->filter('.rgpd-box.is-error')->count());
         self::assertSame(1, $crawlerAfter->filter('[data-rgpd-checkbox][aria-invalid="true"]')->count());
         self::assertSame(1, $crawlerAfter->filter('[data-rgpd-error]:not([hidden])')->count());
+        self::assertSame(1, $crawlerAfter->filter('[data-contact-error-banner][hidden]')->count());
         self::assertStringContainsString('Veuillez cocher cette case pour accepter', $crawlerAfter->filter('[data-rgpd-error]')->text());
         self::assertSame(
             1,
             substr_count((string) $client->getResponse()->getContent(), 'Veuillez cocher cette case pour accepter'),
-            'L’erreur RGPD ne doit pas être dupliquée dans le bandeau supérieur.'
+            'L’erreur RGPD ne doit apparaître qu’une seule fois dans la réponse HTML.'
         );
     }
 

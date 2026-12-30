@@ -134,6 +134,9 @@ export function initContactForm(prefersReducedMotion = false) {
         box.classList.remove('is-error');
         checkbox.setAttribute('aria-invalid', 'false');
         checkbox.removeAttribute('aria-describedby');
+        if (errorTextEl) {
+            errorTextEl.textContent = '';
+        }
         errorEl.hidden = true;
     };
 
