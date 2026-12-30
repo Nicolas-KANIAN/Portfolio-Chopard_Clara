@@ -70,7 +70,56 @@ final class ThemePaletteServiceTest extends TestCase
         $service = new ThemePaletteService();
         $h1 = $service->getVersionHash(['theme' => 'bordeaux', 'radiusStyle' => 'soft']);
         $h2 = $service->getVersionHash(['theme' => 'custom', 'paletteMode' => 'custom', 'radiusStyle' => 'rounded', 'customPalette' => ['bg' => '#FFFFFF']]);
+        $h3 = $service->getVersionHash(['theme' => 'bordeaux', 'radiusStyle' => 'soft', 'typographyPreset' => 'gallery']);
+        $h4 = $service->getVersionHash(['theme' => 'bordeaux', 'radiusStyle' => 'soft', 'buttonStyle' => 'outline']);
+        $h5 = $service->getVersionHash(['theme' => 'bordeaux', 'radiusStyle' => 'soft', 'cardStyle' => 'shadow']);
         self::assertNotSame($h1, $h2);
+        self::assertNotSame($h1, $h3);
+        self::assertNotSame($h1, $h4);
+        self::assertNotSame($h1, $h5);
         self::assertSame(10, strlen($h1));
+    }
+
+    public function testNewPresetsAndExtendedOptions(): void
+    {
+        self::assertArrayHasKey('encre', ThemePaletteService::PRESETS);
+        self::assertArrayHasKey('prune', ThemePaletteService::PRESETS);
+
+        $service = new ThemePaletteService();
+
+        // Toutes les valeurs par défaut -> aucune surcharge CSS injectée
+        $defaultCss = $service->renderCustomCss([
+            'theme' => 'bordeaux',
+            'radiusStyle' => 'soft',
+            'typographyPreset' => 'editorial',
+            'fontScale' => 'balanced',
+            'motionLevel' => 'fluid',
+        ]);
+        self::assertStringNotContainsString('--font-serif', $defaultCss);
+        self::assertStringNotContainsString('font-size:', $defaultCss);
+        self::assertStringNotContainsString('--transition-fast', $defaultCss);
+
+        // Galerie + Confortable + Subtiles
+        $galleryCss = $service->renderCustomCss([
+            'theme' => 'encre',
+            'radiusStyle' => 'soft',
+            'typographyPreset' => 'gallery',
+            'fontScale' => 'comfortable',
+            'motionLevel' => 'subtle',
+        ]);
+        self::assertStringContainsString('--font-serif:', $galleryCss);
+        self::assertStringContainsString('Plus Jakarta Sans', $galleryCss);
+        self::assertStringContainsString('--transition-fast: 140ms var(--ease);', $galleryCss);
+        self::assertStringContainsString('font-size: 17px;', $galleryCss);
+
+        // Littéraire + Compact
+        $literaryCss = $service->renderCustomCss([
+            'theme' => 'prune',
+            'typographyPreset' => 'literary',
+            'fontScale' => 'compact',
+        ]);
+        self::assertStringContainsString('--font-sans:', $literaryCss);
+        self::assertStringContainsString('Cormorant Garamond', $literaryCss);
+        self::assertStringContainsString('font-size: 15px;', $literaryCss);
     }
 }

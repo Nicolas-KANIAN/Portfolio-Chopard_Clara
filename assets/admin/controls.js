@@ -199,6 +199,14 @@ const setFieldValue = (el, val) => {
 };
 
 export function initAdminControls() {
+    // Hydratation CSP-safe des pastilles de couleur dynamiques (data-swatch-hex)
+    document.querySelectorAll('[data-swatch-hex]').forEach((el) => {
+        const hex = (el.getAttribute('data-swatch-hex') || '').trim();
+        if (/^#[0-9A-Fa-f]{6}$/.test(hex)) {
+            el.style.backgroundColor = hex;
+        }
+    });
+
     // Menu sidebar : repli/dépli desktop (mémorisé) + tiroir mobile
     const shell = document.querySelector('.admin-shell');
     const toggle = document.querySelector('[data-admin-menu-toggle]');

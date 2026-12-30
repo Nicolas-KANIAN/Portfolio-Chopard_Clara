@@ -3,97 +3,142 @@
 {% block title %}Tableau de bord | Administration{% endblock %}
 {% block page_title %}Tableau de bord{% endblock %}
 
-{% block topbar_actions %}
-    <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open data-label-open="Afficher l’aperçu" data-label-close="Masquer l’aperçu">Masquer l’aperçu</button>
-{% endblock %}
-
 {% block body %}
-    <div class="studio-split">
-        <div class="studio-editor">
-            <div class="dashboard-context-banner">
-                <div class="dashboard-context-banner__copy">
-                    <strong>Bonjour Clara</strong>
-                    {% if lastLoginAt %}
-                        <span>Dernière connexion le {{ lastLoginAt|date('d/m/Y à H:i') }}</span>
-                    {% else %}
-                        <span>Bienvenue dans votre Studio Admin</span>
-                    {% endif %}
+    <div class="dashboard-canvas">
+        <section class="dashboard-hero" aria-label="Bienvenue">
+            <div class="dashboard-hero__left">
+                <span class="dashboard-hero__monogram" aria-hidden="true">CC</span>
+                <div class="dashboard-hero__copy">
+                    <h2 class="dashboard-hero__title">Bonjour Clara</h2>
+                    <div class="dashboard-hero__sub">
+                        {% if lastLoginAt %}
+                            <span>Dernière connexion le {{ lastLoginAt|date('d/m/Y à H:i') }}</span>
+                        {% else %}
+                            <span>Bienvenue dans votre Studio Admin</span>
+                        {% endif %}
+                        <span class="dashboard-hero__sep" aria-hidden="true">·</span>
+                        <span class="dashboard-live-dot">
+                            <span class="dashboard-live-dot__pin" aria-hidden="true"></span>
+                            <span>Site en ligne</span>
+                        </span>
+                    </div>
                 </div>
+            </div>
+
+            <div class="dashboard-hero__meta">
                 <a href="{{ path('app_admin_editor', {page: 'accueil', section: 'home_hero', focus: 'status_short'}) }}" class="dashboard-status-pill" title="Modifier le statut affiché">
                     <span class="dashboard-status-pill__dot" aria-hidden="true"></span>
                     <span>{{ alternanceStatus.shortLabel|default('Alternance · Sept. 2027') }}</span>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                 </a>
+                <div class="dashboard-palette-info" aria-label="Palette active : {{ themeLabel }}">
+                    <span class="dashboard-palette-info__swatches" aria-hidden="true">
+                        {% for hex in activePaletteColors %}
+                            {% if themeKey == 'custom' %}
+                                <span class="swatch-dot swatch-dot--mini swatch-dot--custom" data-swatch-hex="{{ hex }}"></span>
+                            {% else %}
+                                <span class="swatch-dot swatch-dot--mini swatch-dot--{{ themeKey }}-{{ loop.index }}"></span>
+                            {% endif %}
+                        {% endfor %}
+                    </span>
+                    <span class="dashboard-palette-info__label">{{ themeLabel }}</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="dashboard-section" aria-labelledby="dashboard-pages-title">
+            <div class="dashboard-section__head">
+                <h2 id="dashboard-pages-title">Vos pages du portfolio</h2>
+                <span class="admin-help">Cliquez sur une page pour ouvrir l’éditeur visuel en direct.</span>
             </div>
 
-            <section class="admin-card">
-                <div class="admin-card__head">
-                    <h2>Modifier une page</h2>
-                </div>
-                <div class="editor-page-grid">
-                    <a href="{{ path('app_admin_editor', {page: 'accueil'}) }}" class="editor-page-card">
-                        <span class="editor-page-card__top">
-                            <span class="editor-outline__icon" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-                            </span>
-                            <span class="editor-page-card__count">5 sections</span>
+            <div class="dashboard-pages-grid">
+                <a href="{{ path('app_admin_editor', {page: 'accueil'}) }}" class="editor-page-card editor-page-card--visual">
+                    <span class="editor-page-card__top">
+                        <span class="editor-outline__icon editor-outline__icon--lg" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
                         </span>
-                        <strong>Accueil</strong>
-                        <span>Ouverture, bio, photos et savoir-faire</span>
-                    </a>
-                    <a href="{{ path('app_admin_editor', {page: 'en-cuisine'}) }}" class="editor-page-card">
-                        <span class="editor-page-card__top">
-                            <span class="editor-outline__icon" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/></svg>
-                            </span>
-                            <span class="editor-page-card__count">5 sections</span>
-                        </span>
-                        <strong>En cuisine</strong>
-                        <span>Portrait, casquettes, passions et outils</span>
-                    </a>
-                    <a href="{{ path('app_admin_editor', {page: 'a-la-carte'}) }}" class="editor-page-card">
-                        <span class="editor-page-card__top">
-                            <span class="editor-outline__icon" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-                            </span>
-                            <span class="editor-page-card__count">{{ projectsPublished }} publié{% if projectsPublished > 1 %}s{% endif %}{% if projectsDraft > 0 %} · {{ projectsDraft }} brouillon{% if projectsDraft > 1 %}s{% endif %}{% endif %}</span>
-                        </span>
-                        <strong>À la carte</strong>
-                        <span>Projets, ordre et édition rapide</span>
-                    </a>
-                    <a href="{{ path('app_admin_editor', {page: 'le-parcours'}) }}" class="editor-page-card">
-                        <span class="editor-page-card__top">
-                            <span class="editor-outline__icon" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M9 13 7 21l5-2.5L17 21l-2-8"/></svg>
-                            </span>
-                            <span class="editor-page-card__count">{{ journeyPublished }} étape{% if journeyPublished > 1 %}s{% endif %}{% if journeyHidden > 0 %} · {{ journeyHidden }} masquée{% if journeyHidden > 1 %}s{% endif %}{% endif %}</span>
-                        </span>
-                        <strong>Le parcours</strong>
-                        <span>Expérience marquante, stages et études</span>
-                    </a>
-                    <a href="{{ path('app_admin_editor', {page: 'la-reservation'}) }}" class="editor-page-card">
-                        <span class="editor-page-card__top">
-                            <span class="editor-outline__icon" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-                            </span>
-                            <span class="editor-page-card__count">Contact &amp; dispo</span>
-                        </span>
-                        <strong>La réservation</strong>
-                        <span>Disponibilité, coordonnées et LinkedIn</span>
-                    </a>
-                </div>
-            </section>
+                        <span class="editor-page-card__count">5 sections</span>
+                    </span>
+                    <strong class="editor-page-card__title">Accueil</strong>
+                    <span class="editor-page-card__desc">Ouverture, bio, photos et savoir-faire</span>
+                    <span class="editor-page-card__cta" aria-hidden="true">Modifier →</span>
+                </a>
 
-            <section class="admin-card" data-dashboard-health>
+                <a href="{{ path('app_admin_editor', {page: 'en-cuisine'}) }}" class="editor-page-card editor-page-card--visual">
+                    <span class="editor-page-card__top">
+                        <span class="editor-outline__icon editor-outline__icon--lg" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/></svg>
+                        </span>
+                        <span class="editor-page-card__count">5 sections</span>
+                    </span>
+                    <strong class="editor-page-card__title">En cuisine</strong>
+                    <span class="editor-page-card__desc">Portrait, casquettes, passions et outils</span>
+                    <span class="editor-page-card__cta" aria-hidden="true">Modifier →</span>
+                </a>
+
+                <a href="{{ path('app_admin_editor', {page: 'a-la-carte'}) }}" class="editor-page-card editor-page-card--visual">
+                    <span class="editor-page-card__top">
+                        <span class="editor-outline__icon editor-outline__icon--lg" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                        </span>
+                        <span class="editor-page-card__count editor-page-card__count--wine">{{ projectsPublished }} publié{% if projectsPublished > 1 %}s{% endif %}{% if projectsDraft > 0 %} · {{ projectsDraft }} brouillon{% if projectsDraft > 1 %}s{% endif %}{% endif %}</span>
+                    </span>
+                    <strong class="editor-page-card__title">À la carte</strong>
+                    <span class="editor-page-card__desc">Projets, ordre et édition rapide</span>
+                    <span class="editor-page-card__cta" aria-hidden="true">Modifier →</span>
+                </a>
+
+                <a href="{{ path('app_admin_editor', {page: 'le-parcours'}) }}" class="editor-page-card editor-page-card--visual">
+                    <span class="editor-page-card__top">
+                        <span class="editor-outline__icon editor-outline__icon--lg" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M9 13 7 21l5-2.5L17 21l-2-8"/></svg>
+                        </span>
+                        <span class="editor-page-card__count">{{ journeyPublished }} étape{% if journeyPublished > 1 %}s{% endif %}{% if journeyHidden > 0 %} · {{ journeyHidden }} masquée{% if journeyHidden > 1 %}s{% endif %}{% endif %}</span>
+                    </span>
+                    <strong class="editor-page-card__title">Le parcours</strong>
+                    <span class="editor-page-card__desc">Expérience marquante, stages et études</span>
+                    <span class="editor-page-card__cta" aria-hidden="true">Modifier →</span>
+                </a>
+
+                <a href="{{ path('app_admin_editor', {page: 'la-reservation'}) }}" class="editor-page-card editor-page-card--visual">
+                    <span class="editor-page-card__top">
+                        <span class="editor-outline__icon editor-outline__icon--lg" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                        </span>
+                        <span class="editor-page-card__count">Contact &amp; dispo</span>
+                    </span>
+                    <strong class="editor-page-card__title">La réservation</strong>
+                    <span class="editor-page-card__desc">Disponibilité, coordonnées et LinkedIn</span>
+                    <span class="editor-page-card__cta" aria-hidden="true">Modifier →</span>
+                </a>
+            </div>
+        </section>
+
+        <div class="dashboard-bottom-grid">
+            <section class="admin-card dashboard-card" data-dashboard-health>
+                <div class="admin-card__head">
+                    <span class="dashboard-card__title-wrap">
+                        <span class="dashboard-card__icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                        </span>
+                        <h2>Santé &amp; qualité du portfolio</h2>
+                    </span>
+                    <span class="health-pill {{ healthScore == healthTotal ? 'health-pill--ok' : 'health-pill--warn' }}">{{ healthScore }} / {{ healthTotal }}</span>
+                </div>
+
+                <progress class="dashboard-health-progress{% if healthScore == healthTotal %} is-complete{% endif %}" value="{{ healthScore }}" max="{{ healthTotal }}" aria-label="{{ healthScore }} vérifications conformes sur {{ healthTotal }}"></progress>
+
                 {% if healthWarnings is not empty %}
-                    <div class="admin-card__head">
-                        <h2>À vérifier</h2>
-                        <span class="health-pill health-pill--warn">{{ healthWarnings|length }} point{% if healthWarnings|length > 1 %}s{% endif %}</span>
-                    </div>
                     <div class="admin-health-grid dashboard-health-warnings">
                         {% for check in healthWarnings %}
-                            <a href="{{ check.href }}" class="status-row status-row--link">
-                                <span class="status-row__label">{{ check.label }}</span>
+                            <a href="{{ check.href }}" class="status-row status-row--link status-row--warn">
+                                <span class="status-row__lead">
+                                    <span class="status-row__icon status-row__icon--warn" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="m10.29 3.86-8.48 14.7A2 2 0 0 0 3.53 21h16.94a2 2 0 0 0 1.72-2.94l-8.48-14.7a2 2 0 0 0-3.42 0Z"/></svg>
+                                    </span>
+                                    <span class="status-row__label">{{ check.label }}</span>
+                                </span>
                                 <span class="health-pill health-pill--warn">{{ check.detail }}</span>
                             </a>
                         {% endfor %}
@@ -106,7 +151,16 @@
                         <div class="admin-health-grid dashboard-health-details__grid">
                             {% for check in healthChecks %}
                                 <a href="{{ check.href }}" class="status-row status-row--link">
-                                    <span class="status-row__label">{{ check.label }}</span>
+                                    <span class="status-row__lead">
+                                        <span class="status-row__icon {{ check.status == 'ok' ? 'status-row__icon--ok' : 'status-row__icon--warn' }}" aria-hidden="true">
+                                            {% if check.status == 'ok' %}
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                            {% else %}
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                                            {% endif %}
+                                        </span>
+                                        <span class="status-row__label">{{ check.label }}</span>
+                                    </span>
                                     <span class="health-pill {{ check.status == 'ok' ? 'health-pill--ok' : 'health-pill--warn' }}">{{ check.detail }}</span>
                                 </a>
                             {% endfor %}
@@ -122,14 +176,19 @@
                     </div>
                     <details class="dashboard-health-details">
                         <summary class="dashboard-health-details__summary">
-                            <span>Voir le détail</span>
+                            <span>Voir le détail des {{ healthTotal }} points</span>
                             <span class="admin-details__chevron" aria-hidden="true">▾</span>
                         </summary>
                         <div class="admin-health-grid dashboard-health-details__grid">
                             {% for check in healthChecks %}
                                 <a href="{{ check.href }}" class="status-row status-row--link">
-                                    <span class="status-row__label">{{ check.label }}</span>
-                                    <span class="health-pill {{ check.status == 'ok' ? 'health-pill--ok' : 'health-pill--warn' }}">{{ check.detail }}</span>
+                                    <span class="status-row__lead">
+                                        <span class="status-row__icon status-row__icon--ok" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                        </span>
+                                        <span class="status-row__label">{{ check.label }}</span>
+                                    </span>
+                                    <span class="health-pill health-pill--ok">{{ check.detail }}</span>
                                 </a>
                             {% endfor %}
                         </div>
@@ -137,79 +196,100 @@
                 {% endif %}
             </section>
 
-            <section class="admin-card">
-                <div class="admin-card__head">
-                    <h2>Derniers messages</h2>
-                    <div class="admin-card__head-meta">
-                        {% if unreadCount > 0 %}
-                            <span class="admin-badge admin-badge--wine">{{ unreadCount }} non lu{% if unreadCount > 1 %}s{% endif %}</span>
-                        {% endif %}
-                        {% if messagesTotal > 3 %}
-                            <a href="{{ path('app_admin_messages') }}" class="admin-inline-link admin-card__head-link">Voir tout ({{ messagesTotal }})</a>
-                        {% endif %}
+            <div class="dashboard-right-col">
+                <section class="admin-card dashboard-card">
+                    <div class="admin-card__head">
+                        <span class="dashboard-card__title-wrap">
+                            <span class="dashboard-card__icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+                            </span>
+                            <h2>Derniers messages</h2>
+                        </span>
+                        <div class="admin-card__head-meta">
+                            {% if unreadCount > 0 %}
+                                <span class="admin-badge admin-badge--wine">{{ unreadCount }} non lu{% if unreadCount > 1 %}s{% endif %}</span>
+                            {% endif %}
+                            {% if messagesTotal > 3 %}
+                                <a href="{{ path('app_admin_messages') }}" class="admin-inline-link admin-card__head-link">Voir tout ({{ messagesTotal }})</a>
+                            {% endif %}
+                        </div>
                     </div>
-                </div>
-                {% if recentMessages is empty %}
-                    <p class="admin-empty admin-empty--compact">Aucun message reçu pour le moment.</p>
-                {% else %}
-                    <div class="admin-list">
-                        {% for msg in recentMessages %}
-                            <a href="{{ path('app_admin_messages', {id: msg.id}) }}" class="admin-message admin-message--link{% if not msg.isRead %} is-unread{% endif %}">
-                                <div class="admin-message__head">
-                                    <strong>{{ msg.subject }}</strong>
-                                    <span class="admin-badge{% if not msg.isRead %} admin-badge--wine{% endif %}">{{ msg.isRead ? 'Lu' : 'Nouveau' }}</span>
-                                </div>
-                                <p class="admin-message__excerpt">{{ msg.message|slice(0, 90) }}{% if msg.message|length > 90 %}…{% endif %}</p>
-                                <div class="admin-row__meta">
-                                    <span>{{ msg.fullName }}</span>
-                                    <span>·</span>
-                                    <span>{{ msg.createdAt|date('d/m/Y H:i') }}</span>
-                                </div>
-                            </a>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-            </section>
-        </div>
 
-        <div class="studio-resizer" data-split-resizer aria-hidden="true"></div>
+                    {% if recentMessages is empty %}
+                        <div class="dashboard-inbox-empty">
+                            <span class="dashboard-inbox-empty__icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+                            </span>
+                            <strong>Aucun nouveau message</strong>
+                            <p>Les demandes envoyées depuis La réservation apparaîtront ici.</p>
+                        </div>
+                    {% else %}
+                        <div class="admin-list">
+                            {% for msg in recentMessages %}
+                                <a href="{{ path('app_admin_messages', {id: msg.id}) }}" class="admin-message admin-message--link dashboard-msg-row{% if not msg.isRead %} is-unread{% endif %}">
+                                    <span class="dashboard-msg-avatar" aria-hidden="true">{{ msg.fullName|slice(0, 1)|upper }}</span>
+                                    <div class="dashboard-msg-content">
+                                        <div class="admin-message__head">
+                                            <strong>{{ msg.subject }}</strong>
+                                            <span class="admin-badge{% if not msg.isRead %} admin-badge--wine{% endif %}">{{ msg.isRead ? 'Lu' : 'Nouveau' }}</span>
+                                        </div>
+                                        <p class="admin-message__excerpt">{{ msg.message|slice(0, 90) }}{% if msg.message|length > 90 %}…{% endif %}</p>
+                                        <div class="admin-row__meta">
+                                            <span>{{ msg.fullName }}</span>
+                                            <span>·</span>
+                                            <span>{{ msg.createdAt|date('d/m/Y H:i') }}</span>
+                                        </div>
+                                    </div>
+                                </a>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </section>
 
-        <aside class="studio-preview" data-studio-preview aria-label="Aperçu en direct du portfolio">
-            <div class="studio-preview-card studio-preview-card--fill">
-                <div class="studio-preview__bar">
-                    <div class="studio-preview__title-group">
-                        <span class="studio-preview__dot" aria-hidden="true"></span>
-                        <span class="studio-preview__page-name" data-preview-page-name>Accueil</span>
+                <section class="admin-card dashboard-card" aria-label="Coup d’œil ressources">
+                    <div class="admin-card__head">
+                        <span class="dashboard-card__title-wrap">
+                            <span class="dashboard-card__icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/></svg>
+                            </span>
+                            <h2>Coup d’œil ressources</h2>
+                        </span>
                     </div>
-                    <div class="studio-preview__tools">
-                        <button type="button" class="btn-select-mode is-active" aria-pressed="true" data-preview-select-mode title="Cliquer directement sur un élément de la page pour le modifier">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
-                            <span>Sélection directe</span>
-                        </button>
-                        <button type="button" class="btn-icon" data-preview-refresh title="Actualiser l’aperçu" aria-label="Actualiser l’aperçu">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-                        </button>
-                        <a href="{{ path('app_home') }}" class="btn-icon" data-preview-open-tab target="_blank" rel="noopener noreferrer" title="Ouvrir dans un onglet" aria-label="Ouvrir dans un onglet">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
-                        </a>
-                        <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer l’aperçu">×</button>
+                    <div class="dashboard-glance-grid">
+                        <div class="dashboard-glance-tile">
+                            <span class="dashboard-glance-tile__icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+                            </span>
+                            <span class="dashboard-glance-tile__label">CV PDF</span>
+                            {% if cvExists %}
+                                <strong class="dashboard-glance-tile__value">{{ cvSizeKb }} Ko</strong>
+                                <span class="dashboard-glance-tile__sub">{{ cvUpdatedAt ? cvUpdatedAt|date('d/m/Y') : 'En ligne' }}</span>
+                            {% else %}
+                                <strong class="dashboard-glance-tile__value">Absent</strong>
+                                <span class="dashboard-glance-tile__sub">À importer</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="dashboard-glance-tile">
+                            <span class="dashboard-glance-tile__icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                            </span>
+                            <span class="dashboard-glance-tile__label">Médiathèque</span>
+                            <strong class="dashboard-glance-tile__value">{{ mediaUsed }} / {{ mediaTotal }}</strong>
+                            <span class="dashboard-glance-tile__sub">images utilisées</span>
+                        </div>
+
+                        <div class="dashboard-glance-tile">
+                            <span class="dashboard-glance-tile__icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.7 1.7-1.7h2c3 0 5.5-2.5 5.5-5.5C22 6 17.5 2 12 2Z"/></svg>
+                            </span>
+                            <span class="dashboard-glance-tile__label">Style actif</span>
+                            <strong class="dashboard-glance-tile__value">{{ styleLabel }}</strong>
+                            <span class="dashboard-glance-tile__sub">{{ themeLabel }}</span>
+                        </div>
                     </div>
-                </div>
-                <div class="studio-preview__tabs dashboard-preview-tabs" aria-label="Changer la page prévisualisée">
-                    <button type="button" class="studio-preview__tab is-active" data-preview-src="{{ path('app_home') }}" data-preview-label="Accueil">Accueil</button>
-                    <button type="button" class="studio-preview__tab" data-preview-src="{{ path('app_about') }}" data-preview-label="En cuisine">En cuisine</button>
-                    <button type="button" class="studio-preview__tab" data-preview-src="{{ path('app_projects') }}" data-preview-label="À la carte">À la carte</button>
-                    <button type="button" class="studio-preview__tab" data-preview-src="{{ path('app_journey') }}" data-preview-label="Le parcours">Parcours</button>
-                    <button type="button" class="studio-preview__tab" data-preview-src="{{ path('app_contact') }}" data-preview-label="La réservation">Contact</button>
-                </div>
-                <div class="studio-preview__viewport" data-preview-viewport data-preview-adaptive>
-                    <iframe src="{{ path('app_home', {admin_preview: 1}) }}" title="Aperçu en direct du portfolio" class="studio-preview__iframe" data-preview-iframe></iframe>
-                </div>
-                <div class="studio-preview__status is-idle" data-preview-status aria-live="polite">
-                    <span class="studio-preview__status-dot" aria-hidden="true"></span>
-                    <span class="studio-preview__status-text" data-preview-status-text>Sélection directe active · cliquez sur un élément pour le modifier</span>
-                </div>
+                </section>
             </div>
-        </aside>
+        </div>
     </div>
 {% endblock %}

@@ -1,10 +1,19 @@
 {% extends 'admin/base_admin.html.twig' %}
 
-{% block title %}Apparence et SEO | Administration{% endblock %}
-{% block page_title %}Apparence et SEO{% endblock %}
+{% block title %}Apparence &amp; Google | Administration{% endblock %}
+{% block page_title %}Apparence &amp; Google{% endblock %}
 
 {% block topbar_actions %}
     <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open data-label-open="Afficher l’aperçu" data-label-close="Masquer l’aperçu">Masquer l’aperçu</button>
+{% endblock %}
+
+{% block admin_subnav %}
+    <nav class="admin-subnav__nav" aria-label="Sections du studio Apparence">
+        <button type="button" class="admin-subnav__link is-active" data-appearance-tab="colors" aria-pressed="true">Couleurs &amp; Palette</button>
+        <button type="button" class="admin-subnav__link" data-appearance-tab="typography" aria-pressed="false">Typographie &amp; Style</button>
+        <button type="button" class="admin-subnav__link" data-appearance-tab="layout" aria-pressed="false">Mise en page</button>
+        <button type="button" class="admin-subnav__link" data-appearance-tab="seo" aria-pressed="false">Référencement Google</button>
+    </nav>
 {% endblock %}
 
 {% block body %}
@@ -15,225 +24,452 @@
 
                 <div class="studio-toolbar" data-sticky-save>
                     <div class="studio-toolbar__left">
-                        <nav class="admin-tabs admin-tabs--inline" aria-label="Sections de l’apparence">
-                            <a href="#apparence-theme" class="admin-tab is-active" data-anchor-tab>Palette &amp; sections</a>
-                            <a href="#apparence-seo" class="admin-tab" data-anchor-tab>Référencement Google</a>
-                        </nav>
+                        <span class="studio-toolbar__state" data-dirty-indicator>Enregistré</span>
                     </div>
                     <div class="studio-toolbar__right">
-                        <span class="studio-toolbar__state" data-dirty-indicator>Enregistré</span>
                         <button type="button" class="btn-ghost admin-btn--sm btn-reset-dirty" data-reset-dirty hidden>Annuler</button>
-                        <button type="submit" class="btn-save" data-save-btn title="Enregistrer (Ctrl+S)">
-                            <span>Enregistrer</span>
+                        <button type="submit" class="btn-save" data-save-btn title="Enregistrer les réglages (Ctrl+S)">
+                            <span>Enregistrer les réglages</span>
                             <kbd class="btn-kbd" aria-hidden="true">Ctrl S</kbd>
                         </button>
                     </div>
                 </div>
 
-                <section class="admin-card" id="apparence-theme">
-                    <div class="admin-card__head">
-                        <h2>Palette du portfolio</h2>
-                        <span class="admin-help">Aperçu instantané à droite avant enregistrement.</span>
-                    </div>
+                {# ==================== ONGLET 1 : COULEURS & PALETTE ==================== #}
+                <div class="appearance-panel" data-appearance-panel="colors" id="apparence-theme">
+                    <section class="admin-card">
+                        <div class="admin-card__head">
+                            <h2>Palette du portfolio</h2>
+                            <span class="admin-help">Aperçu instantané à droite avant enregistrement.</span>
+                        </div>
 
-                    {% set themes = [
-                        { key: 'bordeaux', label: 'Maison Bordeaux et Crème', desc: 'Charte signature d’origine', colors: ['#E6DAD0', '#7A1C1C', '#362E25', '#C9A96E'] },
-                        { key: 'terracotta', label: 'Terracotta et Lin', desc: 'Chaleureux et lumineux', colors: ['#EADFD3', '#9B432F', '#3A3028', '#C7A36B'] },
-                        { key: 'sauge', label: 'Sauge et Ivoire', desc: 'Doux, végétal et contemporain', colors: ['#E3E7DF', '#3B5B4A', '#2D332D', '#B99D6B'] }
-                    ] %}
-                    {% set cp = appearance.customPalette|default(defaultCustomPalette) %}
-                    <div class="preset-grid" data-theme-presets="{{ themePresets|json_encode|e('html_attr') }}" data-default-custom="{{ defaultCustomPalette|json_encode|e('html_attr') }}">
-                        {% for theme in themes %}
-                            <label class="preset-card{% if appearance.theme == theme.key %} is-selected{% endif %}">
-                                <input type="radio" name="theme" value="{{ theme.key }}" class="sr-only-input"{% if appearance.theme == theme.key %} checked{% endif %}>
+                        {% set themes = [
+                            { key: 'bordeaux', label: 'Maison Bordeaux et Crème', desc: 'Charte signature d’origine', colors: 4 },
+                            { key: 'terracotta', label: 'Terracotta et Lin', desc: 'Chaleureux et lumineux', colors: 4 },
+                            { key: 'sauge', label: 'Sauge et Ivoire', desc: 'Doux, végétal et contemporain', colors: 4 },
+                            { key: 'encre', label: 'Encre & Parchemin', desc: 'Bleu nuit profond et laiton', colors: 4 },
+                            { key: 'prune', label: 'Prune & Lin', desc: 'Prune sourde, ivoire et cuivre', colors: 4 }
+                        ] %}
+                        {% set cp = appearance.customPalette|default(defaultCustomPalette) %}
+                        <div class="preset-grid" data-theme-presets="{{ themePresets|json_encode|e('html_attr') }}" data-default-custom="{{ defaultCustomPalette|json_encode|e('html_attr') }}">
+                            {% for theme in themes %}
+                                <label class="preset-card{% if appearance.theme == theme.key %} is-selected{% endif %}">
+                                    <input type="radio" name="theme" value="{{ theme.key }}" class="sr-only-input"{% if appearance.theme == theme.key %} checked{% endif %}>
+                                    <span class="card-check-badge" aria-hidden="true">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                    </span>
+                                    <div class="preset-card__swatches" aria-hidden="true">
+                                        {% for i in 1..theme.colors %}
+                                            <span class="swatch-dot swatch-dot--{{ theme.key }}-{{ i }}"></span>
+                                        {% endfor %}
+                                    </div>
+                                    <strong>{{ theme.label }}</strong>
+                                    <span class="admin-help">{{ theme.desc }}</span>
+                                </label>
+                            {% endfor %}
+                            <label class="preset-card{% if appearance.theme == 'custom' %} is-selected{% endif %}">
+                                <input type="radio" name="theme" value="custom" class="sr-only-input"{% if appearance.theme == 'custom' %} checked{% endif %}>
                                 <span class="card-check-badge" aria-hidden="true">
                                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                                 </span>
                                 <div class="preset-card__swatches" aria-hidden="true">
-                                    {% for c in theme.colors %}
-                                        <span class="swatch-dot swatch-dot--{{ theme.key }}-{{ loop.index }}"></span>
-                                    {% endfor %}
+                                    <span class="swatch-dot swatch-dot--custom" data-custom-swatch="bg"></span>
+                                    <span class="swatch-dot swatch-dot--custom" data-custom-swatch="primary"></span>
+                                    <span class="swatch-dot swatch-dot--custom" data-custom-swatch="text"></span>
+                                    <span class="swatch-dot swatch-dot--custom" data-custom-swatch="secondary"></span>
                                 </div>
-                                <strong>{{ theme.label }}</strong>
-                                <span class="admin-help">{{ theme.desc }}</span>
+                                <strong>Palette sur mesure</strong>
+                                <span class="admin-help">Composez vos propres couleurs</span>
                             </label>
-                        {% endfor %}
-                        <label class="preset-card{% if appearance.theme == 'custom' %} is-selected{% endif %}">
-                            <input type="radio" name="theme" value="custom" class="sr-only-input"{% if appearance.theme == 'custom' %} checked{% endif %}>
-                            <span class="card-check-badge" aria-hidden="true">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                            </span>
-                            <div class="preset-card__swatches" aria-hidden="true">
-                                <span class="swatch-dot swatch-dot--custom" data-custom-swatch="bg"></span>
-                                <span class="swatch-dot swatch-dot--custom" data-custom-swatch="primary"></span>
-                                <span class="swatch-dot swatch-dot--custom" data-custom-swatch="text"></span>
-                                <span class="swatch-dot swatch-dot--custom" data-custom-swatch="secondary"></span>
-                            </div>
-                            <strong>Palette sur mesure</strong>
-                            <span class="admin-help">Composez vos propres couleurs</span>
-                        </label>
-                    </div>
+                        </div>
 
-                    <div class="custom-palette-studio" data-custom-palette-studio{% if appearance.theme != 'custom' %} hidden{% endif %}>
-                        <div class="custom-palette-studio__head">
-                            <div>
-                                <h3>Studio couleurs sur mesure</h3>
-                                <p class="admin-help">Partez d’une ambiance existante ou ajustez chaque teinte en direct.</p>
+                        <div class="custom-palette-studio" data-custom-palette-studio{% if appearance.theme != 'custom' %} hidden{% endif %}>
+                            <div class="custom-palette-studio__head">
+                                <div>
+                                    <h3>Studio couleurs sur mesure</h3>
+                                    <p class="admin-help">Partez d’une ambiance existante ou ajustez chaque teinte en direct.</p>
+                                </div>
+                                <div class="custom-palette-studio__presets">
+                                    <button type="button" class="btn-secondary admin-btn--sm" data-copy-preset="bordeaux">Bordeaux</button>
+                                    <button type="button" class="btn-secondary admin-btn--sm" data-copy-preset="terracotta">Terracotta</button>
+                                    <button type="button" class="btn-secondary admin-btn--sm" data-copy-preset="sauge">Sauge</button>
+                                    <button type="button" class="btn-secondary admin-btn--sm" data-copy-preset="encre">Encre</button>
+                                    <button type="button" class="btn-secondary admin-btn--sm" data-copy-preset="prune">Prune</button>
+                                </div>
                             </div>
-                            <div class="custom-palette-studio__presets">
-                                <button type="button" class="btn-secondary admin-btn--sm" data-copy-preset="bordeaux">Copier Bordeaux</button>
-                                <button type="button" class="btn-secondary admin-btn--sm" data-copy-preset="terracotta">Copier Terracotta</button>
-                                <button type="button" class="btn-secondary admin-btn--sm" data-copy-preset="sauge">Copier Sauge</button>
+
+                            <div class="custom-palette-actions">
+                                <button type="button" class="btn-secondary admin-btn--sm" data-swap-colors>Inverser principal / secondaire</button>
+                                <button type="button" class="btn-secondary admin-btn--sm" data-soften-palette>Harmonie douce</button>
                                 <button type="button" class="btn-ghost admin-btn--sm" data-reset-custom-palette>Réinitialiser les couleurs</button>
+                            </div>
+
+                            <div class="color-picker-grid">
+                                {% for item in [
+                                    { key: 'bg', label: 'Fond de page', desc: 'Couleur de fond principale du portfolio', val: cp.bg },
+                                    { key: 'primary', label: 'Couleur principale', desc: 'Boutons, titres et accents forts', val: cp.primary },
+                                    { key: 'text', label: 'Couleur du texte', desc: 'Encre principale des paragraphes', val: cp.text },
+                                    { key: 'secondary', label: 'Couleur secondaire', desc: 'Filets, bordures et badges dorés', val: cp.secondary }
+                                ] %}
+                                    <div class="color-picker-row">
+                                        <div class="color-picker-row__meta">
+                                            <label for="custom_hex_{{ item.key }}">{{ item.label }}</label>
+                                            <span class="admin-help">{{ item.desc }}</span>
+                                        </div>
+                                        <div class="color-picker-row__controls">
+                                            <input type="color" class="color-picker-native" value="{{ item.val }}" data-color-picker="{{ item.key }}" aria-label="Choisir {{ item.label }}">
+                                            <input type="text" id="custom_hex_{{ item.key }}" name="custom_{{ item.key }}" value="{{ item.val }}" maxlength="7" class="color-picker-hex" data-color-hex="{{ item.key }}" pattern="^#[0-9A-Fa-f]{6}$">
+                                        </div>
+                                    </div>
+                                {% endfor %}
+
+                                <div class="color-picker-row color-picker-row--full">
+                                    <div class="color-picker-row__meta">
+                                        <label for="custom_hex_surface">Fond des encadrés / cartes (optionnel)</label>
+                                        <span class="admin-help">Laissez vide pour un calcul automatique harmonieux.</span>
+                                    </div>
+                                    <div class="color-picker-row__controls">
+                                        <input type="color" class="color-picker-native" value="{{ cp.surface ?: '#FAF7F4' }}" data-color-picker="surface" aria-label="Choisir le fond des cartes">
+                                        <input type="text" id="custom_hex_surface" name="custom_surface" value="{{ cp.surface }}" maxlength="7" placeholder="Auto" class="color-picker-hex" data-color-hex="surface">
+                                        <button type="button" class="btn-ghost admin-btn--sm" data-clear-surface>Auto</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="contrast-bar" aria-live="polite">
+                                <span class="contrast-pill" data-contrast-text-bg>Texte / fond : calcul…</span>
+                                <span class="contrast-pill" data-contrast-text-surface>Texte / cartes : calcul…</span>
+                                <span class="contrast-pill" data-contrast-primary-bg>Titres / fond : calcul…</span>
+                                <span class="contrast-pill" data-contrast-btn>Bouton : calcul…</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="admin-card" data-accent-field{% if appearance.theme == 'custom' %} hidden{% endif %}>
+                        <div class="admin-card__head">
+                            <h2>Couleur d’accent rapide</h2>
+                            <span class="admin-help">Nuance ponctuellement la couleur des titres et des boutons sans changer le fond.</span>
+                        </div>
+                        {% set accents = [
+                            { key: 'default', label: 'Par défaut', class: 'accent-dot--default' },
+                            { key: 'wine', label: 'Bordeaux', class: 'accent-dot--wine' },
+                            { key: 'terracotta', label: 'Terracotta', class: 'accent-dot--terracotta' },
+                            { key: 'sage', label: 'Sauge', class: 'accent-dot--sage' },
+                            { key: 'navy', label: 'Marine', class: 'accent-dot--navy' },
+                            { key: 'espresso', label: 'Espresso', class: 'accent-dot--espresso' },
+                            { key: 'plum', label: 'Prune', class: 'accent-dot--plum' }
+                        ] %}
+                        <div class="accent-swatch-grid">
+                            {% for ac in accents %}
+                                <label class="accent-swatch-pill{% if appearance.accent == ac.key %} is-selected{% endif %}" title="{{ ac.label }}">
+                                    <input type="radio" name="accent" value="{{ ac.key }}" class="sr-only-input"{% if appearance.accent == ac.key %} checked{% endif %}>
+                                    <span class="accent-swatch-pill__dot {{ ac.class }}" aria-hidden="true"></span>
+                                    <span>{{ ac.label }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </section>
+                </div>
+
+                {# ==================== ONGLET 2 : TYPOGRAPHIE & STYLE ==================== #}
+                <div class="appearance-panel" data-appearance-panel="typography" hidden>
+                    <section class="admin-card">
+                        <div class="admin-card__head">
+                            <h2>Duo typographique</h2>
+                            <span class="admin-help">Polices locales auto-hébergées uniquement (zéro requête externe).</span>
+                        </div>
+                        <div class="style-choice-grid">
+                            {% for tKey, tInfo in {
+                                editorial: { label: 'Maison éditoriale', desc: 'Titres serif & corps sans-serif', sampleClass: 'typo-sample--editorial' },
+                                gallery: { label: 'Galerie contemporaine', desc: 'Épuré, contrasté et moderne', sampleClass: 'typo-sample--gallery' },
+                                literary: { label: 'Revue littéraire', desc: 'Serif assumé & accents italiques', sampleClass: 'typo-sample--literary' }
+                            } %}
+                                <label class="style-choice-card{% if appearance.typographyPreset|default('editorial') == tKey %} is-selected{% endif %}">
+                                    <input type="radio" name="typographyPreset" value="{{ tKey }}" class="sr-only-input"{% if appearance.typographyPreset|default('editorial') == tKey %} checked{% endif %}>
+                                    <span class="card-check-badge" aria-hidden="true">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                    </span>
+                                    <span class="typo-sample {{ tInfo.sampleClass }}" aria-hidden="true">Aa</span>
+                                    <strong>{{ tInfo.label }}</strong>
+                                    <span class="admin-help">{{ tInfo.desc }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+
+                        <div class="appearance-inline-row">
+                            <span class="appearance-inline-row__label">Échelle de texte</span>
+                            <div class="segmented-choice" role="radiogroup" aria-label="Échelle de texte">
+                                {% for fsKey, fsLabel in { compact: 'Compact', balanced: 'Équilibré', comfortable: 'Confortable' } %}
+                                    <label class="segmented-choice__item{% if appearance.fontScale|default('balanced') == fsKey %} is-selected{% endif %}">
+                                        <input type="radio" name="fontScale" value="{{ fsKey }}" class="sr-only-input"{% if appearance.fontScale|default('balanced') == fsKey %} checked{% endif %}>
+                                        <span>{{ fsLabel }}</span>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="admin-card">
+                        <div class="admin-card__head">
+                            <h2>Formes, boutons &amp; cartes</h2>
+                        </div>
+
+                        <div class="appearance-block">
+                            <span class="appearance-block__label">Style d’arrondis</span>
+                            <div class="style-choice-grid">
+                                {% for rKey, rInfo in {
+                                    square: { label: 'Éditorial carré', desc: 'Angles nets et graphiques' },
+                                    soft: { label: 'Classique doux', desc: 'Arrondis équilibrés (défaut)' },
+                                    rounded: { label: 'Moderne arrondi', desc: 'Courbes douces et enveloppantes' }
+                                } %}
+                                    <label class="style-choice-card{% if appearance.radiusStyle|default('soft') == rKey %} is-selected{% endif %}">
+                                        <input type="radio" name="radiusStyle" value="{{ rKey }}" class="sr-only-input"{% if appearance.radiusStyle|default('soft') == rKey %} checked{% endif %}>
+                                        <span class="card-check-badge" aria-hidden="true">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                        </span>
+                                        <span class="radius-preview radius-preview--{{ rKey }}" aria-hidden="true"></span>
+                                        <strong>{{ rInfo.label }}</strong>
+                                        <span class="admin-help">{{ rInfo.desc }}</span>
+                                    </label>
+                                {% endfor %}
                             </div>
                         </div>
 
-                        <div class="color-picker-grid">
-                            {% for item in [
-                                { key: 'bg', label: 'Fond de page', desc: 'Couleur de fond principale du portfolio', val: cp.bg },
-                                { key: 'primary', label: 'Couleur principale', desc: 'Boutons, titres et accents forts', val: cp.primary },
-                                { key: 'text', label: 'Couleur du texte', desc: 'Encre principale des paragraphes', val: cp.text },
-                                { key: 'secondary', label: 'Couleur secondaire', desc: 'Filets, bordures et badges dorés', val: cp.secondary }
-                            ] %}
-                                <div class="color-picker-row">
-                                    <div class="color-picker-row__meta">
-                                        <label for="custom_hex_{{ item.key }}">{{ item.label }}</label>
-                                        <span class="admin-help">{{ item.desc }}</span>
+                        <div class="appearance-block">
+                            <span class="appearance-block__label">Style des boutons</span>
+                            <div class="style-choice-grid">
+                                {% for bKey, bInfo in {
+                                    solid: { label: 'Plein signature', desc: 'Bouton contrasté plein' },
+                                    outline: { label: 'Contour élégant', desc: 'Filet net, rempli au survol' },
+                                    pill: { label: 'Pilule douce', desc: 'Coins ronds et ombre légère' }
+                                } %}
+                                    <label class="style-choice-card{% if appearance.buttonStyle|default('solid') == bKey %} is-selected{% endif %}">
+                                        <input type="radio" name="buttonStyle" value="{{ bKey }}" class="sr-only-input"{% if appearance.buttonStyle|default('solid') == bKey %} checked{% endif %}>
+                                        <span class="card-check-badge" aria-hidden="true">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                        </span>
+                                        <span class="btn-mini-preview btn-mini-preview--{{ bKey }}" aria-hidden="true">Découvrir</span>
+                                        <strong>{{ bInfo.label }}</strong>
+                                        <span class="admin-help">{{ bInfo.desc }}</span>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="appearance-block">
+                            <span class="appearance-block__label">Style des cartes &amp; encadrés</span>
+                            <div class="style-choice-grid">
+                                {% for cKey, cInfo in {
+                                    bordered: { label: 'Papier bordé', desc: 'Bordure fine et ombre douce' },
+                                    shadow: { label: 'Ombre douce', desc: 'Relief flottant sans filet' },
+                                    minimal: { label: 'Épuré sans bordure', desc: 'Aplat éditorial très sobre' }
+                                } %}
+                                    <label class="style-choice-card{% if appearance.cardStyle|default('bordered') == cKey %} is-selected{% endif %}">
+                                        <input type="radio" name="cardStyle" value="{{ cKey }}" class="sr-only-input"{% if appearance.cardStyle|default('bordered') == cKey %} checked{% endif %}>
+                                        <span class="card-check-badge" aria-hidden="true">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                        </span>
+                                        <span class="card-mini-preview card-mini-preview--{{ cKey }}" aria-hidden="true"></span>
+                                        <strong>{{ cInfo.label }}</strong>
+                                        <span class="admin-help">{{ cInfo.desc }}</span>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="admin-card">
+                        <div class="admin-card__head">
+                            <h2>Rythme &amp; animations</h2>
+                        </div>
+                        <div class="appearance-inline-row">
+                            <span class="appearance-inline-row__label">Respiration des sections</span>
+                            <div class="segmented-choice" role="radiogroup" aria-label="Respiration des sections">
+                                {% for spKey, spLabel in { compact: 'Compact', balanced: 'Équilibré', airy: 'Aéré (galerie)' } %}
+                                    <label class="segmented-choice__item{% if appearance.spacingScale|default('balanced') == spKey %} is-selected{% endif %}">
+                                        <input type="radio" name="spacingScale" value="{{ spKey }}" class="sr-only-input"{% if appearance.spacingScale|default('balanced') == spKey %} checked{% endif %}>
+                                        <span>{{ spLabel }}</span>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="appearance-inline-row">
+                            <span class="appearance-inline-row__label">Intensité des animations</span>
+                            <div class="segmented-choice" role="radiogroup" aria-label="Intensité des animations">
+                                {% for mKey, mLabel in { fluid: 'Fluides', subtle: 'Subtiles', static: 'Statiques' } %}
+                                    <label class="segmented-choice__item{% if appearance.motionLevel|default('fluid') == mKey %} is-selected{% endif %}">
+                                        <input type="radio" name="motionLevel" value="{{ mKey }}" class="sr-only-input"{% if appearance.motionLevel|default('fluid') == mKey %} checked{% endif %}>
+                                        <span>{{ mLabel }}</span>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                {# ==================== ONGLET 3 : MISE EN PAGE ==================== #}
+                <div class="appearance-panel" data-appearance-panel="layout" hidden>
+                    <section class="admin-card">
+                        <div class="admin-card__head">
+                            <h2>Présentation de « À la carte » sur l’accueil</h2>
+                        </div>
+                        <div class="layout-wireframe-grid">
+                            <label class="layout-wireframe-card{% if appearance.homeProjectsStyle == 'scrollytelling' %} is-selected{% endif %}">
+                                <input type="radio" name="homeProjectsStyle" value="scrollytelling" class="sr-only-input"{% if appearance.homeProjectsStyle == 'scrollytelling' %} checked{% endif %}>
+                                <span class="card-check-badge" aria-hidden="true">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                </span>
+                                <span class="layout-wireframe-svg" aria-hidden="true">
+                                    <svg viewBox="0 0 120 58" fill="none"><rect x="6" y="8" width="54" height="42" rx="4" fill="#E6DAD0" stroke="#7A1C1C" stroke-width="1.4"/><line x1="68" y1="16" x2="108" y2="16" stroke="#362E25" stroke-width="2.2"/><line x1="68" y1="25" x2="102" y2="25" stroke="#A65B54" stroke-width="1.6"/><line x1="68" y1="33" x2="96" y2="33" stroke="#C9A96E" stroke-width="1.5"/><circle cx="72" cy="45" r="2.2" fill="#7A1C1C"/><circle cx="80" cy="45" r="2" fill="#C9A96E"/><circle cx="88" cy="45" r="2" fill="#C9A96E"/></svg>
+                                </span>
+                                <strong>Scrollytelling animé</strong>
+                                <span class="admin-help">Mise en scène immersive projet par projet (signature)</span>
+                            </label>
+
+                            <label class="layout-wireframe-card{% if appearance.homeProjectsStyle == 'grid' %} is-selected{% endif %}">
+                                <input type="radio" name="homeProjectsStyle" value="grid" class="sr-only-input"{% if appearance.homeProjectsStyle == 'grid' %} checked{% endif %}>
+                                <span class="card-check-badge" aria-hidden="true">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                </span>
+                                <span class="layout-wireframe-svg" aria-hidden="true">
+                                    <svg viewBox="0 0 120 58" fill="none"><rect x="6" y="10" width="32" height="38" rx="3" fill="#FAF7F4" stroke="#7A1C1C" stroke-width="1.3"/><rect x="44" y="10" width="32" height="38" rx="3" fill="#E6DAD0" stroke="#7A1C1C" stroke-width="1.3"/><rect x="82" y="10" width="32" height="38" rx="3" fill="#FAF7F4" stroke="#C9A96E" stroke-width="1.3"/></svg>
+                                </span>
+                                <strong>Grille éditoriale classique</strong>
+                                <span class="admin-help">3 colonnes affichées côte à côte</span>
+                            </label>
+                        </div>
+                    </section>
+
+                    <section class="admin-card">
+                        <div class="admin-card__head">
+                            <h2>Style d’ouverture de l’accueil (Hero)</h2>
+                        </div>
+                        <div class="layout-wireframe-grid">
+                            <label class="layout-wireframe-card{% if appearance.heroLayout|default('centered') == 'centered' %} is-selected{% endif %}">
+                                <input type="radio" name="heroLayout" value="centered" class="sr-only-input"{% if appearance.heroLayout|default('centered') == 'centered' %} checked{% endif %}>
+                                <span class="card-check-badge" aria-hidden="true">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                </span>
+                                <span class="layout-wireframe-svg" aria-hidden="true">
+                                    <svg viewBox="0 0 120 58" fill="none"><line x1="40" y1="12" x2="80" y2="12" stroke="#C9A96E" stroke-width="1.6"/><line x1="22" y1="24" x2="98" y2="24" stroke="#362E25" stroke-width="3"/><line x1="32" y1="34" x2="88" y2="34" stroke="#A65B54" stroke-width="1.6"/><rect x="38" y="42" width="44" height="9" rx="4.5" fill="#7A1C1C"/></svg>
+                                </span>
+                                <strong>Centré signature</strong>
+                                <span class="admin-help">Équilibré et symétrique au centre</span>
+                            </label>
+
+                            <label class="layout-wireframe-card{% if appearance.heroLayout|default('centered') == 'editorial-left' %} is-selected{% endif %}">
+                                <input type="radio" name="heroLayout" value="editorial-left" class="sr-only-input"{% if appearance.heroLayout|default('centered') == 'editorial-left' %} checked{% endif %}>
+                                <span class="card-check-badge" aria-hidden="true">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                </span>
+                                <span class="layout-wireframe-svg" aria-hidden="true">
+                                    <svg viewBox="0 0 120 58" fill="none"><line x1="12" y1="12" x2="48" y2="12" stroke="#C9A96E" stroke-width="1.6"/><line x1="12" y1="24" x2="86" y2="24" stroke="#362E25" stroke-width="3"/><line x1="12" y1="34" x2="72" y2="34" stroke="#A65B54" stroke-width="1.6"/><rect x="12" y="42" width="40" height="9" rx="4.5" fill="#7A1C1C"/></svg>
+                                </span>
+                                <strong>Éditorial aligné à gauche</strong>
+                                <span class="admin-help">Lecture magazine moderne et asymétrique</span>
+                            </label>
+                        </div>
+                    </section>
+
+                    <section class="admin-card">
+                        <div class="admin-card__head">
+                            <h2>Affichage des sections &amp; navigation</h2>
+                        </div>
+                        <div class="toggle-card-list">
+                            <label class="toggle-card">
+                                <span class="toggle-card__info">
+                                    <span class="editor-outline__icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.4L20 9.2l-4 3.9.9 5.5L12 16l-4.9 2.6.9-5.5-4-3.9 5.4-.8L12 3z"/></svg>
+                                    </span>
+                                    <span class="toggle-card__text">
+                                        <strong>Afficher « Les savoir-faire »</strong>
+                                        <span>Bloc compétences à deux colonnes sur la page d’accueil</span>
+                                    </span>
+                                </span>
+                                <span class="toggle-switch">
+                                    <input type="checkbox" class="toggle-switch__input" name="showSkillsSection" value="1"{% if appearance.showSkillsSection %} checked{% endif %}>
+                                    <span class="toggle-switch__track" aria-hidden="true"><span class="toggle-switch__thumb"></span></span>
+                                </span>
+                            </label>
+
+                            <label class="toggle-card">
+                                <span class="toggle-card__info">
+                                    <span class="editor-outline__icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                                    </span>
+                                    <span class="toggle-card__text">
+                                        <strong>Afficher « Explorer le portfolio »</strong>
+                                        <span>Cartes de navigation en bas de la page d’accueil</span>
+                                    </span>
+                                </span>
+                                <span class="toggle-switch">
+                                    <input type="checkbox" class="toggle-switch__input" name="showNextStepsSection" value="1"{% if appearance.showNextStepsSection %} checked{% endif %}>
+                                    <span class="toggle-switch__track" aria-hidden="true"><span class="toggle-switch__thumb"></span></span>
+                                </span>
+                            </label>
+
+                            <label class="toggle-card">
+                                <span class="toggle-card__info">
+                                    <span class="editor-outline__icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>
+                                    </span>
+                                    <span class="toggle-card__text">
+                                        <strong>En-tête collant au défilement</strong>
+                                        <span>Garde la barre de navigation visible en haut de l’écran</span>
+                                    </span>
+                                </span>
+                                <span class="toggle-switch">
+                                    <input type="checkbox" class="toggle-switch__input" name="stickyHeader" value="1"{% if appearance.stickyHeader ?? true %} checked{% endif %}>
+                                    <span class="toggle-switch__track" aria-hidden="true"><span class="toggle-switch__thumb"></span></span>
+                                </span>
+                            </label>
+                        </div>
+                    </section>
+                </div>
+
+                {# ==================== ONGLET 4 : RÉFÉRENCEMENT GOOGLE ==================== #}
+                <div class="appearance-panel" data-appearance-panel="seo" id="apparence-seo" hidden>
+                    <section class="admin-card">
+                        <div class="admin-card__head">
+                            <h2>Apparence sur Google</h2>
+                            <span class="admin-help">Cliquez sur une page pour prévisualiser son résultat Google à droite.</span>
+                        </div>
+
+                        <div class="admin-list">
+                            {% for key, label in seoPages %}
+                                {% set def = seoDefaults[key] %}
+                                <div
+                                    class="seo-group{% if loop.first %} is-active{% endif %}"
+                                    data-seo-group="{{ key }}"
+                                    data-seo-label="{{ label }}"
+                                    data-seo-url="{{ def.urlPath }}"
+                                    data-seo-default-title="{{ def.title }}"
+                                    data-seo-default-desc="{{ def.description }}"
+                                >
+                                    <div class="seo-group__head">
+                                        <span class="seo-group__title">{{ label }}</span>
+                                        <span class="admin-help">{{ def.urlPath }}</span>
                                     </div>
-                                    <div class="color-picker-row__controls">
-                                        <input type="color" class="color-picker-native" value="{{ item.val }}" data-color-picker="{{ item.key }}" aria-label="Choisir {{ item.label }}">
-                                        <input type="text" id="custom_hex_{{ item.key }}" name="custom_{{ item.key }}" value="{{ item.val }}" maxlength="7" class="color-picker-hex" data-color-hex="{{ item.key }}" pattern="^#[0-9A-Fa-f]{6}$">
+                                    <div class="admin-field">
+                                        <label for="seo_title_{{ key }}" class="label-with-counter">
+                                            <span>Titre Google</span>
+                                            <span class="char-counter" data-counter="title">0 / 60</span>
+                                        </label>
+                                        <input type="text" id="seo_title_{{ key }}" name="seo_title_{{ key }}" value="{{ appearance.seo[key].title|default('') }}" placeholder="{{ def.title }}">
+                                        <progress class="char-progress" value="0" max="60" data-counter-bar="title" aria-hidden="true"></progress>
+                                    </div>
+                                    <div class="admin-field">
+                                        <label for="seo_desc_{{ key }}" class="label-with-counter">
+                                            <span>Description Google</span>
+                                            <span class="char-counter" data-counter="desc">0 / 155</span>
+                                        </label>
+                                        <input type="text" id="seo_desc_{{ key }}" name="seo_desc_{{ key }}" value="{{ appearance.seo[key].description|default('') }}" placeholder="{{ def.description }}">
+                                        <progress class="char-progress" value="0" max="155" data-counter-bar="desc" aria-hidden="true"></progress>
                                     </div>
                                 </div>
                             {% endfor %}
-
-                            <div class="color-picker-row color-picker-row--full">
-                                <div class="color-picker-row__meta">
-                                    <label for="custom_hex_surface">Fond des encadrés / cartes (optionnel)</label>
-                                    <span class="admin-help">Laissez vide pour un calcul automatique harmonieux.</span>
-                                </div>
-                                <div class="color-picker-row__controls">
-                                    <input type="color" class="color-picker-native" value="{{ cp.surface ?: '#FAF7F4' }}" data-color-picker="surface" aria-label="Choisir le fond des cartes">
-                                    <input type="text" id="custom_hex_surface" name="custom_surface" value="{{ cp.surface }}" maxlength="7" placeholder="Auto" class="color-picker-hex" data-color-hex="surface">
-                                    <button type="button" class="btn-ghost admin-btn--sm" data-clear-surface>Auto</button>
-                                </div>
-                            </div>
                         </div>
-
-                        <div class="contrast-bar" aria-live="polite">
-                            <span class="contrast-pill" data-contrast-text-bg>Texte / fond : calcul…</span>
-                            <span class="contrast-pill" data-contrast-text-surface>Texte / cartes : calcul…</span>
-                            <span class="contrast-pill" data-contrast-primary-bg>Titres / fond : calcul…</span>
-                            <span class="contrast-pill" data-contrast-btn>Bouton : calcul…</span>
-                        </div>
-                    </div>
-
-                    <div class="admin-form-grid admin-field--spaced">
-                        <div class="admin-field" data-accent-field{% if appearance.theme == 'custom' %} hidden{% endif %}>
-                            <label for="accent">Couleur d’accent optionnelle</label>
-                            <select id="accent" name="accent">
-                                {% for key, label in {
-                                    default: 'Par défaut (liée au thème choisi)',
-                                    wine: 'Bordeaux profond',
-                                    terracotta: 'Terracotta cuit',
-                                    sage: 'Vert sauge',
-                                    navy: 'Bleu marine éditorial',
-                                    espresso: 'Brun café'
-                                } %}
-                                    <option value="{{ key }}"{% if appearance.accent == key %} selected{% endif %}>{{ label }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-
-                        <div class="admin-field">
-                            <label>Style d’arrondis des boutons et cartes</label>
-                            <div class="radius-choice-grid">
-                                {% for rKey, rLabel in { soft: 'Classique doux', square: 'Éditorial carré', rounded: 'Moderne arrondi' } %}
-                                    <label class="radius-choice{% if appearance.radiusStyle|default('soft') == rKey %} is-selected{% endif %}">
-                                        <input type="radio" name="radiusStyle" value="{{ rKey }}" class="sr-only-input"{% if appearance.radiusStyle|default('soft') == rKey %} checked{% endif %}>
-                                        <span class="radius-choice__sample radius-choice__sample--{{ rKey }}" aria-hidden="true"></span>
-                                        <span>{{ rLabel }}</span>
-                                    </label>
-                                {% endfor %}
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="admin-card">
-                    <div class="admin-card__head">
-                        <h2>Sections de la page d’accueil</h2>
-                    </div>
-
-                    <div class="admin-form-grid">
-                        <div class="admin-field admin-field--full">
-                            <label for="homeProjectsStyle">Style de la section « À la carte » sur l’accueil</label>
-                            <select id="homeProjectsStyle" name="homeProjectsStyle">
-                                <option value="scrollytelling"{% if appearance.homeProjectsStyle == 'scrollytelling' %} selected{% endif %}>Scrollytelling animé au défilement (signature)</option>
-                                <option value="grid"{% if appearance.homeProjectsStyle == 'grid' %} selected{% endif %}>Grille éditoriale classique (3 colonnes)</option>
-                            </select>
-                        </div>
-
-                        <div class="admin-field">
-                            <label class="toggle-switch">
-                                <input type="checkbox" class="toggle-switch__input" name="showSkillsSection" value="1"{% if appearance.showSkillsSection %} checked{% endif %}>
-                                <span class="toggle-switch__track" aria-hidden="true"><span class="toggle-switch__thumb"></span></span>
-                                <span>Afficher « Les savoir-faire »</span>
-                            </label>
-                        </div>
-
-                        <div class="admin-field">
-                            <label class="toggle-switch">
-                                <input type="checkbox" class="toggle-switch__input" name="showNextStepsSection" value="1"{% if appearance.showNextStepsSection %} checked{% endif %}>
-                                <span class="toggle-switch__track" aria-hidden="true"><span class="toggle-switch__thumb"></span></span>
-                                <span>Afficher « Explorer le portfolio »</span>
-                            </label>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="admin-card" id="apparence-seo">
-                    <div class="admin-card__head">
-                        <h2>Apparence sur Google</h2>
-                        <span class="admin-help">Cliquez sur une page pour prévisualiser son résultat Google à droite.</span>
-                    </div>
-
-                    <div class="admin-list">
-                        {% for key, label in seoPages %}
-                            {% set def = seoDefaults[key] %}
-                            <div
-                                class="seo-group{% if loop.first %} is-active{% endif %}"
-                                data-seo-group="{{ key }}"
-                                data-seo-label="{{ label }}"
-                                data-seo-url="{{ def.urlPath }}"
-                                data-seo-default-title="{{ def.title }}"
-                                data-seo-default-desc="{{ def.description }}"
-                            >
-                                <div class="seo-group__head">
-                                    <span class="seo-group__title">{{ label }}</span>
-                                    <span class="admin-help">{{ def.urlPath }}</span>
-                                </div>
-                                <div class="admin-field">
-                                    <label for="seo_title_{{ key }}" class="label-with-counter">
-                                        <span>Titre Google</span>
-                                        <span class="char-counter" data-counter="title">0 / 60</span>
-                                    </label>
-                                    <input type="text" id="seo_title_{{ key }}" name="seo_title_{{ key }}" value="{{ appearance.seo[key].title|default('') }}" placeholder="{{ def.title }}">
-                                </div>
-                                <div class="admin-field">
-                                    <label for="seo_desc_{{ key }}" class="label-with-counter">
-                                        <span>Description Google</span>
-                                        <span class="char-counter" data-counter="desc">0 / 155</span>
-                                    </label>
-                                    <input type="text" id="seo_desc_{{ key }}" name="seo_desc_{{ key }}" value="{{ appearance.seo[key].description|default('') }}" placeholder="{{ def.description }}">
-                                </div>
-                            </div>
-                        {% endfor %}
-                    </div>
-                </section>
-
-                <div class="admin-form-actions">
-                    <button type="submit" class="btn-primary">Enregistrer les réglages</button>
+                    </section>
                 </div>
             </form>
 
@@ -241,11 +477,11 @@
                 <div class="admin-card__head admin-card__head--flush">
                     <div>
                         <h2>Revenir à la charte d’origine</h2>
-                        <p class="admin-help admin-help--spaced">Restaure le thème Maison Bordeaux et Crème, le scrollytelling et réinitialise les titres Google personnalisés.</p>
+                        <p class="admin-help admin-help--spaced">Restaure la palette Maison Bordeaux et Crème, la typographie éditoriale, les styles signature et les titres Google par défaut.</p>
                     </div>
-                    <form method="post" action="{{ path('app_admin_appearance_reset') }}" data-confirm="Réinitialiser toute l’apparence et tous les titres Google personnalisés pour revenir à la charte d’origine ?">
+                    <form method="post" action="{{ path('app_admin_appearance_reset') }}" data-confirm="Réinitialiser tout le style, la typographie, la mise en page et les titres Google personnalisés pour revenir à la charte d’origine ?">
                         <input type="hidden" name="_csrf_token" value="{{ csrf_token('appearance_reset') }}">
-                        <button type="submit" class="btn-danger admin-btn--sm">Réinitialiser toute l’apparence et le SEO</button>
+                        <button type="submit" class="btn-danger admin-btn--sm">Réinitialiser tout le style</button>
                     </form>
                 </div>
             </section>
@@ -277,23 +513,36 @@
                 </div>
 
                 <div class="studio-preview__pane" data-preview-pane="site">
+                    <div class="studio-preview__tabs appearance-preview-pages" data-appearance-preview-pages aria-label="Changer la page prévisualisée">
+                        <button type="button" class="studio-preview__tab is-active" data-preview-src="{{ path('app_home') }}" data-preview-label="Accueil">Accueil</button>
+                        <button type="button" class="studio-preview__tab" data-preview-src="{{ path('app_about') }}" data-preview-label="En cuisine">En cuisine</button>
+                        <button type="button" class="studio-preview__tab" data-preview-src="{{ path('app_projects') }}" data-preview-label="À la carte">À la carte</button>
+                        <button type="button" class="studio-preview__tab" data-preview-src="{{ path('app_journey') }}" data-preview-label="Le parcours">Parcours</button>
+                        <button type="button" class="studio-preview__tab" data-preview-src="{{ path('app_contact') }}" data-preview-label="La réservation">Contact</button>
+                    </div>
                     <div class="studio-preview__viewport" data-preview-viewport data-preview-adaptive>
                         <iframe src="{{ path('app_home', {admin_preview: 1}) }}" title="Aperçu en direct de l’apparence" class="studio-preview__iframe" data-preview-iframe></iframe>
                     </div>
                     <div class="studio-preview__status is-idle" data-preview-status aria-live="polite">
                         <span class="studio-preview__status-dot" aria-hidden="true"></span>
-                        <span class="studio-preview__status-text" data-preview-status-text>Les changements de palette s’appliquent instantanément</span>
+                        <span class="studio-preview__status-text" data-preview-status-text>Aperçu en direct · toutes vos modifications apparaissent instantanément</span>
                     </div>
                 </div>
 
                 <div class="studio-preview__pane" data-preview-pane="serp" hidden>
                     <div class="studio-preview__body">
                         <div class="serp-card__meta">
-                            <span>Aperçu dans les résultats Google</span>
                             <span class="admin-badge admin-badge--wine" data-serp-page-label>Accueil</span>
+                            <div class="serp-device-bar" role="group" aria-label="Format d’aperçu Google">
+                                <button type="button" class="studio-preview__tab is-active" data-serp-device="desktop" aria-pressed="true">Ordinateur</button>
+                                <button type="button" class="studio-preview__tab" data-serp-device="mobile" aria-pressed="false">Mobile</button>
+                            </div>
                         </div>
-                        <div class="serp-card">
-                            <div class="serp-card__url" data-serp-url>https://portfolio.chopard-clara.fr/</div>
+                        <div class="serp-card" data-serp-card>
+                            <div class="serp-card__brand">
+                                <span class="serp-card__favicon" aria-hidden="true">CC</span>
+                                <span class="serp-card__url" data-serp-url>https://portfolio.chopard-clara.fr/</span>
+                            </div>
                             <p class="serp-card__title" data-serp-title>{{ seoDefaults.home.title }}</p>
                             <p class="serp-card__desc" data-serp-desc>{{ seoDefaults.home.description }}</p>
                         </div>

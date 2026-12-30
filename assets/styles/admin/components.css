@@ -1436,6 +1436,19 @@
 .swatch-dot--sauge-2 { background: #3B5B4A; }
 .swatch-dot--sauge-3 { background: #2D332D; }
 .swatch-dot--sauge-4 { background: #B99D6B; }
+.swatch-dot--encre-1 { background: #ECE9E2; }
+.swatch-dot--encre-2 { background: #1F3552; }
+.swatch-dot--encre-3 { background: #222730; }
+.swatch-dot--encre-4 { background: #B8955A; }
+.swatch-dot--prune-1 { background: #EDE6E8; }
+.swatch-dot--prune-2 { background: #5E2842; }
+.swatch-dot--prune-3 { background: #2E2429; }
+.swatch-dot--prune-4 { background: #B68A62; }
+
+.swatch-dot--mini {
+    width: 14px;
+    height: 14px;
+}
 
 .admin-form-actions {
     display: flex;

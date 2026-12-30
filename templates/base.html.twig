@@ -50,6 +50,27 @@
     {% if appearance.theme != 'custom' and appearance.accent != 'default' %}
         {% set body_classes = body_classes|merge(['accent-' ~ appearance.accent]) %}
     {% endif %}
+    {% if appearance.typographyPreset|default('editorial') != 'editorial' %}
+        {% set body_classes = body_classes|merge(['typo-' ~ appearance.typographyPreset]) %}
+    {% endif %}
+    {% if appearance.buttonStyle|default('solid') != 'solid' %}
+        {% set body_classes = body_classes|merge(['btn-style-' ~ appearance.buttonStyle]) %}
+    {% endif %}
+    {% if appearance.cardStyle|default('bordered') != 'bordered' %}
+        {% set body_classes = body_classes|merge(['card-style-' ~ appearance.cardStyle]) %}
+    {% endif %}
+    {% if appearance.spacingScale|default('balanced') != 'balanced' %}
+        {% set body_classes = body_classes|merge(['spacing-' ~ appearance.spacingScale]) %}
+    {% endif %}
+    {% if appearance.motionLevel|default('fluid') != 'fluid' %}
+        {% set body_classes = body_classes|merge(['motion-' ~ appearance.motionLevel]) %}
+    {% endif %}
+    {% if appearance.heroLayout|default('centered') != 'centered' %}
+        {% set body_classes = body_classes|merge(['hero-style-' ~ appearance.heroLayout]) %}
+    {% endif %}
+    {% if not (appearance.stickyHeader ?? true) %}
+        {% set body_classes = body_classes|merge(['header-static']) %}
+    {% endif %}
     {% if isAdminPreview %}
         {% set body_classes = body_classes|merge(['is-admin-preview']) %}
     {% endif %}

@@ -37,6 +37,48 @@ final class ThemePaletteService
             'secondary' => '#B99D6B',
             'surface' => '#F9FBF8',
         ],
+        'encre' => [
+            'label' => 'Encre & Parchemin',
+            'bg' => '#ECE9E2',
+            'primary' => '#1F3552',
+            'text' => '#222730',
+            'secondary' => '#B8955A',
+            'surface' => '#F9F8F4',
+        ],
+        'prune' => [
+            'label' => 'Prune & Lin',
+            'bg' => '#EDE6E8',
+            'primary' => '#5E2842',
+            'text' => '#2E2429',
+            'secondary' => '#B68A62',
+            'surface' => '#FAF7F8',
+        ],
+    ];
+
+    public const ALLOWED_THEMES = ['bordeaux', 'terracotta', 'sauge', 'encre', 'prune', 'custom'];
+    public const ALLOWED_ACCENTS = ['default', 'wine', 'terracotta', 'sage', 'navy', 'espresso', 'plum'];
+    public const ALLOWED_RADIUS_STYLES = ['soft', 'square', 'rounded'];
+    public const ALLOWED_BUTTON_STYLES = ['solid', 'outline', 'pill'];
+    public const ALLOWED_CARD_STYLES = ['bordered', 'shadow', 'minimal'];
+    public const ALLOWED_SPACING_SCALES = ['compact', 'balanced', 'airy'];
+    public const ALLOWED_MOTION_LEVELS = ['fluid', 'subtle', 'static'];
+    public const ALLOWED_HERO_LAYOUTS = ['centered', 'editorial-left'];
+
+    public const TYPOGRAPHY_PRESETS = [
+        'editorial' => [],
+        'gallery' => [
+            '--font-serif' => "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+            '--font-script' => "'Cormorant Garamond', Georgia, 'Times New Roman', serif",
+        ],
+        'literary' => [
+            '--font-sans' => "'Cormorant Garamond', Georgia, 'Times New Roman', serif",
+        ],
+    ];
+
+    public const FONT_SCALES = [
+        'compact' => '15px',
+        'balanced' => '16px',
+        'comfortable' => '17px',
     ];
 
     public const DEFAULT_CUSTOM_PALETTE = [
@@ -226,7 +268,9 @@ final class ThemePaletteService
         }
 
         $colorLines = [];
-        $radiusLines = [];
+        $rootLines = [];
+        $bodyLines = [];
+
         foreach ($vars as $name => $value) {
             if (!preg_match('/^--[a-z0-9-]+$/', $name)) {
                 continue;
@@ -236,13 +280,31 @@ final class ThemePaletteService
             }
             $line = sprintf('    %s: %s;', $name, $value);
             if (str_starts_with($name, '--radius-')) {
-                $radiusLines[] = $line;
+                $rootLines[] = $line;
             } else {
                 $colorLines[] = $line;
             }
         }
 
-        if ($colorLines === [] && $radiusLines === []) {
+        $typographyPreset = (string) ($appearance['typographyPreset'] ?? 'editorial');
+        if ($typographyPreset !== 'editorial' && isset(self::TYPOGRAPHY_PRESETS[$typographyPreset])) {
+            foreach (self::TYPOGRAPHY_PRESETS[$typographyPreset] as $fontVar => $fontStack) {
+                $rootLines[] = sprintf('    %s: %s;', $fontVar, $fontStack);
+            }
+        }
+
+        $motionLevel = (string) ($appearance['motionLevel'] ?? 'fluid');
+        if ($motionLevel === 'subtle') {
+            $rootLines[] = '    --transition-fast: 140ms var(--ease);';
+            $rootLines[] = '    --transition-base: 200ms var(--ease);';
+        }
+
+        $fontScale = (string) ($appearance['fontScale'] ?? 'balanced');
+        if ($fontScale !== 'balanced' && isset(self::FONT_SCALES[$fontScale])) {
+            $bodyLines[] = sprintf('    font-size: %s;', self::FONT_SCALES[$fontScale]);
+        }
+
+        if ($colorLines === [] && $rootLines === [] && $bodyLines === []) {
             return "/* Portfolio theme: aucune variable active */\n";
         }
 
@@ -250,8 +312,11 @@ final class ThemePaletteService
         if ($colorLines !== []) {
             $chunks[] = "body.theme-custom {\n" . implode("\n", $colorLines) . "\n}";
         }
-        if ($radiusLines !== []) {
-            $chunks[] = ":root {\n" . implode("\n", $radiusLines) . "\n}";
+        if ($rootLines !== []) {
+            $chunks[] = ":root {\n" . implode("\n", $rootLines) . "\n}";
+        }
+        if ($bodyLines !== []) {
+            $chunks[] = "body {\n" . implode("\n", $bodyLines) . "\n}";
         }
 
         return implode("\n", $chunks) . "\n";
@@ -264,8 +329,17 @@ final class ThemePaletteService
     {
         $payload = json_encode([
             'theme' => $appearance['theme'] ?? 'bordeaux',
+            'accent' => $appearance['accent'] ?? 'default',
             'paletteMode' => $appearance['paletteMode'] ?? 'preset',
             'radiusStyle' => $appearance['radiusStyle'] ?? 'soft',
+            'typographyPreset' => $appearance['typographyPreset'] ?? 'editorial',
+            'fontScale' => $appearance['fontScale'] ?? 'balanced',
+            'buttonStyle' => $appearance['buttonStyle'] ?? 'solid',
+            'cardStyle' => $appearance['cardStyle'] ?? 'bordered',
+            'spacingScale' => $appearance['spacingScale'] ?? 'balanced',
+            'motionLevel' => $appearance['motionLevel'] ?? 'fluid',
+            'heroLayout' => $appearance['heroLayout'] ?? 'centered',
+            'stickyHeader' => (bool) ($appearance['stickyHeader'] ?? true),
             'customPalette' => $appearance['customPalette'] ?? [],
         ]);
 

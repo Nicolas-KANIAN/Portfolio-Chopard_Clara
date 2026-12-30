@@ -25,6 +25,8 @@ final class AdminDashboardController extends AbstractController
         'bordeaux' => 'Maison Bordeaux',
         'terracotta' => 'Terracotta et Lin',
         'sauge' => 'Sauge et Ivoire',
+        'encre' => 'Encre & Parchemin',
+        'prune' => 'Prune & Lin',
         'custom' => 'Palette sur mesure',
     ];
 
@@ -181,6 +183,23 @@ final class AdminDashboardController extends AbstractController
         $healthScore = count(array_filter($healthChecks, static fn (array $c): bool => $c['status'] === 'ok'));
         $healthWarnings = array_values(array_filter($healthChecks, static fn (array $c): bool => $c['status'] !== 'ok'));
 
+        $allMedia = $mediaLibrary->listAll();
+        $mediaTotal = count($allMedia);
+        $mediaUsed = count(array_filter($allMedia, static fn (array $m): bool => $m['usages'] !== []));
+
+        if ($themeKey === 'custom') {
+            $pal = is_array($appearance['customPalette'] ?? null) ? $appearance['customPalette'] : [];
+            $activePaletteColors = [
+                ThemePaletteService::normalizeHex((string) ($pal['bg'] ?? ''), ThemePaletteService::DEFAULT_CUSTOM_PALETTE['bg']),
+                ThemePaletteService::normalizeHex((string) ($pal['primary'] ?? ''), ThemePaletteService::DEFAULT_CUSTOM_PALETTE['primary']),
+                ThemePaletteService::normalizeHex((string) ($pal['text'] ?? ''), ThemePaletteService::DEFAULT_CUSTOM_PALETTE['text']),
+                ThemePaletteService::normalizeHex((string) ($pal['secondary'] ?? ''), ThemePaletteService::DEFAULT_CUSTOM_PALETTE['secondary']),
+            ];
+        } else {
+            $preset = ThemePaletteService::PRESETS[$themeKey] ?? ThemePaletteService::PRESETS['bordeaux'];
+            $activePaletteColors = [$preset['bg'], $preset['primary'], $preset['text'], $preset['secondary']];
+        }
+
         return $this->render('admin/dashboard.html.twig', [
             'projectsPublished' => $projectsPublished,
             'projectsDraft' => $projectsDraft,
@@ -193,8 +212,15 @@ final class AdminDashboardController extends AbstractController
             'alternanceStatus' => $contentProvider->getAlternanceStatus(),
             'recentMessages' => $recentMessages,
             'lastLoginAt' => $lastLoginAt,
+            'themeKey' => $themeKey,
             'themeLabel' => $themeLabel,
             'styleLabel' => $styleLabel,
+            'activePaletteColors' => $activePaletteColors,
+            'cvExists' => $cvExists,
+            'cvSizeKb' => $cvSizeKb,
+            'cvUpdatedAt' => $cvUpdatedAt,
+            'mediaTotal' => $mediaTotal,
+            'mediaUsed' => $mediaUsed,
             'healthChecks' => $healthChecks,
             'healthWarnings' => $healthWarnings,
             'healthScore' => $healthScore,
