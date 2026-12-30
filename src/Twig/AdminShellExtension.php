@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Twig;
 
+use App\EventSubscriber\AdminSessionTimeoutSubscriber;
 use App\Repository\ContactMessageRepository;
 use App\Repository\ProjectRepository;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Contracts\Service\ResetInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
@@ -25,6 +27,7 @@ final class AdminShellExtension extends AbstractExtension implements ResetInterf
     public function __construct(
         private readonly ContactMessageRepository $messageRepository,
         private readonly ProjectRepository $projectRepository,
+        private readonly RequestStack $requestStack,
     ) {
     }
 
@@ -33,7 +36,25 @@ final class AdminShellExtension extends AbstractExtension implements ResetInterf
         return [
             new TwigFunction('admin_unread_count', [$this, 'getUnreadCount']),
             new TwigFunction('admin_projects_quick_list', [$this, 'getProjectsQuickList']),
+            new TwigFunction('admin_consume_tab_init', [$this, 'consumeTabInit']),
         ];
+    }
+
+    public function consumeTabInit(): bool
+    {
+        $request = $this->requestStack->getMainRequest();
+        if ($request === null || !$request->hasSession()) {
+            return false;
+        }
+
+        $session = $request->getSession();
+        if ($session->get(AdminSessionTimeoutSubscriber::TAB_INIT_KEY) === true) {
+            $session->remove(AdminSessionTimeoutSubscriber::TAB_INIT_KEY);
+
+            return true;
+        }
+
+        return false;
     }
 
     public function reset(): void

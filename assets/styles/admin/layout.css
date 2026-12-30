@@ -10,6 +10,10 @@
     transition: grid-template-columns 180ms var(--adm-ease);
 }
 
+.admin-shell[hidden] {
+    display: none;
+}
+
 .admin-sidebar {
     position: sticky;
     top: 0;

@@ -7,14 +7,21 @@ const PAGE_LABELS = {
     '/mentions-legales': 'Mentions légales',
 };
 
-const PHOTO_FIELD_TO_EDITABLE_KEY = {
+const FIELD_TO_EDITABLE_KEY = {
     bio_img_dish: 'bio-img-dish',
     bio_img_portrait: 'bio-img-portrait',
     bio_img_spices: 'bio-img-spices',
     about_intro_photo: 'about-intro-photo',
+    about_intro_photo_alt: 'about-intro-photo',
     hat_image_0: 'hat-img-0',
     hat_image_1: 'hat-img-1',
     hl_image: 'hl-image',
+    hl_period: 'hl_badge',
+    skill_items_0: 'skill_title_0',
+    skill_items_1: 'skill_title_1',
+    showSkillsSection: 'skills',
+    showNextStepsSection: 'next-steps',
+    homeProjectsStyle: 'a-la-carte-showcase',
 };
 
 const withAdminPreviewParam = (rawUrl) => {
@@ -55,9 +62,20 @@ const resolvePageLabel = (rawUrl, explicitLabel = '') => {
 
 const resolveEditableKeyFromElement = (el) => {
     if (!el) return '';
+    const pickerKey = el.getAttribute?.('data-open-media-picker') || el.getAttribute?.('data-reset-media') || '';
+    if (pickerKey) return FIELD_TO_EDITABLE_KEY[pickerKey] || pickerKey;
     const name = el.getAttribute?.('name') || '';
-    if (name && PHOTO_FIELD_TO_EDITABLE_KEY[name]) return PHOTO_FIELD_TO_EDITABLE_KEY[name];
-    return name || el.id || '';
+    if (name && FIELD_TO_EDITABLE_KEY[name]) return FIELD_TO_EDITABLE_KEY[name];
+    if (name) return name;
+    const mediaField = el.closest?.('[data-media-field]');
+    const mediaInput = mediaField?.querySelector?.('[data-media-target-input]');
+    if (mediaInput) {
+        const inputName = mediaInput.getAttribute('name') || '';
+        if (inputName && FIELD_TO_EDITABLE_KEY[inputName]) return FIELD_TO_EDITABLE_KEY[inputName];
+        if (inputName) return inputName;
+        if (mediaInput.id) return mediaInput.id;
+    }
+    return el.id || '';
 };
 
 const setIframeText = (doc, selector, text) => {
@@ -118,21 +136,77 @@ export const resolveInputMediaUrl = (form, fieldName) => {
     return '';
 };
 
+const getEditorScrollContainer = () => {
+    const candidate = document.querySelector('.studio-editor, .studio-split__editor');
+    if (candidate) {
+        const style = window.getComputedStyle(candidate);
+        const overflowY = style.overflowY || '';
+        if ((overflowY === 'auto' || overflowY === 'scroll') && candidate.scrollHeight > candidate.clientHeight + 2) {
+            return candidate;
+        }
+    }
+    return window;
+};
+
+const scrollEditorToElement = (container) => {
+    if (!container) return;
+    const scrollContainer = getEditorScrollContainer();
+    const toolbar = document.querySelector('.studio-toolbar');
+    const toolbarH = toolbar ? toolbar.getBoundingClientRect().height : 0;
+    const elRect = container.getBoundingClientRect();
+
+    if (scrollContainer === window) {
+        const topbar = document.querySelector('.admin-topbar');
+        const topbarH = topbar ? topbar.getBoundingClientRect().height : 58;
+        const clearance = topbarH + toolbarH + 28;
+        const currentY = window.scrollY || document.documentElement.scrollTop || 0;
+        const targetTop = Math.max(0, Math.round(elRect.top + currentY - clearance));
+        window.scrollTo({ top: targetTop, behavior: 'smooth' });
+        return;
+    }
+
+    const cRect = scrollContainer.getBoundingClientRect();
+    const clearance = toolbarH + 20;
+    const targetTop = Math.max(0, Math.round(elRect.top - cRect.top + scrollContainer.scrollTop - clearance));
+    scrollContainer.scrollTo({ top: targetTop, behavior: 'smooth' });
+};
+
+const scrollIframeToElement = (iframeWin, doc, target) => {
+    if (!iframeWin || !doc || !target) return;
+    const header = doc.querySelector('.site-header');
+    const headerH = header ? header.getBoundingClientRect().height : 84;
+    const rect = target.getBoundingClientRect();
+    const scrollY = iframeWin.scrollY ?? doc.documentElement?.scrollTop ?? 0;
+    const docTop = rect.top + scrollY;
+    const viewH = iframeWin.innerHeight || doc.documentElement?.clientHeight || 720;
+    const usableH = Math.max(120, viewH - headerH);
+    const offset = rect.height >= usableH * 0.8
+        ? headerH + 24
+        : headerH + Math.max(24, (usableH - rect.height) / 2);
+    const targetY = Math.max(0, Math.round(docTop - offset));
+    iframeWin.scrollTo({ top: targetY, behavior: 'smooth' });
+};
+
 const highlightAndFocusField = (fieldEl) => {
     if (!fieldEl) return false;
     const container = fieldEl.closest('.admin-photo-card, .admin-field, .seo-group, .admin-row') || fieldEl;
-    container.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    container.classList.remove('studio-field-highlight');
-    void container.offsetWidth;
-    container.classList.add('studio-field-highlight');
-    const isHiddenInput = fieldEl.tagName === 'INPUT' && fieldEl.type === 'hidden';
-    const focusTarget = isHiddenInput
-        ? container.querySelector('[data-open-media-picker], button:not([hidden]):not([disabled]), a[href]')
-        : (typeof fieldEl.focus === 'function' ? fieldEl : null);
-    if (focusTarget && typeof focusTarget.focus === 'function') {
-        window.setTimeout(() => focusTarget.focus({ preventScroll: true }), 180);
-    }
-    window.setTimeout(() => container.classList.remove('studio-field-highlight'), 2200);
+    window.requestAnimationFrame(() => {
+        scrollEditorToElement(container);
+        container.classList.remove('studio-field-highlight');
+        void container.offsetWidth;
+        container.classList.add('studio-field-highlight');
+        const isHiddenInput = fieldEl.tagName === 'INPUT' && fieldEl.type === 'hidden';
+        const isRow = fieldEl.matches?.('.admin-row, [data-editable-row]');
+        const focusTarget = isHiddenInput
+            ? container.querySelector('[data-open-media-picker], button:not([hidden]):not([disabled]), a[href]')
+            : (isRow
+                ? container.querySelector('a.btn-primary, button:not([hidden]):not([disabled]), a[href]')
+                : (typeof fieldEl.focus === 'function' ? fieldEl : null));
+        if (focusTarget && typeof focusTarget.focus === 'function') {
+            window.setTimeout(() => focusTarget.focus({ preventScroll: true }), 180);
+        }
+        window.setTimeout(() => container.classList.remove('studio-field-highlight'), 2200);
+    });
     return true;
 };
 
@@ -155,7 +229,9 @@ export function initPreviewSync({
     if (focusParam) {
         const target = resolveFieldByKey(focusParam);
         if (target) {
-            window.setTimeout(() => highlightAndFocusField(target), 220);
+            window.requestAnimationFrame(() => {
+                window.requestAnimationFrame(() => highlightAndFocusField(target));
+            });
         }
     }
 
@@ -241,16 +317,28 @@ export function initPreviewSync({
 
     const spotlightInIframe = (key, flash = true) => {
         const doc = getIframeDoc();
+        const iframeWin = iframe?.contentWindow || null;
         if (!doc || !key) return;
         doc.querySelectorAll('.studio-spotlight').forEach((el) => {
             el.classList.remove('studio-spotlight', 'studio-spotlight--flash');
         });
-        const target = doc.querySelector(`[data-editable-key="${key}"]`);
+        const target = doc.querySelector(`[data-editable-key="${key}"]`)
+            || doc.querySelector(`[data-editable-section="${key}"]`)
+            || doc.getElementById(key);
         if (!target) return;
+
+        // Si la cible est un slide du carrousel « À la carte », l'activer avant de défiler
+        const storyIndex = target.getAttribute?.('data-story-copy');
+        if (storyIndex !== null && storyIndex !== '') {
+            const jumpBtn = doc.querySelector(`[data-story-jump="${storyIndex}"]`);
+            if (jumpBtn && !jumpBtn.classList.contains('is-active')) {
+                jumpBtn.click();
+            }
+        }
 
         lastSpotKey = key;
         lastSpotLabel = target.getAttribute('data-editable-label') || key;
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        scrollIframeToElement(iframeWin, doc, target);
         target.classList.add('studio-spotlight');
         if (flash) {
             void target.offsetWidth;
@@ -332,7 +420,7 @@ export function initPreviewSync({
                 if (localTarget.matches('[data-editable-row]')) {
                     document.querySelectorAll('.admin-row.is-preview-active').forEach((r) => r.classList.remove('is-preview-active'));
                     localTarget.classList.add('is-preview-active');
-                    localTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    highlightAndFocusField(localTarget);
                     spotlightInIframe(key, true);
                 } else {
                     highlightAndFocusField(localTarget);
@@ -380,9 +468,17 @@ export function initPreviewSync({
     });
 
     document.querySelectorAll('[data-editable-row]').forEach((row) => {
-        row.addEventListener('mouseenter', () => {
+        const highlightRowInPreview = () => {
             const key = row.getAttribute('data-editable-row') || '';
             if (key) spotlightInIframe(key, false);
+        };
+        row.addEventListener('mouseenter', highlightRowInPreview);
+        row.addEventListener('focusin', highlightRowInPreview);
+        row.addEventListener('click', (event) => {
+            if (event.target.closest?.('form, button[type="submit"], a[href]')) return;
+            document.querySelectorAll('.admin-row.is-preview-active').forEach((r) => r.classList.remove('is-preview-active'));
+            row.classList.add('is-preview-active');
+            highlightRowInPreview();
         });
     });
 
@@ -493,9 +589,9 @@ export function initPreviewSync({
         if (appearanceEdited) syncAppearanceToIframe();
         if (contentsEdited) syncContentsToIframe();
         if (lastSpotKey) {
-            spotlightInIframe(lastSpotKey, false);
+            window.requestAnimationFrame(() => spotlightInIframe(lastSpotKey, false));
         } else if (focusParam) {
-            spotlightInIframe(focusParam, true);
+            window.requestAnimationFrame(() => spotlightInIframe(focusParam, true));
         }
     };
 
@@ -509,7 +605,14 @@ export function initPreviewSync({
         if (!form) return;
         ['focusin', 'input', 'change'].forEach((evt) => {
             form.addEventListener(evt, (event) => {
-                const key = resolveEditableKeyFromElement(event.target);
+                const target = event.target;
+                const name = target?.getAttribute?.('name') || '';
+                if (name === 'theme' || name === 'accent') {
+                    const iframeWin = iframe?.contentWindow;
+                    iframeWin?.scrollTo({ top: 0, behavior: 'smooth' });
+                    return;
+                }
+                const key = resolveEditableKeyFromElement(target);
                 if (key) spotlightInIframe(key, true);
             });
         });
@@ -524,6 +627,11 @@ export function initPreviewSync({
         contentsForm.addEventListener('input', handleContentsChange);
         contentsForm.addEventListener('change', handleContentsChange);
         bindSpotlightFields(contentsForm);
+    }
+
+    const appearanceForm = document.querySelector('[data-appearance-form]');
+    if (appearanceForm) {
+        bindSpotlightFields(appearanceForm);
     }
 
     return {

@@ -59,6 +59,8 @@ export function initScrollytelling(getHeaderH) {
             short: c.dataset.shortTitle || '',
         }));
 
+        const isAdminPreview = document.body.classList.contains('is-admin-preview')
+            || new URLSearchParams(window.location.search).get('admin_preview') === '1';
         const mqDisabled = window.matchMedia('(max-width: 960px), (prefers-reduced-motion: reduce)');
         const mqFinePointer = window.matchMedia('(pointer: fine)');
         const staggerLists = copies.map((c) => Array.from(c.querySelectorAll('[data-stagger]')));
@@ -72,11 +74,13 @@ export function initScrollytelling(getHeaderH) {
         const pad2 = (n) => String(n).padStart(2, '0');
 
         const computeTargetProgress = () => {
+            if (isAdminPreview) return smoothProgress;
             const rect = track.getBoundingClientRect();
             const headerH = getHeaderH();
-            const totalScroll = Math.max(1, track.offsetHeight - sticky.offsetHeight);
-            const scrolled = Math.min(totalScroll, Math.max(0, headerH - rect.top));
-            return scrolled / totalScroll;
+            const rawTotal = track.offsetHeight - sticky.offsetHeight;
+            if (rawTotal < 40) return 0;
+            const scrolled = Math.min(rawTotal, Math.max(0, headerH - rect.top));
+            return scrolled / rawTotal;
         };
 
         const applyDwell = (rawF) => {
@@ -209,7 +213,23 @@ export function initScrollytelling(getHeaderH) {
             }
         };
 
+        const setStaticIndex = (targetIdx) => {
+            const clamped = Math.max(0, Math.min(total - 1, targetIdx));
+            const progress = total > 1 ? (clamped / (total - 1)) * (1 - END_DWELL_RATIO) : 0;
+            targetProgress = progress;
+            smoothProgress = progress;
+            hasRenderedOnce = true;
+            renderProgress(progress);
+            if (hint) {
+                hint.classList.add('is-hidden');
+            }
+        };
+
         const scrollToIndex = (targetIdx) => {
+            if (isAdminPreview) {
+                setStaticIndex(targetIdx);
+                return;
+            }
             const clamped = Math.max(0, Math.min(total - 1, targetIdx));
             const totalScroll = Math.max(1, track.offsetHeight - sticky.offsetHeight);
             const trackTopDoc = window.scrollY + track.getBoundingClientRect().top;
@@ -262,6 +282,11 @@ export function initScrollytelling(getHeaderH) {
             e.preventDefault();
             scrollToIndex((currentActive < 0 ? 0 : currentActive) + (e.key === 'ArrowRight' ? 1 : -1));
         });
+
+        if (isAdminPreview) {
+            setStaticIndex(0);
+            return;
+        }
 
         window.addEventListener('scroll', scheduleUpdate, { passive: true });
         window.addEventListener('resize', scheduleUpdate);

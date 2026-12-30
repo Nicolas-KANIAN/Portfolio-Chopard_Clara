@@ -23,12 +23,14 @@
     } %}
     {% set navUnreadCount = unreadCount is defined ? unreadCount : admin_unread_count() %}
     {% set quickProjects = projectsQuickList is defined ? projectsQuickList : admin_projects_quick_list() %}
+    {% set adminTabInit = admin_consume_tab_init() %}
     <body
         data-media-list-url="{{ path('app_admin_media_list') }}"
         data-media-upload-url="{{ path('app_admin_media_upload') }}"
         data-media-csrf="{{ csrf_token('media_upload') }}"
         data-admin-urls="{{ adminUrls|json_encode|e('html_attr') }}"
         data-admin-projects="{{ quickProjects|json_encode|e('html_attr') }}"
+        {% if adminTabInit %} data-admin-tab-init="1"{% endif %}
     >
         {% set current_route = app.request.attributes.get('_route') ?? '' %}
         {% set back_url = app.request.query.get('retour', '') %}
@@ -115,7 +117,7 @@
                     {% if app.user %}
                         <span class="admin-sidebar__user" title="{{ app.user.userIdentifier }}">{{ app.user.userIdentifier }}</span>
                     {% endif %}
-                    <form method="post" action="{{ path('app_admin_logout') }}">
+                    <form method="post" action="{{ path('app_admin_logout') }}" data-admin-logout-form>
                         <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
                         <button type="submit" class="admin-btn admin-btn--ghost-light admin-btn--sm admin-btn--block">Déconnexion</button>
                     </form>
