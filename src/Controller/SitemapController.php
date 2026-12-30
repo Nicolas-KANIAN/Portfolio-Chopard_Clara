@@ -48,8 +48,11 @@ final class SitemapController extends AbstractController
         }
         $xml .= '</urlset>' . "\n";
 
-        return new Response($xml, Response::HTTP_OK, [
+        $response = new Response($xml, Response::HTTP_OK, [
             'Content-Type' => 'application/xml; charset=UTF-8',
         ]);
+        $response->headers->set('Cache-Control', 'public, max-age=3600');
+
+        return $response;
     }
 }

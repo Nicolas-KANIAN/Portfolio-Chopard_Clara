@@ -92,7 +92,7 @@ final class AdminSiteEditorController extends AbstractController
             ->setDiscipline(trim((string) ($payload['discipline'] ?? '')))
             ->setYearLabel(trim((string) ($payload['yearLabel'] ?? '')))
             ->setSummary(trim((string) ($payload['summary'] ?? '')))
-            ->setPublished($this->toBool($payload['published'] ?? false));
+            ->setPublished(SiteContentEditorService::toBool($payload['published'] ?? false));
 
         $this->entityManager->flush();
 
@@ -181,7 +181,7 @@ final class AdminSiteEditorController extends AbstractController
             ->setBadge((string) ($payload['badge'] ?? ''))
             ->setBullets($bullets)
             ->setImage($normalizedImage)
-            ->setIsPublished($this->toBool($payload['isPublished'] ?? false));
+            ->setIsPublished(SiteContentEditorService::toBool($payload['isPublished'] ?? false));
 
         $this->entityManager->flush();
 
@@ -271,9 +271,11 @@ final class AdminSiteEditorController extends AbstractController
                 $langsText[] = ($lang['name'] ?? '') . ' : ' . ($lang['level'] ?? '');
             }
 
+            $defaultHats = $this->contentProvider->getDefaults()[SiteContentProvider::KEY_ABOUT_PROFILE]['hats'] ?? [];
             $context = array_merge($context, [
                 'about' => $about,
                 'aboutDefaultIntroPhoto' => SiteContentProvider::DEFAULT_ABOUT_INTRO_PHOTO,
+                'aboutDefaultHats' => $defaultHats,
                 'aboutPresentationText' => implode("\n\n", $about['presentationParagraphs'] ?? []),
                 'passionsText' => implode("\n", $about['passions'] ?? []),
                 'qualitiesText' => implode("\n", $about['qualities'] ?? []),
@@ -293,6 +295,7 @@ final class AdminSiteEditorController extends AbstractController
             $context = array_merge($context, [
                 'highlight' => $this->contentProvider->get(SiteContentProvider::KEY_JOURNEY_HIGHLIGHT),
                 'defaultHighlightImage' => SiteContentProvider::DEFAULT_HIGHLIGHT_IMAGE,
+                'blocksJson' => json_encode($this->contentProvider->getPageBlocks(SiteContentProvider::KEY_JOURNEY_BLOCKS), \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES) ?: '[]',
                 'journeyGroups' => [
                     ['title' => 'Stage en communication', 'key' => JourneyEntry::SECTION_STAGES, 'entries' => $stages],
                     ['title' => 'Expériences professionnelles', 'key' => JourneyEntry::SECTION_EXPERIENCES, 'entries' => $experiences],
@@ -322,17 +325,5 @@ final class AdminSiteEditorController extends AbstractController
         }
 
         return $request->request->all();
-    }
-
-    private function toBool(mixed $value): bool
-    {
-        if (is_bool($value)) {
-            return $value;
-        }
-        if (is_int($value)) {
-            return $value !== 0;
-        }
-
-        return in_array(strtolower(trim((string) $value)), ['1', 'true', 'on', 'yes'], true);
     }
 }

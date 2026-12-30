@@ -173,7 +173,7 @@
 
 .badge--universitaire {
     background-color: var(--color-wine);
-    color: var(--color-white);
+    color: var(--color-on-primary, var(--color-white));
 }
 
 .badge--entreprise {
@@ -188,7 +188,7 @@
 
 .badge--wine {
     background-color: var(--color-wine);
-    color: var(--color-white);
+    color: var(--color-on-primary, var(--color-white));
 }
 
 .badge--terra {
@@ -349,7 +349,7 @@
 
 .zoom-trigger:hover {
     background-color: var(--color-wine);
-    color: var(--color-white);
+    color: var(--color-on-primary, var(--color-white));
     transform: translateY(-1px);
 }
 
@@ -575,7 +575,7 @@
 .protected-contact--card .protected-contact__btn:hover {
     background-color: var(--color-wine);
     border-color: var(--color-wine);
-    color: var(--color-white);
+    color: var(--color-on-primary, var(--color-white));
 }
 
 .protected-contact--light .protected-contact__btn {
@@ -617,18 +617,7 @@
     color: var(--color-white);
 }
 
-/* Accessibilité : lecteur d'écran uniquement */
-.sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-}
+/* Accessibilité : lecteur d'écran uniquement déjà défini dans layout.css */
 
 .protected-contact__noscript {
     font-size: 0.84rem;

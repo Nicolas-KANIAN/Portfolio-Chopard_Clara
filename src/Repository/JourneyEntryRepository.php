@@ -48,6 +48,33 @@ final class JourneyEntryRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /**
+     * @return list<JourneyEntry>
+     */
+    public function findAllPublishedOrdered(): array
+    {
+        return $this->createQueryBuilder('j')
+            ->where('j.isPublished = :pub')
+            ->setParameter('pub', true)
+            ->orderBy('j.position', 'ASC')
+            ->addOrderBy('j.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * @return list<array{id: int|null, title: string}>
+     */
+    public function findQuickList(): array
+    {
+        return $this->createQueryBuilder('j')
+            ->select('j.id, j.title')
+            ->orderBy('j.position', 'ASC')
+            ->addOrderBy('j.id', 'ASC')
+            ->getQuery()
+            ->getArrayResult();
+    }
+
     public function findNextPosition(string $section): int
     {
         $max = $this->createQueryBuilder('j')

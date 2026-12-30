@@ -6,6 +6,56 @@ const formatFileSize = (bytes) => {
 
 const SIDEBAR_STORAGE_KEY = 'studio_admin_sidebar_collapsed';
 
+export function trapFocusInModal(modal, event) {
+    if (!modal || modal.hidden || event.key !== 'Tab') return;
+    const focusables = Array.from(modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter((el) => !el.hidden && el.offsetParent !== null);
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+    }
+}
+
+export async function handleAdminFetchResponse(res) {
+    const contentType = (res?.headers?.get?.('content-type') || '').toLowerCase();
+    const redirectedToLogin = Boolean(res?.redirected && String(res.url || '').includes('/admin/connexion'));
+    if (!res || res.status === 401 || redirectedToLogin || !contentType.includes('application/json')) {
+        showAdminToast('Session expirée. Veuillez recharger la page et vous reconnecter.', 'error');
+        return { sessionExpired: true, data: null };
+    }
+    try {
+        const data = await res.json();
+        if (data?.sessionExpired) {
+            showAdminToast(data.errors?.[0] || 'Session expirée. Veuillez vous reconnecter.', 'error');
+            return { sessionExpired: true, data };
+        }
+        return { sessionExpired: false, data };
+    } catch {
+        return { sessionExpired: false, data: null };
+    }
+}
+
+export function initPasswordToggles() {
+    document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+        if (btn.dataset.pwBound === '1') return;
+        btn.dataset.pwBound = '1';
+        btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-toggle-password') || '';
+            const input = targetId ? document.getElementById(targetId) : null;
+            if (!(input instanceof HTMLInputElement)) return;
+            const reveal = input.type === 'password';
+            input.type = reveal ? 'text' : 'password';
+            btn.setAttribute('aria-pressed', reveal ? 'true' : 'false');
+            btn.textContent = reveal ? 'Masquer' : 'Afficher';
+        });
+    });
+}
+
 let activeConfirmResolver = null;
 
 export function openStudioConfirm({
@@ -74,7 +124,9 @@ export function openStudioConfirm({
                 event.preventDefault();
                 event.stopPropagation();
                 finish('cancel');
+                return;
             }
+            trapFocusInModal(modal, event);
         };
 
         activeConfirmResolver = finish;
@@ -181,6 +233,10 @@ export function initAdminControls() {
     expandBtn?.addEventListener('click', () => setDesktopSidebarCollapsed(false));
 
     if (toggle && sidebar) {
+        const closeMobileSidebar = () => {
+            sidebar.classList.remove('is-open');
+            toggle.setAttribute('aria-expanded', 'false');
+        };
         toggle.addEventListener('click', () => {
             if (window.innerWidth <= 900) {
                 const isOpen = sidebar.classList.toggle('is-open');
@@ -189,7 +245,21 @@ export function initAdminControls() {
                 setDesktopSidebarCollapsed(!shell.classList.contains('is-sidebar-collapsed'));
             }
         });
+        document.addEventListener('click', (event) => {
+            if (window.innerWidth > 900 || !sidebar.classList.contains('is-open')) return;
+            if (!sidebar.contains(event.target) && !toggle.contains(event.target)) {
+                closeMobileSidebar();
+            }
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && window.innerWidth <= 900 && sidebar.classList.contains('is-open')) {
+                closeMobileSidebar();
+                toggle.focus({ preventScroll: true });
+            }
+        });
     }
+
+    initPasswordToggles();
 
     // Confirmations de suppression (modale maison CSP-safe, zéro window.confirm)
     document.querySelectorAll('form[data-confirm]').forEach((form) => {
@@ -490,6 +560,18 @@ export function initAdminControls() {
             });
             form.querySelectorAll('.preset-card input[type="radio"], .template-card input[type="radio"]').forEach((radio) => {
                 radio.closest('.preset-card, .template-card')?.classList.toggle('is-selected', radio.checked);
+            });
+            // Resynchroniser les <input type="color"> (sans name) avec les champs hex restaurés
+            form.querySelectorAll('[data-color-hex]').forEach((hexIn) => {
+                const k = hexIn.getAttribute('data-color-hex');
+                const picker = form.querySelector(`[data-color-picker="${k}"]`);
+                if (picker && /^#[0-9A-Fa-f]{6}$/.test(hexIn.value.trim())) {
+                    picker.value = hexIn.value.trim();
+                }
+            });
+            // Resynchroniser le Block Builder visuel
+            form.querySelectorAll('[data-block-builder]').forEach((builder) => {
+                builder.dispatchEvent(new CustomEvent('studio:blocks-restore'));
             });
             form.dispatchEvent(new Event('input', { bubbles: true }));
             form.dispatchEvent(new Event('change', { bubbles: true }));

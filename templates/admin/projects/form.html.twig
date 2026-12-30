@@ -288,6 +288,9 @@
                                 <p>{{ item.caption }}</p>
                                 <form method="post" action="{{ path('app_admin_project_gallery_delete', {id: project.id, index: loop.index0}) }}" data-confirm="Retirer cette image de la galerie ?">
                                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_gallery_del_' ~ project.id) }}">
+                                    {% if returnUrl|default(null) %}
+                                        <input type="hidden" name="retour" value="{{ returnUrl }}">
+                                    {% endif %}
                                     <button type="submit" class="btn-danger admin-btn--sm admin-btn--block">Retirer</button>
                                 </form>
                             </div>

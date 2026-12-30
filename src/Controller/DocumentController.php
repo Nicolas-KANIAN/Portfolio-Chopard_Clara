@@ -22,6 +22,7 @@ final class DocumentController extends AbstractController
 
         $response = new BinaryFileResponse($path);
         $response->headers->set('Content-Type', 'application/pdf');
+        $response->headers->set('Cache-Control', 'no-cache, must-revalidate');
         $response->setContentDisposition(
             ResponseHeaderBag::DISPOSITION_ATTACHMENT,
             'CV-Clara-Chopard.pdf'

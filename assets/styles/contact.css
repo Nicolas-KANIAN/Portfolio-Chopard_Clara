@@ -161,8 +161,9 @@
 
 .form-control:focus {
     border-color: var(--color-wine);
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(122, 28, 28, 0.12);
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px rgba(122, 28, 28, 0.14);
 }
 
 textarea.form-control {

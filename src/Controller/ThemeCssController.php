@@ -24,7 +24,8 @@ final class ThemeCssController extends AbstractController
             'Content-Type' => 'text/css; charset=UTF-8',
         ]);
         $response->setPublic();
-        $response->setMaxAge(300);
+        $response->setMaxAge(31536000);
+        $response->setImmutable();
 
         return $response;
     }

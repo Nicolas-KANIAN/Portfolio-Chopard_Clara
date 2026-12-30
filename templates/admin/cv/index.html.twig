@@ -82,13 +82,16 @@
                         <span class="studio-preview__page-name" data-preview-page-name>CV-Clara-Chopard.pdf</span>
                     </div>
                     <div class="studio-preview__tools">
-                        {% if cvExists %}
-                            <a href="{{ path('app_admin_cv_preview') }}" class="btn-icon" data-preview-open-tab target="_blank" rel="noopener noreferrer" title="Ouvrir le PDF dans un onglet" aria-label="Ouvrir le PDF dans un onglet">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
-                            </a>
-                        {% endif %}
+                        <a href="{{ cvExists ? path('app_admin_cv_preview') : '#' }}" class="btn-icon" data-preview-open-tab target="_blank" rel="noopener noreferrer" title="Ouvrir le PDF dans un onglet" aria-label="Ouvrir le PDF dans un onglet"{% if not cvExists %} hidden{% endif %}>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                        </a>
                         <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer l’aperçu">×</button>
                     </div>
+                </div>
+
+                <div class="studio-preview__pdf-fallback">
+                    <span>Aperçu mobile ou navigateur sans lecteur intégré ?</span>
+                    <a href="{{ cvExists ? path('app_admin_cv_preview') : '#' }}" class="btn-secondary admin-btn--sm" data-cv-mobile-open target="_blank" rel="noopener noreferrer"{% if not cvExists %} hidden{% endif %}>Ouvrir / Télécharger le PDF</a>
                 </div>
 
                 <div class="studio-preview__banner" data-cv-preview-banner hidden>
@@ -97,13 +100,10 @@
                 </div>
 
                 <div class="studio-preview__viewport studio-preview__viewport--pdf" data-preview-viewport>
-                    {% if cvExists %}
-                        <iframe src="{{ path('app_admin_cv_preview') }}" data-original-src="{{ path('app_admin_cv_preview') }}" title="Aperçu du CV PDF de Clara Chopard" class="studio-preview__iframe" data-preview-iframe></iframe>
-                    {% else %}
-                        <div class="admin-empty-state">
-                            <p>Aucun CV PDF en ligne. Déposez un fichier à gauche pour le prévisualiser.</p>
-                        </div>
-                    {% endif %}
+                    <iframe src="{{ cvExists ? path('app_admin_cv_preview') : 'about:blank' }}" data-original-src="{{ cvExists ? path('app_admin_cv_preview') : '' }}" title="Aperçu du CV PDF de Clara Chopard" class="studio-preview__iframe" data-preview-iframe{% if not cvExists %} hidden{% endif %}></iframe>
+                    <div class="admin-empty-state" data-cv-empty{% if cvExists %} hidden{% endif %}>
+                        <p>Aucun CV PDF en ligne. Déposez un fichier à gauche pour le prévisualiser.</p>
+                    </div>
                 </div>
             </div>
         </aside>

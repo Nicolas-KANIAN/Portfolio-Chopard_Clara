@@ -1,4 +1,4 @@
-import { showAdminToast } from './controls.js';
+import { handleAdminFetchResponse, showAdminToast } from './controls.js';
 
 export function initReorderLists() {
     document.querySelectorAll('[data-reorder-list]').forEach((list) => {
@@ -39,7 +39,9 @@ export function initReorderLists() {
                     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
                     body: JSON.stringify(body),
                 });
-                if (!res.ok) throw new Error('HTTP error');
+                const checked = await handleAdminFetchResponse(res);
+                if (checked.sessionExpired) return;
+                if (!res.ok || !checked.data?.ok) throw new Error('HTTP error');
                 updateArrows();
                 showAdminToast('Ordre enregistré avec succès.');
                 if (typeof window.__portfolioRefreshPreview === 'function') {

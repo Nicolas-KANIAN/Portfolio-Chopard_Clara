@@ -43,6 +43,7 @@
                         <a href="{{ path('app_admin_medias', {filtre: 'all', q: query}) }}" class="admin-tab{% if scope == 'all' %} is-active{% endif %}" data-media-scope-tab="all">Tout ({{ uploadsCount + siteCount }})</a>
                         <a href="{{ path('app_admin_medias', {filtre: 'uploads', q: query}) }}" class="admin-tab{% if scope == 'uploads' %} is-active{% endif %}" data-media-scope-tab="uploads">Mes imports ({{ uploadsCount }})</a>
                         <a href="{{ path('app_admin_medias', {filtre: 'site', q: query}) }}" class="admin-tab{% if scope == 'site' %} is-active{% endif %}" data-media-scope-tab="site">Images d’origine ({{ siteCount }})</a>
+                        <a href="{{ path('app_admin_medias', {filtre: 'unused', q: query}) }}" class="admin-tab{% if scope == 'unused' %} is-active{% endif %}" data-media-scope-tab="unused">Non utilisées ({{ unusedCount|default(0) }})</a>
                     </nav>
 
                     <input type="search" name="q" value="{{ query }}" placeholder="Filtrer par nom…" class="admin-search" data-media-search-input aria-label="Filtrer les images">
@@ -58,6 +59,7 @@
                                 class="admin-media-card{% if loop.first %} is-selected{% endif %}"
                                 data-media-card
                                 data-scope="{{ item.deletable ? 'uploads' : 'site' }}"
+                                data-unused="{{ item.usages|length == 0 ? '1' : '0' }}"
                                 data-filter-text="{{ item.name|lower }} {{ item.folder|lower }}"
                                 data-name="{{ item.name }}"
                                 data-url="{{ item.url }}"

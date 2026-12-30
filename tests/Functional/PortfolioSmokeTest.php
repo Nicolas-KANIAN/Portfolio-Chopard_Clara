@@ -1049,5 +1049,36 @@ final class PortfolioSmokeTest extends WebTestCase
         $homeCrawler = $client->request('GET', '/');
         self::assertResponseIsSuccessful();
         self::assertSame(1, $homeCrawler->filter('#a-la-carte-showcase[data-editable-section="a-la-carte-showcase"]')->count());
+        self::assertGreaterThan(0, $homeCrawler->filter('script[src*="swiper-bundle"]')->count());
+
+        // Séparation assets vendeurs (Swiper / GLightbox non chargés sur les pages sans besoin)
+        $legalCrawler = $client->request('GET', '/mentions-legales');
+        self::assertResponseIsSuccessful();
+        self::assertSame(0, $legalCrawler->filter('script[src*="swiper-bundle"], script[src*="glightbox"]')->count());
+        self::assertSame(0, $contactCrawler->filter('script[src*="swiper-bundle"], script[src*="glightbox"]')->count());
+
+        $projCrawler = $client->request('GET', '/a-la-carte/couverture-comme-la-nonna');
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $projCrawler->filter('script[src*="glightbox"]')->count());
+        self::assertSame('article', (string) $projCrawler->filter('meta[property="og:type"]')->attr('content'));
+
+        // En-têtes Cache-Control optimisés
+        $client->request('GET', '/telecharger-cv');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('no-cache', (string) $client->getResponse()->headers->get('Cache-Control'));
+
+        $client->request('GET', '/theme-custom.css');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('max-age=31536000', (string) $client->getResponse()->headers->get('Cache-Control'));
+        self::assertStringContainsString('immutable', (string) $client->getResponse()->headers->get('Cache-Control'));
+
+        $client->request('GET', '/sitemap.xml');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('max-age=3600', (string) $client->getResponse()->headers->get('Cache-Control'));
+
+        // JSON-LD protégé par JSON_HEX_TAG
+        $projectDir = self::getContainer()->getParameter('kernel.project_dir');
+        self::assertStringContainsString('JSON_HEX_TAG', (string) file_get_contents($projectDir . '/templates/home/index.html.twig'));
+        self::assertStringContainsString('JSON_HEX_TAG', (string) file_get_contents($projectDir . '/templates/partials/_project_jsonld.html.twig'));
     }
 }

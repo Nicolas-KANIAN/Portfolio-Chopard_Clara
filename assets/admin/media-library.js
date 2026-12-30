@@ -1,3 +1,5 @@
+import { handleAdminFetchResponse, trapFocusInModal } from './controls.js';
+
 export function initMediaLibrary() {
     const modal = document.querySelector('[data-media-modal]');
     const modalGrid = modal?.querySelector('[data-media-modal-grid]');
@@ -56,17 +58,28 @@ export function initMediaLibrary() {
         });
     };
 
-    const loadMediaItems = async () => {
+    const loadMediaItems = async (preserveStatus = false) => {
         if (!mediaListUrl || !modalStatus) return;
-        modalStatus.textContent = 'Chargement de la médiathèque…';
+        if (!preserveStatus) {
+            modalStatus.textContent = 'Chargement de la médiathèque…';
+        }
         try {
-            const res = await fetch(mediaListUrl, { credentials: 'same-origin' });
-            const data = await res.json();
+            const res = await fetch(mediaListUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+            const checked = await handleAdminFetchResponse(res);
+            if (checked.sessionExpired) {
+                modalStatus.textContent = 'Session expirée. Veuillez vous reconnecter.';
+                return;
+            }
+            const data = checked.data || {};
             cachedMediaItems = Array.isArray(data.items) ? data.items : [];
-            modalStatus.textContent = '';
+            if (!preserveStatus) {
+                modalStatus.textContent = '';
+            }
             renderMediaGrid(modalSearch?.value || '');
         } catch {
-            modalStatus.textContent = 'Impossible de charger les images.';
+            if (!preserveStatus) {
+                modalStatus.textContent = 'Impossible de charger les images.';
+            }
         }
     };
 
@@ -99,10 +112,13 @@ export function initMediaLibrary() {
     });
 
     window.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && modal && !modal.hidden) {
+        if (!modal || modal.hidden) return;
+        if (event.key === 'Escape') {
             event.preventDefault();
             closeMediaModal();
+            return;
         }
+        trapFocusInModal(modal, event);
     });
 
     modalSearch?.addEventListener('input', () => renderMediaGrid(modalSearch.value));
@@ -128,14 +144,19 @@ export function initMediaLibrary() {
                 credentials: 'same-origin',
                 headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
             });
-            const data = await res.json();
+            const checked = await handleAdminFetchResponse(res);
+            if (checked.sessionExpired) {
+                if (modalStatus) modalStatus.textContent = 'Session expirée. Veuillez vous reconnecter.';
+                return;
+            }
+            const data = checked.data || {};
             if (Array.isArray(data.errors) && data.errors.length > 0 && modalStatus) {
                 modalStatus.textContent = data.errors.join(' ');
             } else if (modalStatus) {
                 modalStatus.textContent = 'Image(s) ajoutée(s).';
             }
             modalUpload.value = '';
-            await loadMediaItems();
+            await loadMediaItems(true);
         } catch {
             if (modalStatus) modalStatus.textContent = 'Erreur pendant l’envoi.';
         } finally {
@@ -154,6 +175,16 @@ export function initMediaLibrary() {
         const wrapper = trigger.closest('[data-media-field]');
         const preview = wrapper?.querySelector('[data-media-target-preview]');
         openMediaModal((item) => {
+            // Vider tout <input type="file"> concurrent pour que le choix Médiathèque ne soit jamais écrasé
+            const fileInput = wrapper?.querySelector('input[type="file"]');
+            if (fileInput) {
+                fileInput.value = '';
+            }
+            const fileList = wrapper?.querySelector('[data-dropzone-files]');
+            if (fileList) {
+                fileList.textContent = '';
+                fileList.hidden = true;
+            }
             if (preview && item.url) {
                 preview.src = item.url;
                 preview.hidden = false;
@@ -278,8 +309,10 @@ export function initMediaLibrary() {
         let visibleCards = [];
         mediaCards.forEach((card) => {
             const scope = card.getAttribute('data-scope') || 'site';
+            const isUnused = card.getAttribute('data-unused') === '1';
             const text = (card.getAttribute('data-filter-text') || '').toLowerCase();
-            const matchScope = activeScope === 'all' || scope === activeScope;
+            const matchScope = activeScope === 'all'
+                || (activeScope === 'unused' ? isUnused : scope === activeScope);
             const matchText = q === '' || text.includes(q);
             const isVisible = matchScope && matchText;
             card.hidden = !isVisible;
@@ -307,5 +340,5 @@ export function initMediaLibrary() {
     });
 
     searchInput?.addEventListener('input', applyMediaFilter);
-    selectCard(mediaCards[0]);
+    applyMediaFilter();
 }

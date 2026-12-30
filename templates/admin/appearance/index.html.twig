@@ -84,7 +84,7 @@
                                 <button type="button" class="btn-secondary admin-btn--sm" data-copy-preset="bordeaux">Copier Bordeaux</button>
                                 <button type="button" class="btn-secondary admin-btn--sm" data-copy-preset="terracotta">Copier Terracotta</button>
                                 <button type="button" class="btn-secondary admin-btn--sm" data-copy-preset="sauge">Copier Sauge</button>
-                                <button type="button" class="btn-ghost admin-btn--sm" data-reset-custom-palette>Réinitialiser</button>
+                                <button type="button" class="btn-ghost admin-btn--sm" data-reset-custom-palette>Réinitialiser les couleurs</button>
                             </div>
                         </div>
 
@@ -121,8 +121,10 @@
                         </div>
 
                         <div class="contrast-bar" aria-live="polite">
-                            <span class="contrast-pill" data-contrast-text-bg>Contraste texte / fond : calcul…</span>
-                            <span class="contrast-pill" data-contrast-btn>Contraste bouton : calcul…</span>
+                            <span class="contrast-pill" data-contrast-text-bg>Texte / fond : calcul…</span>
+                            <span class="contrast-pill" data-contrast-text-surface>Texte / cartes : calcul…</span>
+                            <span class="contrast-pill" data-contrast-primary-bg>Titres / fond : calcul…</span>
+                            <span class="contrast-pill" data-contrast-btn>Bouton : calcul…</span>
                         </div>
                     </div>
 
@@ -241,9 +243,9 @@
                         <h2>Revenir à la charte d’origine</h2>
                         <p class="admin-help admin-help--spaced">Restaure le thème Maison Bordeaux et Crème, le scrollytelling et réinitialise les titres Google personnalisés.</p>
                     </div>
-                    <form method="post" action="{{ path('app_admin_appearance_reset') }}" data-confirm="Réinitialiser tous les réglages d’apparence et revenir à la charte d’origine ?">
+                    <form method="post" action="{{ path('app_admin_appearance_reset') }}" data-confirm="Réinitialiser toute l’apparence et tous les titres Google personnalisés pour revenir à la charte d’origine ?">
                         <input type="hidden" name="_csrf_token" value="{{ csrf_token('appearance_reset') }}">
-                        <button type="submit" class="btn-danger admin-btn--sm">Réinitialiser</button>
+                        <button type="submit" class="btn-danger admin-btn--sm">Réinitialiser toute l’apparence et le SEO</button>
                     </form>
                 </div>
             </section>

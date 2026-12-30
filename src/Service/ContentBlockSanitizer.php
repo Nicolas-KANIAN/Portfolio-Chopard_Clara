@@ -94,7 +94,7 @@ final class ContentBlockSanitizer
                 'gallery' => [
                     'type' => 'gallery',
                     'heading' => $this->text($block['heading'] ?? '', 180),
-                    'layout' => in_array($block['layout'] ?? 'cols-2', ['cols-2', 'cols-3', 'bento'], true) ? (string) $block['layout'] : 'cols-2',
+                    'layout' => in_array($block['layout'] ?? 'cols-2', ['cols-2', 'cols-3', 'bento'], true) ? (string) ($block['layout'] ?? 'cols-2') : 'cols-2',
                     'items' => $this->sanitizeGalleryItems($block['items'] ?? []),
                 ],
                 'quote' => [

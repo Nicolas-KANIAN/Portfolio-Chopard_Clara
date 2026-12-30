@@ -24,6 +24,7 @@
     } %}
     {% set navUnreadCount = unreadCount is defined ? unreadCount : admin_unread_count() %}
     {% set quickProjects = projectsQuickList is defined ? projectsQuickList : admin_projects_quick_list() %}
+    {% set quickJourney = journeyQuickList is defined ? journeyQuickList : admin_journey_quick_list() %}
     {% set adminTabInit = admin_consume_tab_init() %}
     <body
         data-media-list-url="{{ path('app_admin_media_list') }}"
@@ -33,6 +34,7 @@
         data-blocks-preview-csrf="{{ csrf_token('preview_blocks') }}"
         data-admin-urls="{{ adminUrls|json_encode|e('html_attr') }}"
         data-admin-projects="{{ quickProjects|json_encode|e('html_attr') }}"
+        data-admin-journey="{{ quickJourney|json_encode|e('html_attr') }}"
         {% if adminTabInit %} data-admin-tab-init="1"{% endif %}
     >
         {% set current_route = app.request.attributes.get('_route') ?? '' %}
@@ -131,8 +133,8 @@
                     </div>
                     <div class="admin-topbar__actions">
                         {% block topbar_actions %}{% endblock %}
-                        {% if back_url == '/admin' or ((back_url starts with '/admin/' or back_url starts with '/admin?') and not (back_url starts with '//') and '\\' not in back_url) %}
-                            <a href="{{ back_url }}" class="btn-ghost admin-btn--sm">← Revenir</a>
+                        {% if not (returnUrl|default(null)) and (back_url == '/admin' or ((back_url starts with '/admin/' or back_url starts with '/admin?') and not (back_url starts with '//') and '\\' not in back_url)) %}
+                            <a href="{{ back_url }}" class="btn-ghost admin-btn--sm" data-dirty-exit-link>← Revenir</a>
                         {% endif %}
                         <a href="{{ path('app_home') }}" class="admin-btn admin-btn--site admin-btn--sm" target="_blank" rel="noopener noreferrer">
                             <span>Voir le site ↗</span>

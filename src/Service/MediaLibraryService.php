@@ -9,14 +9,18 @@ use App\Repository\ProjectRepository;
 use App\Repository\SiteContentRepository;
 use App\Twig\MediaExtension;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Inventorie les images de la médiathèque (imports admin dans public/uploads/
  * et visuels d'origine dans assets/images/) ainsi que leurs utilisations.
  */
-final class MediaLibraryService
+final class MediaLibraryService implements ResetInterface
 {
     private const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
+
+    /** @var array<string, list<string>>|null */
+    private ?array $usagesMapCache = null;
 
     public function __construct(
         #[Autowire('%kernel.project_dir%')]
@@ -27,6 +31,11 @@ final class MediaLibraryService
         private readonly SiteContentRepository $contentRepository,
         private readonly SiteContentProvider $contentProvider,
     ) {
+    }
+
+    public function reset(): void
+    {
+        $this->usagesMapCache = null;
     }
 
     public static function normalizeMediaPath(?string $raw): string
@@ -190,6 +199,8 @@ final class MediaLibraryService
         if (!@unlink($full)) {
             throw new \RuntimeException('Impossible de supprimer ce fichier.');
         }
+
+        $this->usagesMapCache = null;
     }
 
     /**
@@ -286,6 +297,10 @@ final class MediaLibraryService
      */
     private function buildUsagesMap(): array
     {
+        if ($this->usagesMapCache !== null) {
+            return $this->usagesMapCache;
+        }
+
         $map = [];
         $register = static function (string $path, string $label) use (&$map): void {
             $norm = ltrim(str_replace('\\', '/', $path), '/');
@@ -326,11 +341,16 @@ final class MediaLibraryService
             }
         }
 
-        foreach ($this->contentRepository->findAll() as $content) {
-            $scanArray($content->getPayload(), 'Contenu : ' . $content->getContentKey());
-        }
+        // Clés éditoriales connues (libellés humains sans doublon technique "Contenu : ...")
+        $knownContentKeys = [
+            SiteContentProvider::KEY_HOME_BIO,
+            SiteContentProvider::KEY_ABOUT_PROFILE,
+            SiteContentProvider::KEY_JOURNEY_HIGHLIGHT,
+            SiteContentProvider::KEY_HOME_BLOCKS,
+            SiteContentProvider::KEY_ABOUT_BLOCKS,
+            SiteContentProvider::KEY_JOURNEY_BLOCKS,
+        ];
 
-        // Inclure aussi les contenus effectifs (valeurs par défaut actives tant qu'elles ne sont pas surchargées en BDD)
         $scanArray($this->contentProvider->getHomeBio()['images'] ?? [], 'Accueil : Mosaïque');
         $aboutData = $this->contentProvider->getAboutData();
         $scanArray($aboutData['introPhoto'] ?? '', 'En cuisine : Photo portrait');
@@ -340,6 +360,13 @@ final class MediaLibraryService
         $scanArray($this->contentProvider->getPageBlocks(SiteContentProvider::KEY_ABOUT_BLOCKS), 'En cuisine : Blocs');
         $scanArray($this->contentProvider->getPageBlocks(SiteContentProvider::KEY_JOURNEY_BLOCKS), 'Le parcours : Blocs');
 
-        return $map;
+        foreach ($this->contentRepository->findAll() as $content) {
+            if (in_array($content->getContentKey(), $knownContentKeys, true)) {
+                continue;
+            }
+            $scanArray($content->getPayload(), 'Contenu : ' . $content->getContentKey());
+        }
+
+        return $this->usagesMapCache = $map;
     }
 }

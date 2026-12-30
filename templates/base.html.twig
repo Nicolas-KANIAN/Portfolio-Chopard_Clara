@@ -11,7 +11,7 @@
         {% block canonical_tag %}{% if app.request %}<link rel="canonical" href="{% block canonical %}{{ app.request.schemeAndHttpHost ~ app.request.pathInfo }}{% endblock %}">{% endif %}{% endblock %}
         <meta property="og:site_name" content="Portfolio de Clara Chopard">
         <meta property="og:locale" content="fr_FR">
-        <meta property="og:type" content="website">
+        <meta property="og:type" content="{% block og_type %}website{% endblock %}">
         {% block og_url_tag %}{% if app.request %}<meta property="og:url" content="{{ block('canonical') }}">{% endif %}{% endblock %}
         <meta property="og:title" content="{% block og_title %}{{ block('title') }}{% endblock %}">
         <meta property="og:description" content="{% block og_description %}{{ resolved_meta_desc }}{% endblock %}">
@@ -27,8 +27,7 @@
         {% block structured_data %}{% endblock %}
 
         {% set isAdminPreview = is_granted('ROLE_ADMIN') and app.request and app.request.query.get('admin_preview') == '1' %}
-        <link rel="stylesheet" href="{{ asset('lib/swiper/swiper-bundle.min.css') }}">
-        <link rel="stylesheet" href="{{ asset('lib/glightbox/glightbox.min.css') }}">
+        {% block vendor_stylesheets %}{% endblock %}
         <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
         <link rel="stylesheet" href="{{ path('app_theme_custom_css', {v: theme_palette_version()}) }}">
         {% if isAdminPreview %}
@@ -36,8 +35,7 @@
         {% endif %}
         {% block stylesheets %}{% endblock %}
 
-        <script src="{{ asset('lib/swiper/swiper-bundle.min.js') }}" defer></script>
-        <script src="{{ asset('lib/glightbox/glightbox.min.js') }}" defer></script>
+        {% block vendor_javascripts %}{% endblock %}
         <script type="module" src="{{ asset('app.js') }}"></script>
         {% if is_granted('ROLE_ADMIN') and not isAdminPreview %}
             <script type="module" src="{{ asset('edit-mode.js') }}"></script>
@@ -46,7 +44,7 @@
     </head>
     {% set appearance = site_appearance() %}
     {% set body_classes = [] %}
-    {% if appearance.theme != 'bordeaux' and appearance.theme != 'custom' %}
+    {% if appearance.theme != 'bordeaux' %}
         {% set body_classes = body_classes|merge(['theme-' ~ appearance.theme]) %}
     {% endif %}
     {% if appearance.theme != 'custom' and appearance.accent != 'default' %}
@@ -71,7 +69,7 @@
 
         {% include 'partials/_footer.html.twig' %}
 
-        {% if is_granted('ROLE_ADMIN') and not isAdminPreview %}
+        {% if is_granted('ROLE_ADMIN') and not isAdminPreview and not is_error_page|default(false) %}
             {% include 'partials/_edit_mode_bar.html.twig' %}
         {% endif %}
     </body>

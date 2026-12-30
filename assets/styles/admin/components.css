@@ -415,14 +415,12 @@
     background: var(--adm-wine-soft);
 }
 
-.admin-btn--sm,
-.btn--sm {
+.admin-btn--sm {
     padding: 0.34rem 0.68rem;
     font-size: 0.78rem;
 }
 
-.admin-btn--block,
-.btn--block {
+.admin-btn--block {
     width: 100%;
 }
 
@@ -1427,18 +1425,6 @@
 
 .admin-media-preview-box--wide {
     max-width: 300px;
-}
-
-.admin-preview {
-    max-width: 220px;
-    max-height: 145px;
-    width: auto;
-    height: auto;
-    object-fit: contain;
-    border-radius: 4px;
-    border: 1px solid var(--adm-border);
-    background: var(--adm-surface-alt);
-    margin-top: 0.3rem;
 }
 
 .admin-media-preview-box img {

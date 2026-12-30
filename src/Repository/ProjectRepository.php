@@ -60,6 +60,19 @@ final class ProjectRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /**
+     * @return list<array{id: int|null, title: string}>
+     */
+    public function findQuickList(): array
+    {
+        return $this->createQueryBuilder('p')
+            ->select('p.id, p.title')
+            ->orderBy('p.position', 'ASC')
+            ->addOrderBy('p.id', 'ASC')
+            ->getQuery()
+            ->getArrayResult();
+    }
+
     public function findNextPosition(): int
     {
         $max = $this->createQueryBuilder('p')

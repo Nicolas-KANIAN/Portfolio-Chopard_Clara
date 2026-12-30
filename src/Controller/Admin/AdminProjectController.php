@@ -59,7 +59,7 @@ final class AdminProjectController extends AbstractController
             ->setCoverAlt('')
             ->setNoteLabel('Étude de cas')
             ->setNoteText('')
-            ->setPublished(true);
+            ->setPublished(false);
 
         if ($request->isMethod('POST')) {
             return $this->handleSave($request, $project, true);
@@ -155,7 +155,14 @@ final class AdminProjectController extends AbstractController
             $this->addFlash('success', 'L’image a été retirée de la galerie.');
         }
 
-        return $this->redirectToRoute('app_admin_project_edit', ['id' => $project->getId()]);
+        $returnUrl = SiteContentEditorService::sanitizeAdminReturnUrl(
+            $request->request->getString('retour', '') ?: $request->query->getString('retour', '')
+        );
+
+        return $this->redirectToRoute('app_admin_project_edit', array_filter([
+            'id' => $project->getId(),
+            'retour' => $returnUrl,
+        ]));
     }
 
     #[Route('/{id}/supprimer', name: 'app_admin_project_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -268,6 +275,8 @@ final class AdminProjectController extends AbstractController
         $videoNote = trim((string) $request->request->get('videoNote', ''));
         if ($videoNote !== '') {
             $media['videoNote'] = $videoNote;
+        } else {
+            unset($media['videoNote']);
         }
         $videoPath = MediaLibraryService::normalizeMediaPath((string) $request->request->get('videoPath', ''));
         $blocksJson = $request->request->get('contentBlocksJson');

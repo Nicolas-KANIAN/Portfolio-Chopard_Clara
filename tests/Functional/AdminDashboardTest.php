@@ -215,7 +215,7 @@ final class AdminDashboardTest extends WebTestCase
         self::assertSame(1, $dashCrawler->filter('iframe[src="/?admin_preview=1"]')->count());
         self::assertSame(6, $dashCrawler->filter('.admin-nav__link')->count(), 'La sidebar doit contenir exactement 6 entrées.');
         self::assertSame(5, $dashCrawler->filter('.editor-page-card')->count(), 'Le dashboard doit proposer les 5 pages dans Modifier une page.');
-        self::assertSame(3, $dashCrawler->filter('.admin-shortcut')->count());
+        self::assertSame(5, $dashCrawler->filter('.admin-shortcut')->count());
         self::assertGreaterThanOrEqual(1, $dashCrawler->filter('[data-quick-search]')->count());
         self::assertGreaterThanOrEqual(4, $dashCrawler->filter('.health-pill')->count());
 
@@ -721,10 +721,29 @@ final class AdminDashboardTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertNull($secondDash->filter('body')->attr('data-admin-tab-init'));
 
-            // 2. Timeout d'inactivité serveur (> 30 min)
+            // 2. Timeout d'inactivité serveur (> 30 min) — HTML 302 ET AJAX 401 JSON
             $session = $client->getRequest()->getSession();
             $session->set('_admin_last_activity', time() - 1805);
             $session->save();
+
+            $client->request('POST', '/admin/editeur/sauvegarder-contenu', [], [], [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_ACCEPT' => 'application/json',
+            ], json_encode(['section' => 'home_hero', 'hero_title' => 'X'], JSON_THROW_ON_ERROR));
+            self::assertResponseStatusCodeSame(401);
+            $timeoutJson = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+            self::assertTrue($timeoutJson['sessionExpired'] ?? false);
+
+            // Reconnexion puis test timeout HTML
+            $loginCrawlerTimeout = $client->request('GET', '/admin/connexion');
+            $client->submit($loginCrawlerTimeout->selectButton('Se connecter')->form([
+                '_username' => self::TEST_EMAIL,
+                '_password' => self::TEST_PASS,
+            ]));
+            $client->followRedirect();
+            $session2 = $client->getRequest()->getSession();
+            $session2->set('_admin_last_activity', time() - 1805);
+            $session2->save();
 
             $client->request('GET', '/admin');
             self::assertResponseRedirects('/admin/connexion?raison=inactivite');
@@ -1063,6 +1082,51 @@ final class AdminDashboardTest extends WebTestCase
             $homeCustom = $client->request('GET', '/');
             self::assertSame(0, $homeCustom->filter('style')->count());
             self::assertSame(1, $homeCustom->filter('link[href^="/theme-custom.css"]')->count());
+            self::assertStringContainsString('theme-custom', (string) $homeCustom->filter('body')->attr('class'));
+
+            // 7. Refonte Dashboard /admin + Cache-Control no-store + onglet Médiathèque unused
+            $dashCrawler = $client->request('GET', '/admin');
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString('no-store', (string) $client->getResponse()->headers->get('Cache-Control'));
+            self::assertSame(1, $dashCrawler->filter('.dashboard-context-banner')->count());
+            self::assertSame(7, $dashCrawler->filter('.admin-health-grid .status-row--link')->count());
+            self::assertStringContainsString('/ 7 prêts', $dashCrawler->text());
+            self::assertSame(5, $dashCrawler->filter('.dashboard-preview-tabs [data-preview-src]')->count());
+
+            $mediaCrawler = $client->request('GET', '/admin/medias?filtre=unused');
+            self::assertResponseIsSuccessful();
+            self::assertSame(1, $mediaCrawler->filter('[data-media-scope-tab="unused"].is-active')->count());
+            self::assertGreaterThan(0, $mediaCrawler->filter('[data-media-card]')->count());
+
+            // 8. Nouveau projet book vide (bookSheets = [], coverVariant = null) -> 200 OK sans crash 500
+            $emptyBook = (new \App\Entity\Project())
+                ->setSlug('livre-vide-test-ci')
+                ->setTitle('Livre Vide Test')
+                ->setSubtitle('Test sans planches')
+                ->setCategory(\App\Enum\ProjectCategory::Universitaire)
+                ->setCategoryLabel(\App\Enum\ProjectCategory::Universitaire->label())
+                ->setTemplate(\App\Enum\ProjectTemplate::Book)
+                ->setMockup('book')
+                ->setCover('images/gastronomie/menu-editorial.jpg')
+                ->setCoverAlt('Couverture test')
+                ->setDiscipline('Édition')
+                ->setYearLabel('2026')
+                ->setSummary('Test de rendu book vide.')
+                ->setPublished(false);
+            $emBook = self::getContainer()->get(EntityManagerInterface::class);
+            $emBook->persist($emptyBook);
+            $emBook->flush();
+            try {
+                $client->request('GET', '/a-la-carte/livre-vide-test-ci?admin_preview=1');
+                self::assertResponseIsSuccessful();
+            } finally {
+                $emClean = self::getContainer()->get(EntityManagerInterface::class);
+                $foundBook = self::getContainer()->get(ProjectRepository::class)->findOneBy(['slug' => 'livre-vide-test-ci']);
+                if ($foundBook !== null) {
+                    $emClean->remove($foundBook);
+                    $emClean->flush();
+                }
+            }
 
             // Réinitialisation propre de l'apparence
             $resetCrawler = $client->request('GET', '/admin/apparence');

@@ -22,6 +22,7 @@ final class SiteContentEditorService
         'about_expertise',
         'about_blocks',
         'journey_highlight',
+        'journey_blocks',
         'reservation_availability',
         'reservation_contact',
     ];
@@ -76,6 +77,7 @@ final class SiteContentEditorService
             'about_expertise' => $this->saveAboutExpertise($data),
             'about_blocks' => $this->saveBlocks(SiteContentProvider::KEY_ABOUT_BLOCKS, $data),
             'journey_highlight' => $this->saveJourneyHighlight($data),
+            'journey_blocks' => $this->saveBlocks(SiteContentProvider::KEY_JOURNEY_BLOCKS, $data),
             'reservation_availability' => $this->saveReservationAvailability($data),
             'reservation_contact' => $this->saveReservationContact($data),
         };
@@ -405,8 +407,8 @@ final class SiteContentEditorService
     {
         $current = $this->contentProvider->getContactInfo();
         $email = trim((string) ($data['contact_email'] ?? $current['email']));
-        if ($email === '') {
-            return $this->fail(['L’adresse e-mail ne peut pas être vide.']);
+        if ($email === '' || filter_var($email, \FILTER_VALIDATE_EMAIL) === false) {
+            return $this->fail(['Veuillez saisir une adresse e-mail valide.']);
         }
 
         $warnings = [];
@@ -466,7 +468,7 @@ final class SiteContentEditorService
         return ['ok' => true, 'message' => $message, 'errors' => [], 'warnings' => $warnings];
     }
 
-    private function toBool(mixed $value): bool
+    public static function toBool(mixed $value): bool
     {
         if (is_bool($value)) {
             return $value;

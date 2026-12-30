@@ -4,6 +4,19 @@
 {% block title %}{{ seo.title|default('') != '' ? seo.title : 'L’amuse-bouche | ' ~ portfolio_name }}{% endblock %}
 {% block meta_description %}{{ seo.description|default('') != '' ? seo.description : 'Portfolio de Clara Chopard, étudiante en BUT Info-Com à Besançon : direction artistique, édition, webdesign, montage vidéo et communication culinaire.' }}{% endblock %}
 
+{% block vendor_stylesheets %}
+    <link rel="stylesheet" href="{{ asset('lib/swiper/swiper-bundle.min.css') }}">
+    {% if homeBlocks|default([])|length > 0 %}
+        {% include 'partials/_glightbox_css.html.twig' %}
+    {% endif %}
+{% endblock %}
+{% block vendor_javascripts %}
+    <script src="{{ asset('lib/swiper/swiper-bundle.min.js') }}" defer></script>
+    {% if homeBlocks|default([])|length > 0 %}
+        {% include 'partials/_glightbox_js.html.twig' %}
+    {% endif %}
+{% endblock %}
+
 {% block structured_data %}
     {% set homeUrl = absolute_url(path('app_home')) %}
     <script type="application/ld+json">
@@ -44,7 +57,7 @@
                     }
                 }
             ]
-        }|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }}
+        }|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_HEX_TAG'))|raw }}
     </script>
 {% endblock %}
 
@@ -314,7 +327,7 @@
         <div class="carte-mobile">
             <div class="showcase-ribbon">
                 <span class="carte-story__eyebrow">Sélection choisie</span>
-                <p class="carte-mobile__heading">À la carte</p>
+                <h2 class="carte-mobile__heading">À la carte</h2>
             </div>
             <div class="container">
                 <div class="swiper carte-mobile__swiper" data-carte-mobile-swiper>
@@ -324,7 +337,7 @@
                             <div class="swiper-slide">
                                 <article class="carte-mobile-card">
                                     <a class="carte-mobile-card__frame" href="{{ path('app_project_show', {slug: project.slug}) }}">
-                                        <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %} loading="lazy" decoding="async">
+                                        <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %}{% if loop.first %} fetchpriority="high"{% else %} loading="lazy" decoding="async"{% endif %}>
                                     </a>
                                     <div class="carte-mobile-card__body">
                                         <div class="carte-mobile-card__meta">

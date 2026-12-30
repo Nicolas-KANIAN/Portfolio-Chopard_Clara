@@ -4,6 +4,17 @@
 {% block title %}{{ seo.title|default('') != '' ? seo.title : 'Le parcours | ' ~ portfolio_name }}{% endblock %}
 {% block meta_description %}{{ seo.description|default('') != '' ? seo.description : 'Parcours de Clara Chopard : stages SPA et Jacques Bockel, Team JPO, Super U, ClapClap, Auchan, bénévolat et BUT Info-Com. Alternance dès sept. 2027.' }}{% endblock %}
 
+{% block vendor_stylesheets %}
+    {% if journeyBlocks|default([])|length > 0 %}
+        {% include 'partials/_glightbox_css.html.twig' %}
+    {% endif %}
+{% endblock %}
+{% block vendor_javascripts %}
+    {% if journeyBlocks|default([])|length > 0 %}
+        {% include 'partials/_glightbox_js.html.twig' %}
+    {% endif %}
+{% endblock %}
+
 {% block body %}
     <section class="page-hero">
         <div class="container">
@@ -31,7 +42,7 @@
                 <div class="highlight-collage">
                     {% set highlightDim = image_dimensions(journey.highlight.image) %}
                     <figure class="highlight-collage__main" data-editable-key="hl-image" data-editable-label="Photo expérience marquante" data-editable-target="journey_highlight">
-                        <img src="{{ media_url(journey.highlight.image) }}" alt="{{ journey.highlight.imageAlt }}"{% if highlightDim %} width="{{ highlightDim.width }}" height="{{ highlightDim.height }}"{% endif %} loading="lazy" decoding="async">
+                        <img src="{{ media_url(journey.highlight.image) }}" alt="{{ journey.highlight.imageAlt }}"{% if highlightDim %} width="{{ highlightDim.width }}" height="{{ highlightDim.height }}"{% endif %} fetchpriority="high">
                     </figure>
                 </div>
             </article>

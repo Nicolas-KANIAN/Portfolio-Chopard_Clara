@@ -8,6 +8,7 @@ use App\Dto\ContactRequest;
 use App\Entity\ContactMessage;
 use App\Form\ContactType;
 use App\Service\ContactFormGuard;
+use App\Service\SiteContentProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -31,6 +32,7 @@ final class ContactController extends AbstractController
         MailerInterface $mailer,
         EntityManagerInterface $entityManager,
         ContactFormGuard $guard,
+        SiteContentProvider $contentProvider,
         LoggerInterface $logger,
         #[Autowire(service: 'limiter.contact_form')] RateLimiterFactory $contactFormLimiter,
         #[Autowire('%app.contact_recipient_email%')] string $recipientEmail,
@@ -44,6 +46,7 @@ final class ContactController extends AbstractController
         ]);
         $form->handleRequest($request);
 
+        $freshToken = null;
         if ($form->isSubmitted()) {
             // 1. Limitation de débit par IP (max 5 envois / 15 min)
             $limiter = $contactFormLimiter->create($request->getClientIp() ?? 'unknown');
@@ -104,9 +107,12 @@ final class ContactController extends AbstractController
 
                 $emailSubject = 'Prise de Contact - ' . $safeSubject;
 
+                $dbEmail = trim((string) ($contentProvider->getContactInfo()['email'] ?? ''));
+                $effectiveRecipient = filter_var($dbEmail, \FILTER_VALIDATE_EMAIL) ? $dbEmail : $recipientEmail;
+
                 $email = (new TemplatedEmail())
                     ->from(new Address($senderEmail, 'Portfolio Clara Chopard'))
-                    ->to($recipientEmail)
+                    ->to($effectiveRecipient)
                     ->replyTo(new Address($safeEmail, $safeName))
                     ->subject($emailSubject)
                     ->htmlTemplate('emails/contact_notification.html.twig')
@@ -135,10 +141,13 @@ final class ContactController extends AbstractController
 
                 return $this->redirectToRoute('app_contact');
             }
+
+            $freshToken = $guard->createTimestampToken();
         }
 
         return $this->render('contact/index.html.twig', [
             'form' => $form,
+            'freshToken' => $freshToken,
         ]);
     }
 }

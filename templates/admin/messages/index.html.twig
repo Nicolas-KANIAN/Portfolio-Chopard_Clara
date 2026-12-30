@@ -27,7 +27,10 @@
                 <section class="admin-card">
                     <div class="admin-card__head">
                         <h2>Boîte de réception ({{ messages|length }})</h2>
-                        <span class="admin-badge{% if unreadCount > 0 %} admin-badge--wine{% endif %}">{{ unreadCount }} non lu{% if unreadCount > 1 %}s{% endif %}</span>
+                        <div class="inbox-filters" role="group" aria-label="Filtrer les messages">
+                            <button type="button" class="admin-tab is-active" data-inbox-filter="all">Tous ({{ messages|length }})</button>
+                            <button type="button" class="admin-tab" data-inbox-filter="unread">Non lus ({{ unreadCount }})</button>
+                        </div>
                     </div>
 
                     <div class="inbox-list" role="tablist" aria-label="Liste des messages reçus">
@@ -38,6 +41,7 @@
                                 aria-selected="{{ loop.first ? 'true' : 'false' }}"
                                 class="inbox-item{% if not msg.isRead %} is-unread{% endif %}{% if loop.first %} is-active{% endif %}"
                                 data-inbox-item="{{ msg.id }}"
+                                data-inbox-unread="{{ msg.isRead ? '0' : '1' }}"
                             >
                                 <span class="inbox-item__top">
                                     <span class="inbox-item__subject">{{ msg.subject }}</span>
@@ -50,6 +54,7 @@
                             </button>
                         {% endfor %}
                     </div>
+                    <p class="admin-empty" data-inbox-empty hidden>Aucun message non lu.</p>
                 </section>
             </div>
 
@@ -98,6 +103,7 @@
                                 <div class="admin-row__actions admin-row__actions--split">
                                     <div class="admin-row__actions admin-row__actions--start">
                                         <a href="mailto:{{ msg.email }}?subject={{ ('Re: Prise de Contact - ' ~ msg.subject)|url_encode }}" class="btn-primary admin-btn--sm">Répondre</a>
+                                        <button type="button" class="btn-secondary admin-btn--sm" data-copy-email="{{ msg.email }}">Copier l’e-mail</button>
                                         <form method="post" action="{{ path('app_admin_message_toggle', {id: msg.id}) }}" class="admin-inline-form">
                                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('message_toggle_' ~ msg.id) }}">
                                             <button type="submit" class="btn-secondary admin-btn--sm">

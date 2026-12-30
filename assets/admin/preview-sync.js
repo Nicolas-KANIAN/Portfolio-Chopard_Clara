@@ -1,3 +1,5 @@
+import { handleAdminFetchResponse } from './controls.js';
+
 const PAGE_LABELS = {
     '/': 'Accueil',
     '/en-cuisine': 'En cuisine',
@@ -650,6 +652,10 @@ export function initPreviewSync({
             event.preventDefault();
             const key = editable.getAttribute('data-editable-key') || '';
             const targetSpec = editable.getAttribute('data-editable-target') || '';
+            if (typeof window.__studioEditorHandleSelect === 'function' && window.__studioEditorHandleSelect(key, targetSpec)) {
+                spotlightInIframe(key, true);
+                return;
+            }
             navigateToEditable(key, targetSpec);
         }, true);
     };
@@ -709,6 +715,7 @@ export function initPreviewSync({
 
         const rootStyle = doc.documentElement.style;
         if (theme === 'custom') {
+            doc.body.classList.add('theme-custom');
             const readHex = (k, fallback) => {
                 const v = form.querySelector(`[data-color-hex="${k}"]`)?.value?.trim() || '';
                 return isHexColor(v) ? v.toUpperCase() : fallback;
@@ -769,43 +776,50 @@ export function initPreviewSync({
         const form = explicitForm || document.querySelector('[data-contents-form]');
         const doc = getIframeDoc();
         if (!form || !doc) return;
+        const hasField = (name) => Boolean(form.querySelector(`[name="${name}"]`));
         const val = (name) => form.querySelector(`[name="${name}"]`)?.value ?? '';
         const tab = form.getAttribute('data-contents-tab') || '';
 
         if (tab === 'accueil') {
-            setIframeText(doc, '.hero__eyebrow', val('hero_eyebrow'));
-            setIframeText(doc, '.hero__title', val('hero_title'));
-            setIframeText(doc, '.hero__subtitle', val('hero_subtitle'));
-            setIframeText(doc, '.hero__lead', val('hero_lead'));
-            setIframeText(doc, '.hero__meta', val('status_hero_meta'));
-            setIframeText(doc, '#bio-title', val('bio_title'));
-            setIframeParagraphs(doc, '.bio-content__card', val('bio_paragraphs'));
+            if (hasField('hero_eyebrow')) setIframeText(doc, '.hero__eyebrow', val('hero_eyebrow'));
+            if (hasField('hero_title')) setIframeText(doc, '.hero__title', val('hero_title'));
+            if (hasField('hero_subtitle')) setIframeText(doc, '.hero__subtitle', val('hero_subtitle'));
+            if (hasField('hero_lead')) setIframeText(doc, '.hero__lead', val('hero_lead'));
+            if (hasField('status_hero_meta')) setIframeText(doc, '.hero__meta', val('status_hero_meta'));
+            if (hasField('bio_title')) setIframeText(doc, '#bio-title', val('bio_title'));
+            if (hasField('bio_paragraphs')) setIframeParagraphs(doc, '.bio-content__card', val('bio_paragraphs'));
 
             ['dish', 'portrait', 'spices'].forEach((key) => {
-                setIframeImageSrc(doc, `.bio-mosaic__frame--${key} img`, resolveInputMediaUrl(form, `bio_img_${key}`));
+                if (hasField(`bio_img_${key}`)) {
+                    setIframeImageSrc(doc, `.bio-mosaic__frame--${key} img`, resolveInputMediaUrl(form, `bio_img_${key}`));
+                }
             });
 
             const skillCards = doc.querySelectorAll('.skills-card');
             [0, 1].forEach((idx) => {
                 const card = skillCards[idx];
                 if (!card) return;
-                const h3 = card.querySelector('.skills-card__title');
-                if (h3) h3.textContent = val(`skill_title_${idx}`);
-                const ul = card.querySelector('.skills-list');
-                if (ul) {
-                    ul.textContent = '';
-                    val(`skill_items_${idx}`).split('\n').map((s) => s.trim()).filter(Boolean).forEach((txt) => {
-                        const li = doc.createElement('li');
-                        li.className = 'skills-list__item';
-                        li.textContent = txt;
-                        ul.appendChild(li);
-                    });
+                if (hasField(`skill_title_${idx}`)) {
+                    const h3 = card.querySelector('.skills-card__title');
+                    if (h3) h3.textContent = val(`skill_title_${idx}`);
+                }
+                if (hasField(`skill_items_${idx}`)) {
+                    const ul = card.querySelector('.skills-list');
+                    if (ul) {
+                        ul.textContent = '';
+                        val(`skill_items_${idx}`).split('\n').map((s) => s.trim()).filter(Boolean).forEach((txt) => {
+                            const li = doc.createElement('li');
+                            li.className = 'skills-list__item';
+                            li.textContent = txt;
+                            ul.appendChild(li);
+                        });
+                    }
                 }
             });
         } else if (tab === 'cuisine') {
-            setIframeText(doc, '.page-hero__subtitle', val('about_subtitle'));
-            setIframeParagraphs(doc, '.about-intro__panel', val('about_presentation'));
-            setIframeImageSrc(doc, '.about-intro__photo img', resolveInputMediaUrl(form, 'about_intro_photo'));
+            if (hasField('about_subtitle')) setIframeText(doc, '.page-hero__subtitle', val('about_subtitle'));
+            if (hasField('about_presentation')) setIframeParagraphs(doc, '.about-intro__panel', val('about_presentation'));
+            if (hasField('about_intro_photo')) setIframeImageSrc(doc, '.about-intro__photo img', resolveInputMediaUrl(form, 'about_intro_photo'));
 
             const hatCards = doc.querySelectorAll('.hat-card');
             [0, 1].forEach((idx) => {
@@ -813,29 +827,70 @@ export function initPreviewSync({
                 if (!card) return;
                 const h3 = card.querySelector('h3');
                 const p = card.querySelector('p');
-                if (h3 && form.querySelector(`[name="hat_title_${idx}"]`)) h3.textContent = val(`hat_title_${idx}`);
-                if (p && form.querySelector(`[name="hat_text_${idx}"]`)) p.textContent = val(`hat_text_${idx}`);
-                const hatImg = card.querySelector('img');
-                const resolvedHat = resolveInputMediaUrl(form, `hat_image_${idx}`);
-                if (hatImg && resolvedHat && hatImg.getAttribute('src') !== resolvedHat) {
-                    hatImg.src = resolvedHat;
+                if (h3 && hasField(`hat_title_${idx}`)) h3.textContent = val(`hat_title_${idx}`);
+                if (p && hasField(`hat_text_${idx}`)) p.textContent = val(`hat_text_${idx}`);
+                if (hasField(`hat_image_${idx}`)) {
+                    const hatImg = card.querySelector('img');
+                    const resolvedHat = resolveInputMediaUrl(form, `hat_image_${idx}`);
+                    if (hatImg && resolvedHat && hatImg.getAttribute('src') !== resolvedHat) {
+                        hatImg.src = resolvedHat;
+                    }
                 }
             });
 
-            if (doc.querySelector('[data-editable-key="passions"]')) setIframeList(doc, '[data-editable-key="passions"]', val('passions'));
-            if (doc.querySelector('[data-editable-key="qualities"]')) setIframeList(doc, '[data-editable-key="qualities"]', val('qualities'), 'tag-item');
-            if (doc.querySelector('[data-editable-key="values"]')) setIframeList(doc, '[data-editable-key="values"]', val('values'));
-            if (doc.querySelector('[data-editable-key="technical_skills"]')) setIframeList(doc, '[data-editable-key="technical_skills"]', val('technical_skills'));
+            if (hasField('passions') && doc.querySelector('[data-editable-key="passions"]')) {
+                setIframeList(doc, '[data-editable-key="passions"]', val('passions'));
+            }
+            if (hasField('qualities') && doc.querySelector('[data-editable-key="qualities"]')) {
+                setIframeList(doc, '[data-editable-key="qualities"]', val('qualities'), 'tag-item');
+            }
+            if (hasField('values') && doc.querySelector('[data-editable-key="values"]')) {
+                setIframeList(doc, '[data-editable-key="values"]', val('values'));
+            }
+            if (hasField('technical_skills') && doc.querySelector('[data-editable-key="technical_skills"]')) {
+                setIframeList(doc, '[data-editable-key="technical_skills"]', val('technical_skills'));
+            }
+            if (hasField('languages')) {
+                const langList = doc.querySelector('[data-editable-key="languages"], .languages-list');
+                if (langList) {
+                    const lines = val('languages').split('\n').map((s) => s.trim()).filter(Boolean);
+                    langList.textContent = '';
+                    lines.forEach((line) => {
+                        if (!line.includes(':')) return;
+                        const [langName, ...rest] = line.split(':');
+                        const level = rest.join(':').trim();
+                        if (!langName.trim() || !level) return;
+                        const li = doc.createElement('li');
+                        const strong = doc.createElement('strong');
+                        strong.textContent = langName.trim();
+                        const span = doc.createElement('span');
+                        span.textContent = ` · ${level}`;
+                        li.appendChild(strong);
+                        li.appendChild(span);
+                        langList.appendChild(li);
+                    });
+                }
+            }
         } else if (tab === 'reservation' || tab === 'coordonnees') {
-            const titleVal = val('status_contact_title');
-            setIframeText(doc, '[data-editable-key="status_contact_title"]', titleVal ? `${titleVal} :` : '');
-            setIframeText(doc, '[data-editable-key="status_contact_text"]', val('status_contact_text'));
-            setIframeText(doc, '[data-editable-key="contact_city"]', val('contact_city'));
-            setIframeText(doc, '[data-editable-key="contact_mobility"]', val('contact_mobility'));
-            const liLink = doc.querySelector('[data-editable-key="linkedin_url"]');
-            const liUrl = val('linkedin_url');
-            if (liLink && /^https?:\/\//i.test(liUrl)) {
-                liLink.setAttribute('href', liUrl);
+            if (hasField('status_contact_title')) {
+                const titleVal = val('status_contact_title');
+                setIframeText(doc, '[data-editable-key="status_contact_title"]', titleVal ? `${titleVal} :` : '');
+            }
+            if (hasField('status_contact_text')) {
+                setIframeText(doc, '[data-editable-key="status_contact_text"]', val('status_contact_text'));
+            }
+            if (hasField('contact_city')) {
+                setIframeText(doc, '[data-editable-key="contact_city"]', val('contact_city'));
+            }
+            if (hasField('contact_mobility')) {
+                setIframeText(doc, '[data-editable-key="contact_mobility"]', val('contact_mobility'));
+            }
+            if (hasField('linkedin_url')) {
+                const liLink = doc.querySelector('[data-editable-key="linkedin_url"]');
+                const liUrl = val('linkedin_url');
+                if (liLink && /^https?:\/\//i.test(liUrl)) {
+                    liLink.setAttribute('href', liUrl);
+                }
             }
         }
     };
@@ -986,6 +1041,63 @@ export function initPreviewSync({
         bindSpotlightFields(projectForm);
     }
 
+    const homeDisplayForm = document.querySelector('[data-ajax-editor-form][data-section="home_display"]');
+    if (homeDisplayForm) {
+        const syncHomeDisplay = () => {
+            const doc = getIframeDoc();
+            if (!doc) return;
+            const showSkills = homeDisplayForm.querySelector('input[name="showSkillsSection"]')?.checked ?? true;
+            const showNextSteps = homeDisplayForm.querySelector('input[name="showNextStepsSection"]')?.checked ?? true;
+            const skillsSection = doc.querySelector('[data-editable-section="skills"]') || doc.querySelector('#skills-title')?.closest('section');
+            if (skillsSection) skillsSection.hidden = !showSkills;
+            const nextStepsSection = doc.querySelector('[data-editable-section="next-steps"]') || doc.querySelector('section.next-steps');
+            if (nextStepsSection) nextStepsSection.hidden = !showNextSteps;
+        };
+        homeDisplayForm.addEventListener('change', syncHomeDisplay);
+        bindSpotlightFields(homeDisplayForm);
+    }
+
+    const qpLiveForm = document.querySelector('[data-quick-project-form]');
+    if (qpLiveForm) {
+        const syncQuickProjectCard = () => {
+            const doc = getIframeDoc();
+            const id = qpLiveForm.querySelector('[data-qp-id]')?.value || '';
+            if (!doc || !id) return;
+            const card = doc.querySelector(`[data-editable-key="project_${CSS.escape(id)}"]`);
+            if (!card) return;
+            const titleEl = card.querySelector('h2, h3, .recipe-row__title, .carte-grid-card__title, .carte-story__project-title');
+            const summaryEl = card.querySelector('p:not(.carte-story__meta)');
+            const val = (sel) => qpLiveForm.querySelector(sel)?.value ?? '';
+            if (titleEl && val('[data-qp-title]')) titleEl.textContent = val('[data-qp-title]');
+            if (summaryEl && val('[data-qp-summary]')) summaryEl.textContent = val('[data-qp-summary]');
+            const coverUrl = resolveInputMediaUrl(qpLiveForm, 'cover');
+            const img = card.querySelector('img');
+            if (img && coverUrl && img.getAttribute('src') !== coverUrl) img.src = coverUrl;
+        };
+        qpLiveForm.addEventListener('input', syncQuickProjectCard);
+        qpLiveForm.addEventListener('change', syncQuickProjectCard);
+    }
+
+    const qjLiveForm = document.querySelector('[data-quick-journey-form]');
+    if (qjLiveForm) {
+        const syncQuickJourneyCard = () => {
+            const doc = getIframeDoc();
+            const id = qjLiveForm.querySelector('[data-qj-id]')?.value || '';
+            if (!doc || !id) return;
+            const card = doc.querySelector(`[data-editable-key="journey_${CSS.escape(id)}"]`);
+            if (!card) return;
+            const titleEl = card.querySelector('h3, .journey-entry__title');
+            const orgEl = card.querySelector('.journey-entry__org');
+            const periodEl = card.querySelector('.journey-entry__period');
+            const val = (sel) => qjLiveForm.querySelector(sel)?.value ?? '';
+            if (titleEl && val('[data-qj-title]')) titleEl.textContent = val('[data-qj-title]');
+            if (orgEl && val('[data-qj-org]')) orgEl.textContent = val('[data-qj-org]');
+            if (periodEl && val('[data-qj-period]')) periodEl.textContent = val('[data-qj-period]');
+        };
+        qjLiveForm.addEventListener('input', syncQuickJourneyCard);
+        qjLiveForm.addEventListener('change', syncQuickJourneyCard);
+    }
+
     const appearanceForm = document.querySelector('[data-appearance-form]');
     if (appearanceForm) {
         bindSpotlightFields(appearanceForm);
@@ -1008,13 +1120,17 @@ export function initPreviewSync({
             fetch(blocksPreviewUrl, {
                 method: 'POST',
                 credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
                 body: JSON.stringify({
                     _csrf_token: blocksPreviewCsrf,
                     blocksJson: blocksInput.value || '[]',
                 }),
             })
-                .then((res) => (res.ok ? res.json() : null))
+                .then(async (res) => {
+                    const checked = await handleAdminFetchResponse(res);
+                    if (checked.sessionExpired || !res.ok) return null;
+                    return checked.data;
+                })
                 .then((data) => {
                     if (!data || currentSeq !== blocksReqSeq) return;
                     const liveDoc = getIframeDoc();

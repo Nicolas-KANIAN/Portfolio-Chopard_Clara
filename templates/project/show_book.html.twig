@@ -2,13 +2,26 @@
 
 {% block title %}{{ project.title }} | {{ portfolio_name }}{% endblock %}
 {% block meta_description %}{{ project.summary }}{% endblock %}
+{% block og_type %}article{% endblock %}
 {% block og_image %}{{ absolute_url(media_url(project.cover)) }}{% endblock %}
+{% block og_image_alt %}{{ project.coverAlt|default(project.title) }}{% endblock %}
+
+{% block vendor_stylesheets %}
+    <link rel="stylesheet" href="{{ asset('lib/glightbox/glightbox.min.css') }}">
+{% endblock %}
+{% block vendor_javascripts %}
+    <script src="{{ asset('lib/glightbox/glightbox.min.js') }}" defer></script>
+{% endblock %}
 
 {% block structured_data %}
     {% include 'partials/_project_jsonld.html.twig' with {project: project, portfolio_name: portfolio_name} only %}
 {% endblock %}
 
 {% block body %}
+    {% set sheets = project.bookSheets|default([]) %}
+    {% set hasSheets = sheets|length > 0 %}
+    {% set hasVariant = project.coverVariant|default(null) is not null and project.coverVariant.src|default('') != '' %}
+
     <div class="reading-progress" data-reading-progress aria-hidden="true"><span class="reading-progress__bar"></span></div>
     {# Gabarit Livre Web consultable (Flipbook 3D natif, 100 % compatible CSP) #}
     <section class="section section--tight">
@@ -31,103 +44,112 @@
                 <p class="detail-context__subtitle detail-context__subtitle--compact" data-editable-key="subtitle" data-editable-label="Sous-titre">{{ project.subtitle }}</p>
             </header>
 
-            {# --- FLIPBOOK INTERACTIF --- #}
-            <div class="flipbook-desk" data-flipbook tabindex="0" aria-label="Livre interactif feuilletable : {{ project.title }}">
-                <div class="flipbook-toolbar">
-                    <span class="flipbook-toolbar__hint">Cliquez sur une page, glissez ou utilisez les flèches du clavier pour feuilleter l’ouvrage.</span>
-                    <a class="btn btn--outline-wine btn--sm glightbox"
-                       href="{{ media_url(project.bookSheets[0].front.src) }}"
-                       data-gallery="book-hd"
-                       data-title="{{ project.title }}"
-                       data-description="{{ project.bookSheets[0].front.caption }}"
-                       data-flipbook-hd>
-                        <svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>
-                        <span>Lire en HD</span>
+            {# --- FLIPBOOK INTERACTIF (ou repli propre si aucune planche configurée) --- #}
+            {% if hasSheets %}
+                <div class="flipbook-desk" data-flipbook tabindex="0" aria-label="Livre interactif feuilletable : {{ project.title }}">
+                    <div class="flipbook-toolbar">
+                        <span class="flipbook-toolbar__hint">Cliquez sur une page, glissez ou utilisez les flèches du clavier pour feuilleter l’ouvrage.</span>
+                        <a class="btn btn--outline-wine btn--sm glightbox"
+                           href="{{ media_url(sheets[0].front.src) }}"
+                           data-gallery="book-hd"
+                           data-title="{{ project.title }}"
+                           data-description="{{ sheets[0].front.caption }}"
+                           data-flipbook-hd>
+                            <svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>
+                            <span>Lire en HD</span>
+                        </a>
+                    </div>
+
+                    {# Galerie cachée pour GLightbox (toutes les planches du livre dans l'ordre exact, hors tabulation clavier) #}
+                    <div class="sr-only" aria-hidden="true">
+                        {% for sheet in sheets %}
+                            {% if not loop.first %}
+                                <a class="glightbox" tabindex="-1" href="{{ media_url(sheet.front.src) }}" data-gallery="book-hd" data-title="{{ project.title }}" data-description="{{ sheet.front.caption }}">{{ sheet.front.label }}</a>
+                            {% endif %}
+                            <a class="glightbox" tabindex="-1" href="{{ media_url(sheet.back.src) }}" data-gallery="book-hd" data-title="{{ project.title }}" data-description="{{ sheet.back.caption }}">{{ sheet.back.label }}</a>
+                        {% endfor %}
+                    </div>
+
+                    {# Vue Double Page 3D (Desktop) #}
+                    <div class="flipbook-viewport" data-flipbook-stage>
+                        <div class="flipbook-book is-cover-front" data-flipbook-book>
+                            {% for sheet in sheets %}
+                                {% set sheetIdx = loop.index0 %}
+                                {% set frontDim = image_dimensions(sheet.front.src) %}
+                                {% set backDim = image_dimensions(sheet.back.src) %}
+                                <div class="flipbook-sheet"
+                                     data-flipbook-sheet="{{ sheetIdx }}">
+                                    <div class="flipbook-face flipbook-face--front"
+                                         data-flip-next
+                                         data-label="{{ sheet.front.label }}"
+                                         data-caption="{{ sheet.front.caption }}"
+                                         data-src="{{ media_url(sheet.front.src) }}">
+                                        <img src="{{ media_url(sheet.front.src) }}" alt="{{ sheet.front.alt }}"{% if frontDim %} width="{{ frontDim.width }}" height="{{ frontDim.height }}"{% endif %}{% if sheetIdx == 0 %} fetchpriority="high" data-editable-key="cover" data-editable-label="Image de couverture"{% endif %} draggable="false">
+                                        <span class="flipbook-gutter flipbook-gutter--left" aria-hidden="true"></span>
+                                        <span class="flipbook-page-corner" aria-hidden="true"></span>
+                                    </div>
+                                    <div class="flipbook-face flipbook-face--back"
+                                         data-flip-prev
+                                         data-label="{{ sheet.back.label }}"
+                                         data-caption="{{ sheet.back.caption }}"
+                                         data-src="{{ media_url(sheet.back.src) }}">
+                                        <img src="{{ media_url(sheet.back.src) }}" alt="{{ sheet.back.alt }}"{% if backDim %} width="{{ backDim.width }}" height="{{ backDim.height }}"{% endif %} draggable="false">
+                                        <span class="flipbook-gutter flipbook-gutter--right" aria-hidden="true"></span>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    {# Vue Simple Page (Mobile / petit écran) #}
+                    <div class="flipbook-mobile" data-flipbook-mobile>
+                        {% set pageNum = 0 %}
+                        {% for sheet in sheets %}
+                            {% for side in [sheet.front, sheet.back] %}
+                                {% set sideDim = image_dimensions(side.src) %}
+                                <figure class="flipbook-mobile__page{% if pageNum == 0 %} is-active{% endif %}"
+                                        data-mobile-page="{{ pageNum }}"
+                                        data-label="{{ side.label }}"
+                                        data-caption="{{ side.caption }}"
+                                        data-src="{{ media_url(side.src) }}">
+                                    <img src="{{ media_url(side.src) }}" alt="{{ side.alt }}"{% if sideDim %} width="{{ sideDim.width }}" height="{{ sideDim.height }}"{% endif %}{% if pageNum > 0 %} loading="lazy" decoding="async"{% endif %}>
+                                </figure>
+                                {% set pageNum = pageNum + 1 %}
+                            {% endfor %}
+                        {% endfor %}
+                    </div>
+
+                    <div class="flipbook-controls">
+                        <button class="swiper-nav-btn" type="button" data-flipbook-prev-btn aria-label="Page précédente">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                        </button>
+
+                        <div class="flipbook-status" aria-live="polite">
+                            <span class="flipbook-status__label" data-flipbook-indicator>1re de couverture</span>
+                            <span class="flipbook-status__caption" data-flipbook-caption>{{ sheets[0].front.caption }}</span>
+                        </div>
+
+                        <button class="swiper-nav-btn" type="button" data-flipbook-next-btn aria-label="Page suivante">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
+                    </div>
+
+                    <nav class="flipbook-jumps" aria-label="Accès rapide aux doubles pages">
+                        <button type="button" class="flipbook-jump is-active" data-flipbook-jump="0">Couverture</button>
+                        <button type="button" class="flipbook-jump" data-flipbook-jump="1">Pages 2-3</button>
+                        <button type="button" class="flipbook-jump" data-flipbook-jump="2">Pages 4-5</button>
+                        <button type="button" class="flipbook-jump" data-flipbook-jump="3">Pages 6-7</button>
+                        <button type="button" class="flipbook-jump" data-flipbook-jump="4">4<sup>e</sup> de couv.</button>
+                    </nav>
+                </div>
+            {% elseif project.cover %}
+                {% set coverDim = image_dimensions(project.cover) %}
+                <div class="gallery-card">
+                    <a class="glightbox" href="{{ media_url(project.cover) }}" data-gallery="book-hd" data-title="{{ project.title }}">
+                        <img src="{{ media_url(project.cover) }}" alt="{{ project.coverAlt|default(project.title) }}"{% if coverDim %} width="{{ coverDim.width }}" height="{{ coverDim.height }}"{% endif %} fetchpriority="high" data-editable-key="cover" data-editable-label="Image de couverture">
                     </a>
                 </div>
-
-                {# Galerie cachée pour GLightbox (toutes les planches du livre dans l'ordre exact) #}
-                <div class="sr-only" aria-hidden="true">
-                    {% for sheet in project.bookSheets %}
-                        {% if not loop.first %}
-                            <a class="glightbox" href="{{ media_url(sheet.front.src) }}" data-gallery="book-hd" data-title="{{ project.title }}" data-description="{{ sheet.front.caption }}">{{ sheet.front.label }}</a>
-                        {% endif %}
-                        <a class="glightbox" href="{{ media_url(sheet.back.src) }}" data-gallery="book-hd" data-title="{{ project.title }}" data-description="{{ sheet.back.caption }}">{{ sheet.back.label }}</a>
-                    {% endfor %}
-                </div>
-
-                {# Vue Double Page 3D (Desktop) #}
-                <div class="flipbook-viewport" data-flipbook-stage>
-                    <div class="flipbook-book is-cover-front" data-flipbook-book>
-                        {% for sheet in project.bookSheets %}
-                            {% set sheetIdx = loop.index0 %}
-                            {% set frontDim = image_dimensions(sheet.front.src) %}
-                            {% set backDim = image_dimensions(sheet.back.src) %}
-                            <div class="flipbook-sheet"
-                                 data-flipbook-sheet="{{ sheetIdx }}">
-                                <div class="flipbook-face flipbook-face--front"
-                                     data-flip-next
-                                     data-label="{{ sheet.front.label }}"
-                                     data-caption="{{ sheet.front.caption }}"
-                                     data-src="{{ media_url(sheet.front.src) }}">
-                                    <img src="{{ media_url(sheet.front.src) }}" alt="{{ sheet.front.alt }}"{% if frontDim %} width="{{ frontDim.width }}" height="{{ frontDim.height }}"{% endif %} draggable="false">
-                                    <span class="flipbook-gutter flipbook-gutter--left" aria-hidden="true"></span>
-                                    <span class="flipbook-page-corner" aria-hidden="true"></span>
-                                </div>
-                                <div class="flipbook-face flipbook-face--back"
-                                     data-flip-prev
-                                     data-label="{{ sheet.back.label }}"
-                                     data-caption="{{ sheet.back.caption }}"
-                                     data-src="{{ media_url(sheet.back.src) }}">
-                                    <img src="{{ media_url(sheet.back.src) }}" alt="{{ sheet.back.alt }}"{% if backDim %} width="{{ backDim.width }}" height="{{ backDim.height }}"{% endif %} draggable="false">
-                                    <span class="flipbook-gutter flipbook-gutter--right" aria-hidden="true"></span>
-                                </div>
-                            </div>
-                        {% endfor %}
-                    </div>
-                </div>
-
-                {# Vue Simple Page (Mobile / petit écran) #}
-                <div class="flipbook-mobile" data-flipbook-mobile>
-                    {% set pageNum = 0 %}
-                    {% for sheet in project.bookSheets %}
-                        {% for side in [sheet.front, sheet.back] %}
-                            {% set sideDim = image_dimensions(side.src) %}
-                            <figure class="flipbook-mobile__page{% if pageNum == 0 %} is-active{% endif %}"
-                                    data-mobile-page="{{ pageNum }}"
-                                    data-label="{{ side.label }}"
-                                    data-caption="{{ side.caption }}"
-                                    data-src="{{ media_url(side.src) }}">
-                                <img src="{{ media_url(side.src) }}" alt="{{ side.alt }}"{% if sideDim %} width="{{ sideDim.width }}" height="{{ sideDim.height }}"{% endif %}{% if pageNum > 0 %} loading="lazy" decoding="async"{% endif %}>
-                            </figure>
-                            {% set pageNum = pageNum + 1 %}
-                        {% endfor %}
-                    {% endfor %}
-                </div>
-
-                <div class="flipbook-controls">
-                    <button class="swiper-nav-btn" type="button" data-flipbook-prev-btn aria-label="Page précédente">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-                    </button>
-
-                    <div class="flipbook-status">
-                        <span class="flipbook-status__label" data-flipbook-indicator>1re de couverture</span>
-                        <span class="flipbook-status__caption" data-flipbook-caption>{{ project.bookSheets[0].front.caption }}</span>
-                    </div>
-
-                    <button class="swiper-nav-btn" type="button" data-flipbook-next-btn aria-label="Page suivante">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-                    </button>
-                </div>
-
-                <nav class="flipbook-jumps" aria-label="Accès rapide aux doubles pages">
-                    <button type="button" class="flipbook-jump is-active" data-flipbook-jump="0">Couverture</button>
-                    <button type="button" class="flipbook-jump" data-flipbook-jump="1">Pages 2-3</button>
-                    <button type="button" class="flipbook-jump" data-flipbook-jump="2">Pages 4-5</button>
-                    <button type="button" class="flipbook-jump" data-flipbook-jump="3">Pages 6-7</button>
-                    <button type="button" class="flipbook-jump" data-flipbook-jump="4">4<sup>e</sup> de couv.</button>
-                </nav>
-            </div>
+            {% endif %}
 
             {# --- ÉTUDE DE CAS + VARIANTE DE COUVERTURE --- #}
             <div class="book-meta-grid">
@@ -139,30 +161,34 @@
                         {% endfor %}
                     </div>
 
-                    <h2 class="detail-context__subheading">Les ingrédients</h2>
-                    <dl class="ingredients-dl">
-                        {% for label, value in project.ingredients %}
-                            <div>
-                                <dt>{{ label }}</dt>
-                                <dd>{{ value }}</dd>
-                            </div>
-                        {% endfor %}
-                    </dl>
+                    {% if project.ingredients|default([]) is not empty %}
+                        <h2 class="detail-context__subheading">Les ingrédients</h2>
+                        <dl class="ingredients-dl">
+                            {% for label, value in project.ingredients %}
+                                <div>
+                                    <dt>{{ label }}</dt>
+                                    <dd>{{ value }}</dd>
+                                </div>
+                            {% endfor %}
+                        </dl>
+                    {% endif %}
                 </article>
 
-                <aside class="variant-card" aria-labelledby="variant-title">
-                    <span class="badge badge--gold">Archive créative</span>
-                    <h2 id="variant-title">{{ project.coverVariant.title }}</h2>
-                    <a class="variant-card__media glightbox"
-                       href="{{ media_url(project.coverVariant.src) }}"
-                       data-gallery="book-variant"
-                       data-title="{{ project.coverVariant.title }}"
-                       data-description="{{ project.coverVariant.caption }}">
-                        {% set variantDim = image_dimensions(project.coverVariant.src) %}
-                        <img src="{{ media_url(project.coverVariant.src) }}" alt="{{ project.coverVariant.alt }}"{% if variantDim %} width="{{ variantDim.width }}" height="{{ variantDim.height }}"{% endif %} loading="lazy" decoding="async">
-                    </a>
-                    <p class="variant-card__caption">{{ project.coverVariant.caption }}</p>
-                </aside>
+                {% if hasVariant %}
+                    <aside class="variant-card" aria-labelledby="variant-title">
+                        <span class="badge badge--gold">Archive créative</span>
+                        <h2 id="variant-title">{{ project.coverVariant.title }}</h2>
+                        <a class="variant-card__media glightbox"
+                           href="{{ media_url(project.coverVariant.src) }}"
+                           data-gallery="book-variant"
+                           data-title="{{ project.coverVariant.title }}"
+                           data-description="{{ project.coverVariant.caption }}">
+                            {% set variantDim = image_dimensions(project.coverVariant.src) %}
+                            <img src="{{ media_url(project.coverVariant.src) }}" alt="{{ project.coverVariant.alt }}"{% if variantDim %} width="{{ variantDim.width }}" height="{{ variantDim.height }}"{% endif %} loading="lazy" decoding="async">
+                        </a>
+                        <p class="variant-card__caption">{{ project.coverVariant.caption }}</p>
+                    </aside>
+                {% endif %}
             </div>
             <div class="live-blocks-slot" data-live-blocks-container>
                 {% include 'partials/_content_blocks.html.twig' with {blocks: project.contentBlocks|default([])} only %}

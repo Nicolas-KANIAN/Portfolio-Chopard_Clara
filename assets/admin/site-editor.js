@@ -1,4 +1,4 @@
-import { openStudioConfirm, showAdminToast } from './controls.js';
+import { handleAdminFetchResponse, openStudioConfirm, showAdminToast } from './controls.js';
 
 const KEY_TO_SECTION_MAP = {
     accueil: {
@@ -19,6 +19,7 @@ const KEY_TO_SECTION_MAP = {
         skill_items_1: 'home_skills',
         skills: 'home_display',
         'next-steps': 'home_display',
+        'a-la-carte-showcase': 'home_display',
     },
     'en-cuisine': {
         about_subtitle: 'about_intro',
@@ -194,6 +195,7 @@ export function initSiteEditor() {
     let activeForm = null;
     let activeSnapshot = null;
     let activeTargetMeta = null; // { type: 'section'|'project'|'journey', id: string }
+    let isSaving = false;
 
     const isInspectorOpen = () => Boolean(inspector && !inspector.hidden);
     const isActiveDirty = () => Boolean(isInspectorOpen() && activeForm && isSnapshotDirty(activeSnapshot));
@@ -491,7 +493,9 @@ export function initSiteEditor() {
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
                 body: JSON.stringify(payload),
             });
-            const data = await res.json();
+            const checked = await handleAdminFetchResponse(res);
+            if (checked.sessionExpired) return false;
+            const data = checked.data || {};
             if (!res.ok || !data.ok) {
                 renderAjaxErrors(errorBox, data.errors || ['Impossible d’enregistrer cette section.']);
                 return false;
@@ -532,7 +536,9 @@ export function initSiteEditor() {
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
                 body: JSON.stringify(payload),
             });
-            const data = await res.json();
+            const checked = await handleAdminFetchResponse(res);
+            if (checked.sessionExpired) return false;
+            const data = checked.data || {};
             if (!res.ok || !data.ok) {
                 renderAjaxErrors(errorBox, data.errors || ['Impossible de sauvegarder ce projet.']);
                 return false;
@@ -579,7 +585,9 @@ export function initSiteEditor() {
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
                 body: JSON.stringify(payload),
             });
-            const data = await res.json();
+            const checked = await handleAdminFetchResponse(res);
+            if (checked.sessionExpired) return false;
+            const data = checked.data || {};
             if (!res.ok || !data.ok) {
                 renderAjaxErrors(errorBox, data.errors || ['Impossible de sauvegarder cette étape.']);
                 return false;
@@ -611,18 +619,29 @@ export function initSiteEditor() {
     };
 
     const saveActiveForm = async (opts = { returnToOutline: true }) => {
-        if (!activeForm) return false;
+        if (!activeForm || isSaving) return false;
         if (typeof activeForm.checkValidity === 'function' && !activeForm.checkValidity()) {
             activeForm.reportValidity();
             return false;
         }
-        if (activeForm.hasAttribute('data-quick-project-form')) {
-            return saveQuickProjectForm(activeForm, opts);
+        isSaving = true;
+        try {
+            if (activeForm.hasAttribute('data-quick-project-form')) {
+                return await saveQuickProjectForm(activeForm, opts);
+            }
+            if (activeForm.hasAttribute('data-quick-journey-form')) {
+                return await saveQuickJourneyForm(activeForm, opts);
+            }
+            return await saveContentForm(activeForm, opts);
+        } finally {
+            isSaving = false;
         }
-        if (activeForm.hasAttribute('data-quick-journey-form')) {
-            return saveQuickJourneyForm(activeForm, opts);
-        }
-        return saveContentForm(activeForm, opts);
+    };
+
+    window.__studioEditorGuardNav = (href) => {
+        guardExit(() => {
+            window.location.href = href;
+        });
     };
 
     const guardExit = async (proceedFn) => {
@@ -850,11 +869,12 @@ export function initSiteEditor() {
         }
     });
 
-    // Bascules de visibilité rapides AJAX
+    // Bascules de visibilité rapides AJAX (verrouillées contre le double-clic)
     root.querySelectorAll('[data-quick-toggle-project]').forEach((btn) => {
         btn.addEventListener('click', async () => {
             const id = btn.getAttribute('data-quick-toggle-project') || '';
-            if (!id || !projToggleTpl) return;
+            if (!id || !projToggleTpl || btn.disabled) return;
+            btn.disabled = true;
             try {
                 const res = await fetch(projToggleTpl.replace('__ID__', encodeURIComponent(id)), {
                     method: 'POST',
@@ -862,7 +882,9 @@ export function initSiteEditor() {
                     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
                     body: JSON.stringify({ _csrf_token: projCsrf }),
                 });
-                const data = await res.json();
+                const checked = await handleAdminFetchResponse(res);
+                if (checked.sessionExpired) return;
+                const data = checked.data || {};
                 if (!res.ok || !data.ok) throw new Error('toggle_failed');
                 const proj = projectsMap.get(String(id));
                 if (proj) {
@@ -873,6 +895,8 @@ export function initSiteEditor() {
                 refreshPreviewPreserveScroll();
             } catch {
                 showAdminToast('Impossible de changer la visibilité.', 'error');
+            } finally {
+                btn.disabled = false;
             }
         });
     });
@@ -880,7 +904,8 @@ export function initSiteEditor() {
     root.querySelectorAll('[data-quick-toggle-journey]').forEach((btn) => {
         btn.addEventListener('click', async () => {
             const id = btn.getAttribute('data-quick-toggle-journey') || '';
-            if (!id || !jourToggleTpl) return;
+            if (!id || !jourToggleTpl || btn.disabled) return;
+            btn.disabled = true;
             try {
                 const res = await fetch(jourToggleTpl.replace('__ID__', encodeURIComponent(id)), {
                     method: 'POST',
@@ -888,7 +913,9 @@ export function initSiteEditor() {
                     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
                     body: JSON.stringify({ _csrf_token: jourCsrf }),
                 });
-                const data = await res.json();
+                const checked = await handleAdminFetchResponse(res);
+                if (checked.sessionExpired) return;
+                const data = checked.data || {};
                 if (!res.ok || !data.ok) throw new Error('toggle_failed');
                 const entry = journeyMap.get(String(id));
                 if (entry) {
@@ -899,6 +926,8 @@ export function initSiteEditor() {
                 refreshPreviewPreserveScroll();
             } catch {
                 showAdminToast('Impossible de changer la visibilité.', 'error');
+            } finally {
+                btn.disabled = false;
             }
         });
     });
