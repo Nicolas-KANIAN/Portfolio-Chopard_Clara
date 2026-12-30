@@ -831,13 +831,19 @@ final class PortfolioSmokeTest extends WebTestCase
         self::assertSame(1, $carte->filter('[data-filter-status][aria-live="polite"]')->count());
 
         // Intégrité non-régression des assets du Studio Admin (aperçu adaptatif sans pastille chevauchante ni URL non résolue)
-        $previewJs = (string) file_get_contents($projectDir . '/assets/admin/preview.js');
-        self::assertStringNotContainsString('data-preview-device', $previewJs);
-        self::assertStringNotContainsString('/assets/${', $previewJs);
+        foreach (glob($projectDir . '/assets/admin/preview*.js') ?: [] as $previewFile) {
+            $previewJs = (string) file_get_contents($previewFile);
+            self::assertStringNotContainsString('data-preview-device', $previewJs);
+            self::assertStringNotContainsString('/assets/${', $previewJs);
+        }
         $bridgeCss = (string) file_get_contents($projectDir . '/assets/styles/admin-preview-bridge.css');
         self::assertStringNotContainsString('.studio-spotlight::after', $bridgeCss);
         self::assertStringNotContainsString(':hover::before', $bridgeCss);
-        $adminCss = (string) file_get_contents($projectDir . '/assets/styles/admin.css');
+        $adminCssParts = [(string) file_get_contents($projectDir . '/assets/styles/admin.css')];
+        foreach (glob($projectDir . '/assets/styles/admin/*.css') ?: [] as $cssPartFile) {
+            $adminCssParts[] = (string) file_get_contents($cssPartFile);
+        }
+        $adminCss = implode("\n", $adminCssParts);
         self::assertMatchesRegularExpression('/\.studio-preview__iframe\s*\{[^}]*max-width:\s*none/s', $adminCss);
         foreach (['.admin-btn--danger', '.admin-tabs--flush', '.media-upload-toolbar', '.studio-preview__label', '.studio-preview__url'] as $deadClass) {
             self::assertStringNotContainsString($deadClass, $adminCss, "Classe morte résiduelle dans admin.css : {$deadClass}");

@@ -8,6 +8,7 @@ use App\Entity\JourneyEntry;
 use App\Repository\JourneyEntryRepository;
 use App\Service\MediaLibraryService;
 use App\Service\MediaUploader;
+use App\Service\SortableOrderService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -25,6 +26,7 @@ final class AdminJourneyController extends AbstractController
         private readonly EntityManagerInterface $entityManager,
         private readonly JourneyEntryRepository $journeyRepository,
         private readonly MediaUploader $mediaUploader,
+        private readonly SortableOrderService $orderService,
     ) {
     }
 
@@ -92,26 +94,9 @@ final class AdminJourneyController extends AbstractController
         }
 
         $items = $this->journeyRepository->findAllBySection($entry->getSection());
-        $index = null;
-        foreach ($items as $i => $candidate) {
-            if ($candidate->getId() === $entry->getId()) {
-                $index = $i;
-                break;
-            }
-        }
-
-        if ($index !== null) {
-            $swapIndex = $direction === 'up' ? $index - 1 : $index + 1;
-            if (isset($items[$swapIndex])) {
-                $tmp = $items[$index];
-                $items[$index] = $items[$swapIndex];
-                $items[$swapIndex] = $tmp;
-                foreach ($items as $pos => $item) {
-                    $item->setPosition($pos + 1);
-                }
-                $this->entityManager->flush();
-                $this->addFlash('success', 'L’ordre a été mis à jour.');
-            }
+        if ($this->orderService->move($items, $entry, $direction)) {
+            $this->entityManager->flush();
+            $this->addFlash('success', 'L’ordre a été mis à jour.');
         }
 
         return $this->redirectToRoute('app_admin_journey');
@@ -139,32 +124,9 @@ final class AdminJourneyController extends AbstractController
             return new JsonResponse(['error' => 'Aucun identifiant fourni.'], Response::HTTP_BAD_REQUEST);
         }
 
-        $items = $this->journeyRepository->findAllBySection($section);
-        $byId = [];
-        foreach ($items as $item) {
-            $id = $item->getId();
-            if ($id !== null) {
-                $byId[$id] = $item;
-            }
+        if ($this->orderService->reorder($this->journeyRepository->findAllBySection($section), $rawIds)) {
+            $this->entityManager->flush();
         }
-
-        $ordered = [];
-        foreach ($rawIds as $rawId) {
-            $id = (int) $rawId;
-            if (isset($byId[$id])) {
-                $ordered[$id] = $byId[$id];
-                unset($byId[$id]);
-            }
-        }
-        foreach ($byId as $id => $remaining) {
-            $ordered[$id] = $remaining;
-        }
-
-        $pos = 1;
-        foreach ($ordered as $item) {
-            $item->setPosition($pos++);
-        }
-        $this->entityManager->flush();
 
         return new JsonResponse(['ok' => true]);
     }

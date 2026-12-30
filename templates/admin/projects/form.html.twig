@@ -10,7 +10,7 @@
 {% block body %}
     <div class="studio-split">
         <div class="studio-editor">
-            <form method="post" enctype="multipart/form-data" class="studio-editor__form" data-dirty-form data-live-card-form>
+            <form method="post" enctype="multipart/form-data" class="studio-editor__form" data-dirty-form data-live-card-form data-loading-submit>
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token(isNew ? 'project_new' : 'project_edit_' ~ project.id) }}">
 
                 <div class="studio-toolbar" data-sticky-save>
@@ -265,7 +265,7 @@
                 {% include 'admin/partials/_block_builder.html.twig' with {blocksJson: blocksJson|default('[]')} only %}
 
                 <div class="admin-form-actions">
-                    <button type="submit" class="btn-primary">{{ isNew ? 'Créer le projet' : 'Enregistrer les modifications' }}</button>
+                    <button type="submit" class="btn-primary" data-loading-label="Enregistrement…">{{ isNew ? 'Créer le projet' : 'Enregistrer les modifications' }}</button>
                     <a href="{{ path('app_admin_projects') }}" class="btn-secondary">Annuler</a>
                 </div>
             </form>

@@ -49,7 +49,7 @@
                     <h2>Remplacer le CV</h2>
                 </div>
 
-                <form method="post" enctype="multipart/form-data">
+                <form method="post" enctype="multipart/form-data" data-loading-submit>
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_cv_upload') }}">
 
                     <div class="dropzone" data-dropzone>
@@ -66,7 +66,7 @@
                     <p class="admin-help admin-help--spaced">Une fois publié, le nouveau PDF remplace immédiatement celui proposé au téléchargement sur La réservation.</p>
 
                     <div class="admin-form-actions">
-                        <button type="submit" class="btn-primary">Envoyer et publier le CV</button>
+                        <button type="submit" class="btn-primary" data-loading-label="Envoi du CV en cours…">Envoyer et publier le CV</button>
                     </div>
                 </form>
             </section>

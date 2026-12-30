@@ -11,6 +11,7 @@ use App\Repository\ProjectRepository;
 use App\Service\ContentBlockSanitizer;
 use App\Service\MediaLibraryService;
 use App\Service\MediaUploader;
+use App\Service\SortableOrderService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -30,6 +31,7 @@ final class AdminProjectController extends AbstractController
         private readonly ProjectRepository $projectRepository,
         private readonly MediaUploader $mediaUploader,
         private readonly ContentBlockSanitizer $blockSanitizer,
+        private readonly SortableOrderService $orderService,
     ) {
     }
 
@@ -103,27 +105,9 @@ final class AdminProjectController extends AbstractController
         }
 
         $all = $this->projectRepository->findAllOrdered();
-        $index = null;
-        foreach ($all as $i => $item) {
-            if ($item->getId() === $project->getId()) {
-                $index = $i;
-                break;
-            }
-        }
-
-        if ($index !== null) {
-            $swapIndex = $direction === 'up' ? $index - 1 : $index + 1;
-            if (isset($all[$swapIndex])) {
-                $tmp = $all[$index];
-                $all[$index] = $all[$swapIndex];
-                $all[$swapIndex] = $tmp;
-
-                foreach ($all as $pos => $item) {
-                    $item->setPosition($pos + 1);
-                }
-                $this->entityManager->flush();
-                $this->addFlash('success', 'L’ordre d’affichage des projets a été mis à jour.');
-            }
+        if ($this->orderService->move($all, $project, $direction)) {
+            $this->entityManager->flush();
+            $this->addFlash('success', 'L’ordre d’affichage des projets a été mis à jour.');
         }
 
         return $this->redirectToRoute('app_admin_projects');
@@ -146,32 +130,9 @@ final class AdminProjectController extends AbstractController
             return new JsonResponse(['error' => 'Aucun identifiant fourni.'], Response::HTTP_BAD_REQUEST);
         }
 
-        $all = $this->projectRepository->findAllOrdered();
-        $byId = [];
-        foreach ($all as $item) {
-            $id = $item->getId();
-            if ($id !== null) {
-                $byId[$id] = $item;
-            }
+        if ($this->orderService->reorder($this->projectRepository->findAllOrdered(), $rawIds)) {
+            $this->entityManager->flush();
         }
-
-        $ordered = [];
-        foreach ($rawIds as $rawId) {
-            $id = (int) $rawId;
-            if (isset($byId[$id])) {
-                $ordered[$id] = $byId[$id];
-                unset($byId[$id]);
-            }
-        }
-        foreach ($byId as $id => $remaining) {
-            $ordered[$id] = $remaining;
-        }
-
-        $pos = 1;
-        foreach ($ordered as $item) {
-            $item->setPosition($pos++);
-        }
-        $this->entityManager->flush();
 
         return new JsonResponse(['ok' => true]);
     }

@@ -114,6 +114,12 @@ export function initMediaLibrary() {
         formData.append('folder', currentUploadFolder);
         Array.from(modalUpload.files).forEach((f) => formData.append('files[]', f));
 
+        const uploadLabel = modalUpload.closest('label');
+        const uploadSpan = uploadLabel?.querySelector('span');
+        const originalText = uploadSpan?.textContent || '';
+        uploadLabel?.classList.add('is-loading');
+        uploadLabel?.setAttribute('aria-busy', 'true');
+        if (uploadSpan) uploadSpan.textContent = 'Envoi…';
         if (modalStatus) modalStatus.textContent = 'Envoi en cours…';
         try {
             const res = await fetch(mediaUploadUrl, {
@@ -132,6 +138,10 @@ export function initMediaLibrary() {
             await loadMediaItems();
         } catch {
             if (modalStatus) modalStatus.textContent = 'Erreur pendant l’envoi.';
+        } finally {
+            uploadLabel?.classList.remove('is-loading');
+            uploadLabel?.removeAttribute('aria-busy');
+            if (uploadSpan && originalText) uploadSpan.textContent = originalText;
         }
     });
 

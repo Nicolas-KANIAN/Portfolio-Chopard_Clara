@@ -11,7 +11,7 @@
     <div class="studio-split studio-split--inspector">
         <div class="studio-editor">
             <section class="admin-card">
-                <form method="post" action="{{ path('app_admin_media_upload') }}" enctype="multipart/form-data">
+                <form method="post" action="{{ path('app_admin_media_upload') }}" enctype="multipart/form-data" data-loading-submit>
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('media_upload') }}">
                     <div class="dropzone dropzone--compact" data-dropzone>
                         <input type="file" id="mediaUploadFiles" name="files[]" accept="image/jpeg,image/png,image/webp" multiple class="sr-only-input" required>
@@ -30,7 +30,7 @@
                                 <option value="parcours">Dossier Parcours</option>
                             </select>
                             <label for="mediaUploadFiles" class="btn-secondary admin-btn--sm">Parcourir</label>
-                            <button type="submit" class="btn-primary admin-btn--sm">Importer</button>
+                            <button type="submit" class="btn-primary admin-btn--sm" data-loading-label="Import en cours…">Importer</button>
                         </div>
                         <div class="dropzone__files" data-dropzone-files hidden></div>
                     </div>

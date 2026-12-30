@@ -10,7 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: JourneyEntryRepository::class)]
 #[ORM\Table(name: 'journey_entry')]
-class JourneyEntry
+class JourneyEntry implements SortableEntityInterface
 {
     public const SECTION_STAGES = 'stages';
     public const SECTION_EXPERIENCES = 'experiences';
