@@ -1,0 +1,18 @@
+{% if items is defined and items|length > 0 %}
+    {% set listElements = [] %}
+    {% for entry in items %}
+        {% set listElements = listElements|merge([{
+            '@type': 'ListItem',
+            'position': loop.index,
+            'name': entry.name,
+            'item': entry.url
+        }]) %}
+    {% endfor %}
+    <script type="application/ld+json">
+        {{ {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            'itemListElement': listElements
+        }|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_HEX_TAG'))|raw }}
+    </script>
+{% endif %}

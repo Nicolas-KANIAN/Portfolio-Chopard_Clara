@@ -1,8 +1,18 @@
 {% extends 'base.html.twig' %}
 
 {% set seo = site_appearance().seo.contact|default({}) %}
-{% block title %}{{ seo.title|default('') != '' ? seo.title : 'La réservation | ' ~ portfolio_name }}{% endblock %}
-{% block meta_description %}{{ seo.description|default('') != '' ? seo.description : 'Contactez Clara Chopard pour une alternance dès septembre 2027, un projet ou une collaboration. Formulaire sécurisé et CV PDF téléchargeable.' }}{% endblock %}
+{% set seoDef = site_seo_defaults().contact %}
+{% block title %}{{ seo.title|default('') != '' ? seo.title : seoDef.title }}{% endblock %}
+{% block meta_description %}{{ seo.description|default('') != '' ? seo.description : seoDef.description }}{% endblock %}
+
+{% block structured_data %}
+    {% include 'partials/_breadcrumb_jsonld.html.twig' with {
+        items: [
+            { name: 'Accueil', url: absolute_url(path('app_home')) },
+            { name: 'La réservation', url: absolute_url(path('app_contact')) }
+        ]
+    } only %}
+{% endblock %}
 
 {% block body %}
     <section class="page-hero">
@@ -39,7 +49,7 @@
                 {# --- COLONNE COORDONNÉES PROTÉGÉES --- #}
                 {% set contactInfo = site_contact_info() %}
                 {% set altStatus = site_alternance_status() %}
-                <aside class="contact-info" aria-labelledby="coords-title"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_contents', {onglet: 'reservation'}) }}" data-edit-label="Modifier les coordonnées"{% endif %}>
+                <aside class="contact-info" aria-labelledby="coords-title"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_editor', {page: 'la-reservation', section: 'reservation_contact'}) }}" data-edit-label="Modifier les coordonnées"{% endif %}>
                     <h2 id="coords-title">Coordonnées</h2>
                     <ul class="contact-list">
                         <li class="contact-list__item">
@@ -103,9 +113,11 @@
                         <span data-editable-key="status_contact_text" data-editable-label="Texte disponibilité" data-editable-target="contents:reservation">{{ altStatus.contactText }}</span>
                     </div>
 
-                    <a class="btn btn--wine btn--block" href="{{ path('app_download_cv') }}">
-                        Télécharger mon CV (PDF)
-                    </a>
+                    {% if cv_exists() %}
+                        <a class="btn btn--wine btn--block" href="{{ path('app_download_cv') }}">
+                            Télécharger mon CV (PDF)
+                        </a>
+                    {% endif %}
                 </aside>
 
                 {# --- CARTE CARTON DE TABLE / MENU avec couverts croisés symétriques --- #}

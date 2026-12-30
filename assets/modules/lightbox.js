@@ -1,6 +1,13 @@
+let activeLightbox = null;
+
 function setupGLightbox() {
-    if (window.GLightbox && document.querySelector('.glightbox')) {
-        window.GLightbox({
+    if (!window.GLightbox) return false;
+    if (activeLightbox && typeof activeLightbox.destroy === 'function') {
+        activeLightbox.destroy();
+        activeLightbox = null;
+    }
+    if (document.querySelector('.glightbox')) {
+        activeLightbox = window.GLightbox({
             touchNavigation: true,
             loop: true,
             closeButton: true,
@@ -11,11 +18,22 @@ function setupGLightbox() {
     return false;
 }
 
+export function refreshLightbox() {
+    return setupGLightbox();
+}
+
 export function initLightboxAndGalleries() {
     if (!setupGLightbox() && document.querySelector('.glightbox')) {
         window.addEventListener('load', () => {
             setupGLightbox();
         }, { once: true });
+    }
+
+    if (document.documentElement.dataset.lightboxRefreshBound !== '1') {
+        document.documentElement.dataset.lightboxRefreshBound = '1';
+        window.addEventListener('portfolio:refresh-lightbox', () => {
+            setupGLightbox();
+        });
     }
 
     document.querySelectorAll('[data-project-gallery]').forEach((wrapper) => {

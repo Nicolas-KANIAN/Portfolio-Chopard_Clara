@@ -24,34 +24,6 @@ final class AdminAppearanceController extends AbstractController
         'contact' => 'La réservation (Contact)',
     ];
 
-    private const SEO_DEFAULTS = [
-        'home' => [
-            'urlPath' => '/',
-            'title' => 'L’amuse-bouche | Clara Chopard',
-            'description' => 'Portfolio de Clara Chopard, étudiante en BUT Info-Com à Besançon : direction artistique, édition, webdesign, montage vidéo et communication culinaire.',
-        ],
-        'about' => [
-            'urlPath' => '/en-cuisine',
-            'title' => 'En cuisine | Clara Chopard',
-            'description' => 'Découvrez le profil de Clara Chopard, ses deux casquettes en direction artistique et communication culinaire, ses passions, ses qualités et ses outils.',
-        ],
-        'projects' => [
-            'urlPath' => '/a-la-carte',
-            'title' => 'À la carte | Clara Chopard',
-            'description' => 'Découvrez les réalisations de Clara Chopard en direction artistique, édition, webdesign, montage vidéo et communication digitale.',
-        ],
-        'journey' => [
-            'urlPath' => '/le-parcours',
-            'title' => 'Le parcours | Clara Chopard',
-            'description' => 'Parcours de Clara Chopard : stages SPA et Jacques Bockel, Team JPO, Super U, ClapClap, Auchan, bénévolat et BUT Info-Com. Alternance dès sept. 2027.',
-        ],
-        'contact' => [
-            'urlPath' => '/la-reservation',
-            'title' => 'La réservation | Clara Chopard',
-            'description' => 'Contactez Clara Chopard pour une alternance dès septembre 2027, un projet ou une collaboration. Formulaire sécurisé et CV PDF téléchargeable.',
-        ],
-    ];
-
     public function __construct(
         private readonly SiteContentProvider $contentProvider,
     ) {
@@ -196,7 +168,7 @@ final class AdminAppearanceController extends AbstractController
                 return $this->render('admin/appearance/index.html.twig', [
                     'appearance' => $payload,
                     'seoPages' => self::SEO_PAGES,
-                    'seoDefaults' => self::SEO_DEFAULTS,
+                    'seoDefaults' => SiteContentProvider::SEO_DEFAULTS,
                     'themePresets' => ThemePaletteService::PRESETS,
                     'defaultCustomPalette' => ThemePaletteService::DEFAULT_CUSTOM_PALETTE,
                     'initialDirty' => true,
@@ -213,7 +185,7 @@ final class AdminAppearanceController extends AbstractController
         return $this->render('admin/appearance/index.html.twig', [
             'appearance' => $this->contentProvider->getAppearance(),
             'seoPages' => self::SEO_PAGES,
-            'seoDefaults' => self::SEO_DEFAULTS,
+            'seoDefaults' => SiteContentProvider::SEO_DEFAULTS,
             'themePresets' => ThemePaletteService::PRESETS,
             'defaultCustomPalette' => ThemePaletteService::DEFAULT_CUSTOM_PALETTE,
         ]);

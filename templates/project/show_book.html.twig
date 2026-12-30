@@ -3,7 +3,7 @@
 {% block title %}{{ project.title }} | {{ portfolio_name }}{% endblock %}
 {% block meta_description %}{{ project.summary }}{% endblock %}
 {% block og_type %}article{% endblock %}
-{% block og_image %}{{ absolute_url(media_url(project.cover)) }}{% endblock %}
+{% block og_image %}{{ project.cover|default('') != '' ? absolute_url(media_url(project.cover)) : parent() }}{% endblock %}
 {% block og_image_alt %}{{ project.coverAlt|default(project.title) }}{% endblock %}
 
 {% block vendor_stylesheets %}
@@ -24,7 +24,7 @@
 
     <div class="reading-progress" data-reading-progress aria-hidden="true"><span class="reading-progress__bar"></span></div>
     {# Gabarit Livre Web consultable (Flipbook 3D natif, 100 % compatible CSP) #}
-    <section class="section section--tight">
+    <section class="section section--tight"{% if is_granted('ROLE_ADMIN') and project.id|default(null) %} data-edit-href="{{ path('app_admin_project_edit', {id: project.id}) }}" data-edit-label="Modifier ce projet"{% endif %}>
         <div class="container">
             <nav class="breadcrumb" aria-label="Fil d’Ariane">
                 <a href="{{ path('app_home') }}">Accueil</a>
@@ -46,7 +46,7 @@
 
             {# --- FLIPBOOK INTERACTIF (ou repli propre si aucune planche configurée) --- #}
             {% if hasSheets %}
-                <div class="flipbook-desk" data-flipbook tabindex="0" aria-label="Livre interactif feuilletable : {{ project.title }}">
+                <div class="flipbook-desk" role="region" data-flipbook tabindex="0" aria-label="Livre interactif feuilletable : {{ project.title }}">
                     <div class="flipbook-toolbar">
                         <span class="flipbook-toolbar__hint">Cliquez sur une page, glissez ou utilisez les flèches du clavier pour feuilleter l’ouvrage.</span>
                         <a class="btn btn--outline-wine btn--sm"
@@ -169,6 +169,7 @@
                             {% endfor %}
                         </dl>
                     {% endif %}
+                    {% include 'partials/_project_external_link.html.twig' with {project: project} only %}
                 </article>
 
                 {% if hasVariant %}

@@ -1,8 +1,18 @@
 {% extends 'base.html.twig' %}
 
 {% set seo = site_appearance().seo.journey|default({}) %}
-{% block title %}{{ seo.title|default('') != '' ? seo.title : 'Le parcours | ' ~ portfolio_name }}{% endblock %}
-{% block meta_description %}{{ seo.description|default('') != '' ? seo.description : 'Parcours de Clara Chopard : stages SPA et Jacques Bockel, Team JPO, Super U, ClapClap, Auchan, bénévolat et BUT Info-Com. Alternance dès sept. 2027.' }}{% endblock %}
+{% set seoDef = site_seo_defaults().journey %}
+{% block title %}{{ seo.title|default('') != '' ? seo.title : seoDef.title }}{% endblock %}
+{% block meta_description %}{{ seo.description|default('') != '' ? seo.description : seoDef.description }}{% endblock %}
+
+{% block structured_data %}
+    {% include 'partials/_breadcrumb_jsonld.html.twig' with {
+        items: [
+            { name: 'Accueil', url: absolute_url(path('app_home')) },
+            { name: 'Le parcours', url: absolute_url(path('app_journey')) }
+        ]
+    } only %}
+{% endblock %}
 
 {% block vendor_stylesheets %}
     {% if journeyBlocks|default([])|length > 0 %}
@@ -27,7 +37,7 @@
     <section class="section section--tight">
         <div class="container">
             {# --- 1 EXPÉRIENCE MARQUANTE avec grands guillemets terracotta --- #}
-            <article class="highlight-exp" data-anim="highlight-exp" aria-labelledby="highlight-exp-title"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_journey') }}" data-edit-label="Modifier l’expérience marquante"{% endif %}>
+            <article class="highlight-exp" data-anim="highlight-exp" aria-labelledby="highlight-exp-title"{% if is_granted('ROLE_ADMIN') %} data-edit-href="{{ path('app_admin_editor', {page: 'le-parcours', section: 'journey_highlight'}) }}" data-edit-label="Modifier l’expérience marquante"{% endif %}>
                 <div class="highlight-exp__text">
                     <span class="badge badge--terra" data-editable-key="hl_badge" data-editable-label="Badge expérience marquante" data-editable-target="journey_highlight">{{ [journey.highlight.badge, journey.highlight.period]|filter(v => v is not empty)|join(' · ') }}</span>
                     <h2 id="highlight-exp-title" data-editable-key="hl_title" data-editable-label="Titre expérience marquante" data-editable-target="journey_highlight">{{ journey.highlight.title }}</h2>
@@ -48,6 +58,21 @@
             </article>
 
             {# --- FRISE VERTICALE BORDEAUX À PUCES RONDES + VIGNETTES --- #}
+            {% set hasInternships = journey.internships|default([])|length > 0 %}
+            {% set hasExperiences = journey.experiences|default([])|length > 0 %}
+            {% set hasVolunteering = journey.volunteering|default([])|length > 0 %}
+            {% set hasEducation = journey.education|default([])|length > 0 %}
+            {% set hasAnyJourney = hasInternships or hasExperiences or hasVolunteering or hasEducation %}
+
+            {% if not hasAnyJourney %}
+                <div class="public-empty-state">
+                    <p class="public-empty-state__title">Le détail du parcours est en cours de mise à jour</p>
+                    <p class="public-empty-state__text">Aucune étape n’est affichée pour le moment. Vous pouvez me contacter directement pour échanger sur mon expérience.</p>
+                    <a class="btn btn--wine btn--sm" href="{{ path('app_contact') }}">Me contacter</a>
+                </div>
+            {% endif %}
+
+            {% if hasInternships %}
             <div class="journey-block">
                 <h2 class="timeline-group__title">Stage en communication</h2>
                 <div class="journey-timeline" data-timeline-track>
@@ -87,7 +112,9 @@
                     {% endfor %}
                 </div>
             </div>
+            {% endif %}
 
+            {% if hasExperiences %}
             <div class="journey-block">
                 <h2 class="timeline-group__title">Expériences professionnelles</h2>
                 <div class="journey-timeline" data-timeline-track>
@@ -123,8 +150,9 @@
                     {% endfor %}
                 </div>
             </div>
+            {% endif %}
 
-            {% if journey.volunteering is defined and journey.volunteering|length > 0 %}
+            {% if hasVolunteering %}
                 <div class="journey-block">
                     <h2 class="timeline-group__title">Bénévolat</h2>
                     <div class="journey-timeline journey-timeline--compact" data-timeline-track>
@@ -156,6 +184,7 @@
                 </div>
             {% endif %}
 
+            {% if hasEducation %}
             <div class="journey-block">
                 <h2 class="timeline-group__title">Formations</h2>
                 <div class="journey-timeline journey-timeline--compact" data-timeline-track>
@@ -178,6 +207,7 @@
                     {% endfor %}
                 </div>
             </div>
+            {% endif %}
 
             {# --- BANDE DE SYNTHÈSE « MON PARCOURS EN UN COUP D'ŒIL » --- #}
             <section class="glance-band" data-anim="glance-band" aria-labelledby="glance-title">

@@ -30,18 +30,26 @@ export function initScrollytelling(getHeaderH) {
         }
 
         const mobileEl = section.querySelector('[data-carte-mobile-swiper]');
+        const mobilePrev = section.querySelector('[data-carte-mobile-prev]');
+        const mobileNext = section.querySelector('[data-carte-mobile-next]');
+        if (total <= 1) {
+            if (prevBtn) prevBtn.disabled = true;
+            if (nextBtn) nextBtn.disabled = true;
+            if (mobilePrev) mobilePrev.disabled = true;
+            if (mobileNext) mobileNext.disabled = true;
+        }
         if (window.Swiper && mobileEl) {
             new window.Swiper(mobileEl, {
                 spaceBetween: 16,
                 slidesPerView: 1.08,
-                grabCursor: true,
-                keyboard: { enabled: true },
+                grabCursor: total > 1,
+                keyboard: { enabled: total > 1 },
                 breakpoints: {
                     640: { slidesPerView: 2, spaceBetween: 20 },
                 },
                 navigation: {
-                    prevEl: section.querySelector('[data-carte-mobile-prev]'),
-                    nextEl: section.querySelector('[data-carte-mobile-next]'),
+                    prevEl: mobilePrev,
+                    nextEl: mobileNext,
                 },
                 pagination: {
                     el: section.querySelector('[data-carte-mobile-pagination]'),

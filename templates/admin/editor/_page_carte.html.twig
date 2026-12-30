@@ -26,6 +26,8 @@
                         <div class="admin-row__actions">
                             <button type="button" class="btn-primary admin-btn--sm" data-open-project="{{ project.id }}">Modifier</button>
                             <div class="admin-action-group" role="group" aria-label="Actions rapides pour {{ project.title }}">
+                                <button type="button" class="btn-icon" data-reorder-move="up" title="Monter" aria-label="Monter {{ project.title }}"{% if loop.first %} disabled{% endif %}>↑</button>
+                                <button type="button" class="btn-icon" data-reorder-move="down" title="Descendre" aria-label="Descendre {{ project.title }}"{% if loop.last %} disabled{% endif %}>↓</button>
                                 <button type="button" class="btn-icon" data-quick-toggle-project="{{ project.id }}" title="{{ project.published ? 'Passer en brouillon' : 'Publier' }}" aria-label="{{ project.published ? 'Masquer ' ~ project.title : 'Publier ' ~ project.title }}">
                                     {% if project.published %}
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>

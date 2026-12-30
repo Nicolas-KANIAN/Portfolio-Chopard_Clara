@@ -3,7 +3,7 @@
 {% block title %}{{ project.title }} | {{ portfolio_name }}{% endblock %}
 {% block meta_description %}{{ project.summary }}{% endblock %}
 {% block og_type %}article{% endblock %}
-{% block og_image %}{{ absolute_url(media_url(project.cover)) }}{% endblock %}
+{% block og_image %}{{ project.cover|default('') != '' ? absolute_url(media_url(project.cover)) : parent() }}{% endblock %}
 {% block og_image_alt %}{{ project.coverAlt|default(project.title) }}{% endblock %}
 
 {% block vendor_stylesheets %}
@@ -48,6 +48,7 @@
                         {% endfor %}
                     </div>
                     {% if project.ingredients|length > 0 %}
+                        <h2 class="detail-context__subheading">Contexte et réalisation</h2>
                         <dl class="ingredients-dl">
                             {% for label, value in project.ingredients %}
                                 <div>
@@ -57,6 +58,7 @@
                             {% endfor %}
                         </dl>
                     {% endif %}
+                    {% include 'partials/_project_external_link.html.twig' with {project: project} only %}
                 </article>
             </div>
 

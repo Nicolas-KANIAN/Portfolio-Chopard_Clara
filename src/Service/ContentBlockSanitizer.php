@@ -120,6 +120,8 @@ final class ContentBlockSanitizer
                     'mode' => ($block['mode'] ?? 'cta') === 'video' ? 'video' : 'cta',
                     'videoPath' => $this->mediaPath($block['videoPath'] ?? ''),
                     'videoCaption' => $this->text($block['videoCaption'] ?? '', 300),
+                    'captionTrack' => $this->mediaPath($block['captionTrack'] ?? ''),
+                    'transcript' => $this->text($block['transcript'] ?? '', 8000),
                     'ctaLabel' => $this->text($block['ctaLabel'] ?? '', 120),
                     'ctaUrl' => $this->safeUrl($block['ctaUrl'] ?? ''),
                     'ctaText' => $this->text($block['ctaText'] ?? '', 300),

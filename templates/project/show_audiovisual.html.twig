@@ -3,7 +3,7 @@
 {% block title %}{{ project.title }} | {{ portfolio_name }}{% endblock %}
 {% block meta_description %}{{ project.summary }}{% endblock %}
 {% block og_type %}article{% endblock %}
-{% block og_image %}{{ absolute_url(media_url(project.cover)) }}{% endblock %}
+{% block og_image %}{{ project.cover|default('') != '' ? absolute_url(media_url(project.cover)) : parent() }}{% endblock %}
 {% block og_image_alt %}{{ project.coverAlt|default(project.title) }}{% endblock %}
 
 {% block vendor_stylesheets %}
@@ -20,7 +20,7 @@
 {% block body %}
     <div class="reading-progress" data-reading-progress aria-hidden="true"><span class="reading-progress__bar"></span></div>
     {# Gabarit 3 : Audiovisuel (lecteur vidéo HTML5 natif ou présentation montage) #}
-    <section class="section section--tight">
+    <section class="section section--tight"{% if is_granted('ROLE_ADMIN') and project.id|default(null) %} data-edit-href="{{ path('app_admin_project_edit', {id: project.id}) }}" data-edit-label="Modifier ce projet"{% endif %}>
         <div class="container">
             <nav class="breadcrumb" aria-label="Fil d’Ariane">
                 <a href="{{ path('app_home') }}">Accueil</a>
@@ -33,8 +33,13 @@
             <div class="cinema-hero-card">
                 <div class="cinema-screen">
                     {% if project.videoPath %}
+                        {% set vLower = project.videoPath|lower %}
+                        {% set vMime = vLower ends with '.webm' ? 'video/webm' : ((vLower ends with '.ogg' or vLower ends with '.ogv') ? 'video/ogg' : 'video/mp4') %}
                         <video controls playsinline preload="metadata" poster="{{ media_url(project.cover) }}">
-                            <source src="{{ media_url(project.videoPath) }}" type="video/mp4">
+                            <source src="{{ media_url(project.videoPath) }}" type="{{ vMime }}">
+                            {% if project.videoCaptions|default('') != '' %}
+                                <track kind="captions" srclang="fr" label="Français" src="{{ media_url(project.videoCaptions) }}">
+                            {% endif %}
                             Votre navigateur ne prend pas en charge la lecture vidéo HTML5.
                         </video>
                     {% else %}
@@ -61,10 +66,18 @@
                         <p class="cinema-status-bar__note">{{ project.videoNote }}</p>
                     {% endif %}
                 </div>
+                {% if project.videoTranscript|default('') != '' %}
+                    <details class="video-transcript video-transcript--cinema">
+                        <summary>Transcription textuelle</summary>
+                        <div class="video-transcript__body">{{ project.videoTranscript|nl2br }}</div>
+                    </details>
+                {% endif %}
             </div>
 
             {% if project.audioPath %}
-                <div class="editorial-audio-player" aria-label="Lecteur audio">
+                {% set aLower = project.audioPath|lower %}
+                {% set aMime = aLower ends with '.wav' ? 'audio/wav' : (aLower ends with '.ogg' ? 'audio/ogg' : (aLower ends with '.m4a' ? 'audio/mp4' : 'audio/mpeg')) %}
+                <div class="editorial-audio-player" role="region" aria-label="Lecteur audio">
                     <div class="editorial-audio-player__meta">
                         <span class="editorial-audio-player__eyebrow">Écoute audio</span>
                         <strong class="editorial-audio-player__title">{{ project.audioTitle ?: project.title }}</strong>
@@ -73,7 +86,7 @@
                         {% endif %}
                     </div>
                     <audio controls preload="metadata" class="editorial-audio-player__control">
-                        <source src="{{ media_url(project.audioPath) }}" type="audio/mpeg">
+                        <source src="{{ media_url(project.audioPath) }}" type="{{ aMime }}">
                         Votre navigateur ne prend pas en charge la lecture audio HTML5.
                     </audio>
                 </div>
@@ -107,6 +120,7 @@
                                 {% endfor %}
                             </dl>
                         {% endif %}
+                        {% include 'partials/_project_external_link.html.twig' with {project: project, defaultLabel: 'Voir sur LinkedIn'} only %}
                     </article>
 
                     <aside class="timeline-board" aria-labelledby="sound-design-title">
@@ -163,16 +177,7 @@
                         </dl>
                     {% endif %}
 
-                    {% if project.externalUrl %}
-                        <div class="detail-context__external">
-                            <a class="btn btn--wine btn--sm" href="{{ project.externalUrl }}" target="_blank" rel="noopener noreferrer">
-                                <span>{{ project.externalLabel|default('Voir sur LinkedIn') }}</span>
-                                <svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M10 7h7v7"/></svg>
-                            </a>
-                        </div>
-                    {% elseif project.externalNote %}
-                        <p class="detail-note-offline">{{ project.externalNote }}</p>
-                    {% endif %}
+                    {% include 'partials/_project_external_link.html.twig' with {project: project, defaultLabel: 'Voir sur LinkedIn'} only %}
                 </article>
             {% endif %}
             {% set isAdminPreview = app.request and app.request.query.getBoolean('admin_preview') %}

@@ -1,18 +1,29 @@
+{% set isoYear = project.year|default('')|iso_year %}
+{% set workData = {
+    '@context': 'https://schema.org',
+    '@type': 'CreativeWork',
+    'name': project.title,
+    'headline': project.subtitle,
+    'description': project.summary,
+    'url': absolute_url(path('app_project_show', {slug: project.slug})),
+    'image': project.cover|default('') != '' ? absolute_url(media_url(project.cover)) : absolute_url(asset('images/gastronomie/menu-editorial.jpg')),
+    'genre': project.discipline,
+    'author': {
+        '@type': 'Person',
+        'name': portfolio_name,
+        'url': absolute_url(path('app_home'))
+    }
+} %}
+{% if isoYear != '' %}
+    {% set workData = workData|merge({'dateCreated': isoYear}) %}
+{% endif %}
 <script type="application/ld+json">
-    {{ {
-        '@context': 'https://schema.org',
-        '@type': 'CreativeWork',
-        'name': project.title,
-        'headline': project.subtitle,
-        'description': project.summary,
-        'url': absolute_url(path('app_project_show', {slug: project.slug})),
-        'image': absolute_url(media_url(project.cover)),
-        'genre': project.discipline,
-        'dateCreated': project.year,
-        'author': {
-            '@type': 'Person',
-            'name': portfolio_name,
-            'url': absolute_url(path('app_home'))
-        }
-    }|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_HEX_TAG'))|raw }}
+    {{ workData|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_HEX_TAG'))|raw }}
 </script>
+{% include 'partials/_breadcrumb_jsonld.html.twig' with {
+    items: [
+        { name: 'Accueil', url: absolute_url(path('app_home')) },
+        { name: 'À la carte', url: absolute_url(path('app_projects')) },
+        { name: project.title, url: absolute_url(path('app_project_show', {slug: project.slug})) }
+    ]
+} only %}

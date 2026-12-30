@@ -526,9 +526,15 @@ final class PortfolioSmokeTest extends WebTestCase
 
         $book = $client->request('GET', '/a-la-carte/couverture-comme-la-nonna');
         $bookJsonLd = $book->filter('script[type="application/ld+json"]');
-        self::assertSame(1, $bookJsonLd->count());
-        $workData = json_decode($bookJsonLd->text(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame(2, $bookJsonLd->count());
+        $workData = json_decode($bookJsonLd->eq(0)->text(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame('CreativeWork', $workData['@type']);
+        if (isset($workData['dateCreated'])) {
+            self::assertMatchesRegularExpression('/^\d{4}$/', (string) $workData['dateCreated']);
+        }
+        $breadcrumbData = json_decode($bookJsonLd->eq(1)->text(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame('BreadcrumbList', $breadcrumbData['@type']);
+        self::assertCount(3, $breadcrumbData['itemListElement']);
 
         $client->request('GET', '/sitemap.xml', [], [], [
             'HTTPS' => 'on',

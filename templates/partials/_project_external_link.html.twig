@@ -1,0 +1,11 @@
+{% set extUrl = project.externalUrl|default('')|trim %}
+{% if extUrl != '' and (extUrl starts with 'http://' or extUrl starts with 'https://') %}
+    <div class="detail-context__external">
+        <a class="btn btn--wine btn--sm" href="{{ extUrl }}" target="_blank" rel="noopener noreferrer">
+            <span>{{ project.externalLabel|default(defaultLabel|default('Voir le projet en ligne')) }}</span>
+            <svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M10 7h7v7"/></svg>
+        </a>
+    </div>
+{% elseif project.externalNote|default('') != '' %}
+    <p class="detail-note-offline">{{ project.externalNote }}</p>
+{% endif %}

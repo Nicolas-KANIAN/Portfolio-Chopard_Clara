@@ -177,6 +177,7 @@
                             <input type="text" id="coverAlt" name="coverAlt" value="{{ project.coverAlt }}">
 
                             <label for="galleryFile" class="admin-label--spaced">Ajouter une image à la galerie</label>
+                            <span class="admin-help">Utilisée dans les galeries Éditorial, Web, Bento, Magazine et Réseaux sociaux.</span>
                             <div class="dropzone" data-dropzone>
                                 <input type="file" id="galleryFile" name="galleryFile" accept="image/jpeg,image/png,image/webp" class="sr-only-input">
                                 <p class="dropzone__title">Glissez une image de galerie</p>
@@ -245,6 +246,7 @@
                             <div class="admin-field">
                                 <label for="externalUrl">Lien externe</label>
                                 <input type="url" id="externalUrl" name="externalUrl" value="{{ project.externalUrl }}" placeholder="https://...">
+                                <span class="admin-help">Affiché sous forme de bouton sur tous les gabarits projet.</span>
                             </div>
 
                             <div class="admin-field">
@@ -260,6 +262,7 @@
                             <div class="admin-field">
                                 <label for="videoPath">Chemin vidéo locale</label>
                                 <input type="text" id="videoPath" name="videoPath" value="{{ project.media.videoPath|default('') }}" placeholder="uploads/projets/pub-caudalie.mp4">
+                                <span class="admin-help">Utilisé par le gabarit Audiovisuel (format MP4, WebM ou Ogg).</span>
                             </div>
 
                             <div class="admin-field">

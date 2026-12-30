@@ -8,11 +8,13 @@ use App\Enum\ProjectCategory;
 use App\Enum\ProjectTemplate;
 use App\Repository\ProjectRepository;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Event\PreUpdateEventArgs;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ProjectRepository::class)]
 #[ORM\Table(name: 'project')]
+#[ORM\HasLifecycleCallbacks]
 class Project implements SortableEntityInterface
 {
     #[ORM\Id]
@@ -478,6 +480,35 @@ class Project implements SortableEntityInterface
         return $this;
     }
 
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $updatedAt = null;
+
+    public function getUpdatedAt(): ?\DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+
+    public function setUpdatedAt(?\DateTimeImmutable $updatedAt): self
+    {
+        $this->updatedAt = $updatedAt;
+
+        return $this;
+    }
+
+    #[ORM\PrePersist]
+    public function onPrePersist(): void
+    {
+        $this->updatedAt ??= new \DateTimeImmutable();
+    }
+
+    #[ORM\PreUpdate]
+    public function onPreUpdate(PreUpdateEventArgs $event): void
+    {
+        if (!$event->hasChangedField('updatedAt')) {
+            $this->updatedAt = new \DateTimeImmutable();
+        }
+    }
+
     /**
      * Conversion en tableau pratique compatible avec les templates Twig existants.
      *
@@ -513,6 +544,8 @@ class Project implements SortableEntityInterface
             'coverVariant' => $this->media['coverVariant'] ?? null,
             'videoPath' => $this->media['videoPath'] ?? null,
             'videoNote' => $this->media['videoNote'] ?? null,
+            'videoCaptions' => $this->media['videoCaptions'] ?? null,
+            'videoTranscript' => $this->media['videoTranscript'] ?? null,
             'audioPath' => $this->media['audioPath'] ?? null,
             'audioTitle' => $this->media['audioTitle'] ?? null,
             'audioDuration' => $this->media['audioDuration'] ?? null,

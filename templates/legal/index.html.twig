@@ -3,6 +3,15 @@
 {% block title %}Mentions légales | {{ portfolio_name }}{% endblock %}
 {% block meta_description %}Mentions légales, politique de protection des données (RGPD) et gestion des cookies du portfolio de Clara Chopard.{% endblock %}
 
+{% block structured_data %}
+    {% include 'partials/_breadcrumb_jsonld.html.twig' with {
+        items: [
+            { name: 'Accueil', url: absolute_url(path('app_home')) },
+            { name: 'Mentions légales', url: absolute_url(path('app_legal')) }
+        ]
+    } only %}
+{% endblock %}
+
 {% block body %}
     <section class="page-hero">
         <div class="container">
