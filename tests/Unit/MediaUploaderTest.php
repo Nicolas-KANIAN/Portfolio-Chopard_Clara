@@ -80,4 +80,20 @@ final class MediaUploaderTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $uploader->uploadCvPdf($upload);
     }
+
+    public function testUploadImageRejectsOversizedDimensions(): void
+    {
+        $uploader = new MediaUploader($this->tmpDir);
+        $filePath = $this->tmpDir . '/bomb.png';
+        // En-tête PNG valide avec IHDR 7000x7000 px (8-bit RGB)
+        $ihdrData = pack('NNCCCCC', 7000, 7000, 8, 2, 0, 0, 0);
+        $ihdrChunk = pack('N', strlen($ihdrData)) . 'IHDR' . $ihdrData . pack('N', crc32('IHDR' . $ihdrData));
+        $iendChunk = pack('N', 0) . 'IEND' . pack('N', crc32('IEND'));
+        file_put_contents($filePath, "\x89PNG\r\n\x1a\n" . $ihdrChunk . $iendChunk);
+        $upload = new UploadedFile($filePath, 'bomb.png', 'image/png', null, true);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('6000');
+        $uploader->uploadImage($upload, 'projects', 'bomb');
+    }
 }

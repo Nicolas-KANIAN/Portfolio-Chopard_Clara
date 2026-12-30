@@ -247,8 +247,15 @@ export function initMediaLibrary() {
         }
 
         if (inspImg) {
-            inspImg.src = url;
-            inspImg.alt = name;
+            if (url) {
+                inspImg.src = url;
+                inspImg.alt = name;
+                inspImg.hidden = false;
+            } else {
+                inspImg.removeAttribute('src');
+                inspImg.alt = '';
+                inspImg.hidden = true;
+            }
         }
         if (inspName) inspName.textContent = name;
         if (inspDims) inspDims.textContent = dims;
@@ -313,6 +320,7 @@ export function initMediaLibrary() {
     let activeScope = document.querySelector('[data-media-scope-tab].is-active')?.getAttribute('data-media-scope-tab') || 'all';
     const searchInput = document.querySelector('[data-media-search-input]');
     const emptyState = document.querySelector('[data-media-empty]');
+    let hasHydratedInspector = false;
 
     const applyMediaFilter = () => {
         const q = (searchInput?.value || '').trim().toLowerCase();
@@ -336,8 +344,9 @@ export function initMediaLibrary() {
             if (inspectorBody) inspectorBody.hidden = true;
             if (inspectorEmpty) inspectorEmpty.hidden = false;
             if (inspOpenLink) inspOpenLink.hidden = true;
-        } else if (!selected || selected.hidden) {
-            selectCard(visibleCards[0]);
+        } else if (!hasHydratedInspector || !selected || selected.hidden) {
+            selectCard((selected && !selected.hidden) ? selected : visibleCards[0]);
+            hasHydratedInspector = true;
         }
     };
 

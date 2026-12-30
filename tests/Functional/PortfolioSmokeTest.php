@@ -691,65 +691,77 @@ final class PortfolioSmokeTest extends WebTestCase
 
         /** @var ContactMessageRepository $msgRepo */
         $msgRepo = self::getContainer()->get(ContactMessageRepository::class);
-        $before = count($msgRepo->findAll());
+        /** @var EntityManagerInterface $em */
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $beforeIds = array_map(static fn ($m): ?int => $m->getId(), $msgRepo->findAll());
+        $before = count($beforeIds);
 
-        /** @var ContactFormGuard $guard */
-        $guard = self::getContainer()->get(ContactFormGuard::class);
-        $past = $guard->createTimestampToken(time() - 10);
+        try {
+            /** @var ContactFormGuard $guard */
+            $guard = self::getContainer()->get(ContactFormGuard::class);
+            $past = $guard->createTimestampToken(time() - 10);
 
-        $form = $crawler->selectButton('Envoyer la réservation')->form([
-            'contact[fullName]' => 'Camille Laurent',
-            'contact[email]' => 'camille@maison-exemple.fr',
-            'contact[company]' => 'Studio Exemple',
-            'contact[subject]' => 'Collaboration direction artistique',
-            'contact[message]' => 'Bonjour Clara, nous souhaiterions échanger autour d’une collaboration éditoriale.',
-            'contact[issuedAt]' => $past['ts'],
-            'contact[issuedSig]' => $past['sig'],
-        ]);
-        $form['contact[rgpdConsent]']->tick();
+            $form = $crawler->selectButton('Envoyer la réservation')->form([
+                'contact[fullName]' => 'Camille Laurent',
+                'contact[email]' => 'camille@maison-exemple.fr',
+                'contact[company]' => 'Studio Exemple',
+                'contact[subject]' => 'Collaboration direction artistique',
+                'contact[message]' => 'Bonjour Clara, nous souhaiterions échanger autour d’une collaboration éditoriale.',
+                'contact[issuedAt]' => $past['ts'],
+                'contact[issuedSig]' => $past['sig'],
+            ]);
+            $form['contact[rgpdConsent]']->tick();
 
-        $client->submit($form);
-        self::assertResponseRedirects('/la-reservation');
-        self::assertEmailCount(1);
+            $client->submit($form);
+            self::assertResponseRedirects('/la-reservation');
+            self::assertEmailCount(1);
 
-        $email = self::getMailerMessage();
-        self::assertNotNull($email);
-        self::assertSame('no-reply@chopard-clara.fr', $email->getFrom()[0]->getAddress());
-        self::assertSame('chopardclara@gmail.com', $email->getTo()[0]->getAddress());
-        self::assertSame('camille@maison-exemple.fr', $email->getReplyTo()[0]->getAddress());
-        self::assertSame('Prise de Contact - Collaboration direction artistique', $email->getSubject());
+            $email = self::getMailerMessage();
+            self::assertNotNull($email);
+            self::assertSame('no-reply@chopard-clara.fr', $email->getFrom()[0]->getAddress());
+            self::assertSame('chopardclara@gmail.com', $email->getTo()[0]->getAddress());
+            self::assertSame('camille@maison-exemple.fr', $email->getReplyTo()[0]->getAddress());
+            self::assertSame('Prise de Contact - Collaboration direction artistique', $email->getSubject());
 
-        $htmlBody = (string) $email->getHtmlBody();
-        self::assertStringContainsString('role="presentation"', $htmlBody);
-        self::assertStringContainsString('bgcolor="#EFE6DE"', $htmlBody);
-        self::assertStringContainsString('bgcolor="#FFFFFF"', $htmlBody);
-        self::assertStringContainsString('bgcolor="#7A1C1C"', $htmlBody);
-        self::assertStringContainsString('Camille Laurent', $htmlBody);
-        self::assertStringContainsString('mailto:camille@maison-exemple.fr', $htmlBody);
-        self::assertStringContainsString('Studio Exemple', $htmlBody);
-        self::assertStringContainsString('Collaboration direction artistique', $htmlBody);
-        self::assertStringContainsString('collaboration éditoriale.', $htmlBody);
-        self::assertStringContainsString('mailto:camille@maison-exemple.fr?subject=Re%3A%20Prise%20de%20Contact%20-%20Collaboration%20direction%20artistique', $htmlBody);
-        self::assertStringContainsString('RGPD', $htmlBody);
-        self::assertStringContainsString('/admin/messages', $htmlBody);
+            $htmlBody = (string) $email->getHtmlBody();
+            self::assertStringContainsString('role="presentation"', $htmlBody);
+            self::assertStringContainsString('bgcolor="#EFE6DE"', $htmlBody);
+            self::assertStringContainsString('bgcolor="#FFFFFF"', $htmlBody);
+            self::assertStringContainsString('bgcolor="#7A1C1C"', $htmlBody);
+            self::assertStringContainsString('Camille Laurent', $htmlBody);
+            self::assertStringContainsString('mailto:camille@maison-exemple.fr', $htmlBody);
+            self::assertStringContainsString('Studio Exemple', $htmlBody);
+            self::assertStringContainsString('Collaboration direction artistique', $htmlBody);
+            self::assertStringContainsString('collaboration éditoriale.', $htmlBody);
+            self::assertStringContainsString('mailto:camille@maison-exemple.fr?subject=Re%3A%20Prise%20de%20Contact%20-%20Collaboration%20direction%20artistique', $htmlBody);
+            self::assertStringContainsString('RGPD', $htmlBody);
+            self::assertStringContainsString('/admin/messages', $htmlBody);
 
-        $textBody = (string) $email->getTextBody();
-        self::assertStringContainsString('Camille Laurent', $textBody);
-        self::assertStringContainsString('camille@maison-exemple.fr', $textBody);
-        self::assertStringContainsString('Studio Exemple', $textBody);
-        self::assertStringContainsString('Collaboration direction artistique', $textBody);
-        self::assertStringContainsString('collaboration éditoriale.', $textBody);
-        self::assertStringContainsString('RGPD', $textBody);
-        self::assertStringContainsString('/admin/messages', $textBody);
+            $textBody = (string) $email->getTextBody();
+            self::assertStringContainsString('Camille Laurent', $textBody);
+            self::assertStringContainsString('camille@maison-exemple.fr', $textBody);
+            self::assertStringContainsString('Studio Exemple', $textBody);
+            self::assertStringContainsString('Collaboration direction artistique', $textBody);
+            self::assertStringContainsString('collaboration éditoriale.', $textBody);
+            self::assertStringContainsString('RGPD', $textBody);
+            self::assertStringContainsString('/admin/messages', $textBody);
 
-        $messages = $msgRepo->findAll();
-        self::assertCount($before + 1, $messages);
-        $last = end($messages);
-        self::assertSame('Collaboration direction artistique', $last->getSubject());
-        self::assertTrue($last->isRgpdAccepted());
+            $messages = $msgRepo->findAll();
+            self::assertCount($before + 1, $messages);
+            $last = end($messages);
+            self::assertSame('Collaboration direction artistique', $last->getSubject());
+            self::assertTrue($last->isRgpdAccepted());
 
-        $after = $client->followRedirect();
-        self::assertStringContainsString('bien été enregistré', $after->filter('.flash--success')->text());
+            $after = $client->followRedirect();
+            self::assertStringContainsString('bien été enregistré', $after->filter('.flash--success')->text());
+        } finally {
+            foreach ($msgRepo->findAll() as $msg) {
+                if (!in_array($msg->getId(), $beforeIds, true)) {
+                    $em->remove($msg);
+                }
+            }
+            $em->flush();
+        }
     }
 
     public function testContactEmailEscapesXssAndPreservesLineBreaks(): void
@@ -757,32 +769,47 @@ final class PortfolioSmokeTest extends WebTestCase
         $client = static::createClient([], ['REMOTE_ADDR' => '10.3.0.16']);
         $crawler = $client->request('GET', '/la-reservation');
 
-        /** @var ContactFormGuard $guard */
-        $guard = self::getContainer()->get(ContactFormGuard::class);
-        $past = $guard->createTimestampToken(time() - 10);
+        /** @var ContactMessageRepository $msgRepo */
+        $msgRepo = self::getContainer()->get(ContactMessageRepository::class);
+        /** @var EntityManagerInterface $em */
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $beforeIds = array_map(static fn ($m): ?int => $m->getId(), $msgRepo->findAll());
 
-        $form = $crawler->selectButton('Envoyer la réservation')->form([
-            'contact[fullName]' => 'Lucie Martin',
-            'contact[email]' => 'lucie@maison-exemple.fr',
-            'contact[subject]' => 'Test sécurité HTML',
-            'contact[message]' => "<script>alert(\"xss\")</script>\nLigne suivante",
-            'contact[issuedAt]' => $past['ts'],
-            'contact[issuedSig]' => $past['sig'],
-        ]);
-        $form['contact[rgpdConsent]']->tick();
+        try {
+            /** @var ContactFormGuard $guard */
+            $guard = self::getContainer()->get(ContactFormGuard::class);
+            $past = $guard->createTimestampToken(time() - 10);
 
-        $client->submit($form);
-        self::assertResponseRedirects('/la-reservation');
-        self::assertEmailCount(1);
+            $form = $crawler->selectButton('Envoyer la réservation')->form([
+                'contact[fullName]' => 'Lucie Martin',
+                'contact[email]' => 'lucie@maison-exemple.fr',
+                'contact[subject]' => 'Test sécurité HTML',
+                'contact[message]' => "<script>alert(\"xss\")</script>\nLigne suivante",
+                'contact[issuedAt]' => $past['ts'],
+                'contact[issuedSig]' => $past['sig'],
+            ]);
+            $form['contact[rgpdConsent]']->tick();
 
-        $email = self::getMailerMessage();
-        self::assertNotNull($email);
-        $htmlBody = (string) $email->getHtmlBody();
-        self::assertStringNotContainsString('<script>', $htmlBody);
-        self::assertStringContainsString('&lt;script&gt;', $htmlBody);
-        self::assertStringNotContainsString('&amp;lt;', $htmlBody);
-        self::assertStringContainsString('<br />', $htmlBody);
-        self::assertStringContainsString('Ligne suivante', $htmlBody);
+            $client->submit($form);
+            self::assertResponseRedirects('/la-reservation');
+            self::assertEmailCount(1);
+
+            $email = self::getMailerMessage();
+            self::assertNotNull($email);
+            $htmlBody = (string) $email->getHtmlBody();
+            self::assertStringNotContainsString('<script>', $htmlBody);
+            self::assertStringContainsString('&lt;script&gt;', $htmlBody);
+            self::assertStringNotContainsString('&amp;lt;', $htmlBody);
+            self::assertStringContainsString('<br />', $htmlBody);
+            self::assertStringContainsString('Ligne suivante', $htmlBody);
+        } finally {
+            foreach ($msgRepo->findAll() as $msg) {
+                if (!in_array($msg->getId(), $beforeIds, true)) {
+                    $em->remove($msg);
+                }
+            }
+            $em->flush();
+        }
     }
 
     public function testContactFormRateLimiterBlocksExcessiveRequests(): void
@@ -816,31 +843,43 @@ final class PortfolioSmokeTest extends WebTestCase
 
         /** @var ContactMessageRepository $msgRepo */
         $msgRepo = self::getContainer()->get(ContactMessageRepository::class);
+        /** @var EntityManagerInterface $em */
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $beforeIds = array_map(static fn ($m): ?int => $m->getId(), $msgRepo->findAll());
 
-        $form = $crawler->selectButton('Envoyer la réservation')->form([
-            'contact[fullName]' => "Alice\r\nBcc: evil@example.com",
-            'contact[email]' => 'alice@maison-exemple.fr',
-            'contact[subject]' => "Demande\r\nBcc: evil@example.com",
-            'contact[message]' => 'Message de test de sanitisation contre l’injection d’en-têtes.',
-            'contact[issuedAt]' => $past['ts'],
-            'contact[issuedSig]' => $past['sig'],
-        ]);
-        $form['contact[rgpdConsent]']->tick();
+        try {
+            $form = $crawler->selectButton('Envoyer la réservation')->form([
+                'contact[fullName]' => "Alice\r\nBcc: evil@example.com",
+                'contact[email]' => 'alice@maison-exemple.fr',
+                'contact[subject]' => "Demande\r\nBcc: evil@example.com",
+                'contact[message]' => 'Message de test de sanitisation contre l’injection d’en-têtes.',
+                'contact[issuedAt]' => $past['ts'],
+                'contact[issuedSig]' => $past['sig'],
+            ]);
+            $form['contact[rgpdConsent]']->tick();
 
-        $client->submit($form);
-        self::assertResponseRedirects('/la-reservation');
-        self::assertEmailCount(1);
+            $client->submit($form);
+            self::assertResponseRedirects('/la-reservation');
+            self::assertEmailCount(1);
 
-        $email = self::getMailerMessage();
-        self::assertNotNull($email);
-        self::assertSame([], $email->getBcc());
+            $email = self::getMailerMessage();
+            self::assertNotNull($email);
+            self::assertSame([], $email->getBcc());
 
-        $messages = $msgRepo->findAll();
-        $last = end($messages);
-        self::assertStringNotContainsString("\r", $last->getSubject());
-        self::assertStringNotContainsString("\n", $last->getSubject());
-        self::assertStringNotContainsString("\r", $last->getFullName());
-        self::assertStringNotContainsString("\n", $last->getFullName());
+            $messages = $msgRepo->findAll();
+            $last = end($messages);
+            self::assertStringNotContainsString("\r", $last->getSubject());
+            self::assertStringNotContainsString("\n", $last->getSubject());
+            self::assertStringNotContainsString("\r", $last->getFullName());
+            self::assertStringNotContainsString("\n", $last->getFullName());
+        } finally {
+            foreach ($msgRepo->findAll() as $msg) {
+                if (!in_array($msg->getId(), $beforeIds, true)) {
+                    $em->remove($msg);
+                }
+            }
+            $em->flush();
+        }
     }
 
     public function testModularFrontAssetsAndNoLegacyPagesCss(): void
@@ -1117,8 +1156,28 @@ final class PortfolioSmokeTest extends WebTestCase
 
         $client->request('GET', '/theme-custom.css');
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('max-age=31536000', (string) $client->getResponse()->headers->get('Cache-Control'));
-        self::assertStringContainsString('immutable', (string) $client->getResponse()->headers->get('Cache-Control'));
+        $unversionedCache = (string) $client->getResponse()->headers->get('Cache-Control');
+        self::assertStringContainsString('max-age=60', $unversionedCache);
+        self::assertStringContainsString('must-revalidate', $unversionedCache);
+        self::assertStringNotContainsString('immutable', $unversionedCache);
+        self::assertNotEmpty($client->getResponse()->headers->get('ETag'));
+
+        /** @var \App\Service\SiteContentProvider $contentProvider */
+        $contentProvider = self::getContainer()->get(\App\Service\SiteContentProvider::class);
+        /** @var \App\Service\ThemePaletteService $paletteService */
+        $paletteService = self::getContainer()->get(\App\Service\ThemePaletteService::class);
+        $themeVersion = $paletteService->getVersionHash($contentProvider->getAppearance());
+        $client->request('GET', '/theme-custom.css?v=' . rawurlencode($themeVersion));
+        self::assertResponseIsSuccessful();
+        $versionedCache = (string) $client->getResponse()->headers->get('Cache-Control');
+        self::assertStringContainsString('max-age=31536000', $versionedCache);
+        self::assertStringContainsString('immutable', $versionedCache);
+
+        $tokensCss = (string) file_get_contents(self::getContainer()->getParameter('kernel.project_dir') . '/assets/styles/tokens.css');
+        self::assertStringContainsString('body.card-style-shadow :is(', $tokensCss);
+        self::assertStringContainsString('.carte-grid-card', $tokensCss);
+        self::assertStringContainsString('.recipe-row', $tokensCss);
+        self::assertStringContainsString('body.card-style-minimal :is(', $tokensCss);
 
         $client->request('GET', '/sitemap.xml');
         self::assertResponseIsSuccessful();
@@ -1176,38 +1235,50 @@ final class PortfolioSmokeTest extends WebTestCase
 
         /** @var ContactMessageRepository $msgRepo */
         $msgRepo = self::getContainer()->get(ContactMessageRepository::class);
-        $before = count($msgRepo->findAll());
+        /** @var EntityManagerInterface $em */
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $beforeIds = array_map(static fn ($m): ?int => $m->getId(), $msgRepo->findAll());
+        $before = count($beforeIds);
 
-        /** @var ContactFormGuard $guard */
-        $guard = self::getContainer()->get(ContactFormGuard::class);
-        $past = $guard->createTimestampToken(time() - 10);
+        try {
+            /** @var ContactFormGuard $guard */
+            $guard = self::getContainer()->get(ContactFormGuard::class);
+            $past = $guard->createTimestampToken(time() - 10);
 
-        $values = [
-            'contact[fullName]' => 'Camille Doubleclic',
-            'contact[email]' => 'doubleclic@maison-exemple.fr',
-            'contact[subject]' => 'Test anti doublon',
-            'contact[message]' => 'Ce message ne doit être envoyé et enregistré qu’une seule fois.',
-            'contact[issuedAt]' => $past['ts'],
-            'contact[issuedSig]' => $past['sig'],
-        ];
+            $values = [
+                'contact[fullName]' => 'Camille Doubleclic',
+                'contact[email]' => 'doubleclic@maison-exemple.fr',
+                'contact[subject]' => 'Test anti doublon',
+                'contact[message]' => 'Ce message ne doit être envoyé et enregistré qu’une seule fois.',
+                'contact[issuedAt]' => $past['ts'],
+                'contact[issuedSig]' => $past['sig'],
+            ];
 
-        // 1er envoi -> 1 message persisté + 1 e-mail envoyé
-        $form1 = $crawler->selectButton('Envoyer la réservation')->form($values);
-        $form1['contact[rgpdConsent]']->tick();
-        $client->submit($form1);
-        self::assertResponseRedirects('/la-reservation');
-        self::assertEmailCount(1);
-        self::assertCount($before + 1, $msgRepo->findAll());
-
-        // 2e et 3e envois rapides (double/triple clic) -> 0 doublon BDD, 0 e-mail supplémentaire
-        for ($i = 0; $i < 2; $i++) {
-            $crawlerReload = $client->request('GET', '/la-reservation');
-            $dupForm = $crawlerReload->selectButton('Envoyer la réservation')->form($values);
-            $dupForm['contact[rgpdConsent]']->tick();
-            $client->submit($dupForm);
+            // 1er envoi -> 1 message persisté + 1 e-mail envoyé
+            $form1 = $crawler->selectButton('Envoyer la réservation')->form($values);
+            $form1['contact[rgpdConsent]']->tick();
+            $client->submit($form1);
             self::assertResponseRedirects('/la-reservation');
-            self::assertEmailCount(0);
+            self::assertEmailCount(1);
             self::assertCount($before + 1, $msgRepo->findAll());
+
+            // 2e et 3e envois rapides (double/triple clic) -> 0 doublon BDD, 0 e-mail supplémentaire
+            for ($i = 0; $i < 2; $i++) {
+                $crawlerReload = $client->request('GET', '/la-reservation');
+                $dupForm = $crawlerReload->selectButton('Envoyer la réservation')->form($values);
+                $dupForm['contact[rgpdConsent]']->tick();
+                $client->submit($dupForm);
+                self::assertResponseRedirects('/la-reservation');
+                self::assertEmailCount(0);
+                self::assertCount($before + 1, $msgRepo->findAll());
+            }
+        } finally {
+            foreach ($msgRepo->findAll() as $msg) {
+                if (!in_array($msg->getId(), $beforeIds, true)) {
+                    $em->remove($msg);
+                }
+            }
+            $em->flush();
         }
     }
 }

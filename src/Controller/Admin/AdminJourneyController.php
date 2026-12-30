@@ -19,6 +19,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[IsGranted('ROLE_ADMIN')]
 #[Route('/admin/parcours')]
@@ -31,6 +32,7 @@ final class AdminJourneyController extends AbstractController
         private readonly SortableOrderService $orderService,
         private readonly SiteContentProvider $contentProvider,
         private readonly SiteContentEditorService $editorService,
+        private readonly ValidatorInterface $validator,
     ) {
     }
 
@@ -214,6 +216,13 @@ final class AdminJourneyController extends AbstractController
 
         if ($title === '' || $org === '' || $period === '') {
             $this->addFlash('error', 'L’intitulé, l’établissement et la période sont obligatoires.');
+
+            return $this->renderForm($entry, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY, $returnUrl);
+        }
+
+        $violations = $this->validator->validate($entry);
+        if ($violations->count() > 0) {
+            $this->addFlash('error', (string) $violations->get(0)->getMessage());
 
             return $this->renderForm($entry, $isNew, Response::HTTP_UNPROCESSABLE_ENTITY, $returnUrl);
         }

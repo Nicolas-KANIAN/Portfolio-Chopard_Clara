@@ -7,6 +7,7 @@ namespace App\Entity;
 use App\Repository\JourneyEntryRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: JourneyEntryRepository::class)]
 #[ORM\Table(name: 'journey_entry')]
@@ -30,18 +31,23 @@ class JourneyEntry implements SortableEntityInterface
     private ?int $id = null;
 
     #[ORM\Column(length: 30)]
+    #[Assert\Length(max: 30, maxMessage: 'La rubrique ne peut pas dépasser {{ limit }} caractères.')]
     private string $section = self::SECTION_EXPERIENCES;
 
     #[ORM\Column(length: 180)]
+    #[Assert\Length(max: 180, maxMessage: 'L’intitulé ne peut pas dépasser {{ limit }} caractères.')]
     private string $title = '';
 
     #[ORM\Column(length: 180)]
+    #[Assert\Length(max: 180, maxMessage: 'L’établissement ou l’organisation ne peut pas dépasser {{ limit }} caractères.')]
     private string $organization = '';
 
     #[ORM\Column(length: 80)]
+    #[Assert\Length(max: 80, maxMessage: 'La période ne peut pas dépasser {{ limit }} caractères.')]
     private string $period = '';
 
     #[ORM\Column(length: 80, nullable: true)]
+    #[Assert\Length(max: 80, maxMessage: 'Le badge ne peut pas dépasser {{ limit }} caractères.')]
     private ?string $badge = null;
 
     /** @var list<string> */
@@ -53,9 +59,11 @@ class JourneyEntry implements SortableEntityInterface
     private array $skills = [];
 
     #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255, maxMessage: 'Le chemin de la photo ne peut pas dépasser {{ limit }} caractères.')]
     private ?string $image = null;
 
     #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255, maxMessage: 'Le texte alternatif de la photo ne peut pas dépasser {{ limit }} caractères.')]
     private ?string $imageAlt = null;
 
     #[ORM\Column(options: ['default' => false])]

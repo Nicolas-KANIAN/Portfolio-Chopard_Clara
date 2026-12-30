@@ -16,7 +16,9 @@ final class DigestedModuleImportCompiler implements AssetCompilerInterface
 {
     public function supports(MappedAsset $asset): bool
     {
-        return 'js' === $asset->publicExtension
+        $ext = isset($asset->publicExtension) ? $asset->publicExtension : pathinfo($asset->logicalPath, \PATHINFO_EXTENSION);
+
+        return 'js' === $ext
             && (
                 'app.js' === $asset->logicalPath
                 || str_starts_with($asset->logicalPath, 'modules/')

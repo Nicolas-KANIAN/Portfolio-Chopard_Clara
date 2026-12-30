@@ -169,8 +169,12 @@ final class MediaLibraryService implements ResetInterface
 
     public function deleteUploadedImage(string $path): void
     {
+        if (str_contains($path, "\0")) {
+            throw new \InvalidArgumentException('Chemin de fichier invalide.');
+        }
+
         $normalized = self::normalizeMediaPath($path);
-        if ($normalized === '' || str_contains($normalized, '..')) {
+        if ($normalized === '' || !self::isValidMediaPath($normalized)) {
             throw new \InvalidArgumentException('Chemin de fichier invalide.');
         }
 
@@ -191,12 +195,18 @@ final class MediaLibraryService implements ResetInterface
             throw new \RuntimeException('Extension de fichier non autorisée.');
         }
 
+        $uploadsRoot = realpath($this->projectDir . '/public/uploads');
         $full = $this->projectDir . '/public/' . $normalized;
         if (!is_file($full)) {
             throw new \RuntimeException('Le fichier demandé est introuvable.');
         }
 
-        if (!@unlink($full)) {
+        $resolvedFull = realpath($full);
+        if ($uploadsRoot === false || $resolvedFull === false || !str_starts_with($resolvedFull, $uploadsRoot . \DIRECTORY_SEPARATOR)) {
+            throw new \InvalidArgumentException('Chemin de fichier invalide.');
+        }
+
+        if (!@unlink($resolvedFull)) {
             throw new \RuntimeException('Impossible de supprimer ce fichier.');
         }
 

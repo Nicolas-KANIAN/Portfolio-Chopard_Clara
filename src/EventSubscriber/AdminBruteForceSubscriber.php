@@ -9,6 +9,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 use Twig\Environment;
@@ -70,6 +71,11 @@ final class AdminBruteForceSubscriber implements EventSubscriberInterface
     {
         $request = $event->getRequest();
         if ($request->getPathInfo() !== '/admin/connexion') {
+            return;
+        }
+
+        // Ne pas double-compter les refus déclenchés par login_throttling de Symfony Security
+        if ($event->getException() instanceof TooManyLoginAttemptsAuthenticationException) {
             return;
         }
 

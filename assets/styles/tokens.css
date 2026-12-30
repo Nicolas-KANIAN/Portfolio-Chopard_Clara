@@ -60,6 +60,8 @@
     --shadow-soft: 0 10px 30px rgba(54, 46, 37, 0.08);
     --shadow-card: 0 16px 40px rgba(54, 46, 37, 0.10);
     --shadow-hover: 0 20px 48px rgba(54, 46, 37, 0.14);
+    --card-border: 1px solid rgba(54, 46, 37, 0.1);
+    --card-shadow: var(--shadow-soft);
 
     /* Transitions */
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -200,18 +202,28 @@ body.btn-style-pill .btn {
     box-shadow: 0 8px 22px rgba(54, 46, 37, 0.12);
 }
 
-body.card-style-shadow .card {
-    border-color: transparent;
-    box-shadow: 0 18px 44px rgba(54, 46, 37, 0.13);
+body.card-style-shadow {
+    --card-border: 1px solid transparent;
+    --card-shadow: 0 18px 44px rgba(54, 46, 37, 0.13);
 }
 
-body.card-style-minimal .card {
-    box-shadow: none;
-    border-color: rgba(54, 46, 37, 0.14);
+body.card-style-shadow :is(.card, .carte-grid-card, .skills-card, .next-step-card, .bio-content__card, .hat-card, .pillar-card, .recipe-row, .journey-entry__card, .highlight-exp, .bento-card, .detail-context, .legal-card, .menu-form-card, .cb-text, .cb-duo, .cb-stat-card) {
+    border-color: transparent;
+    box-shadow: var(--card-shadow);
+}
+
+body.card-style-minimal {
+    --card-border: 1px solid rgba(54, 46, 37, 0.14);
+    --card-shadow: none;
+}
+
+body.card-style-minimal :is(.card, .carte-grid-card, .skills-card, .next-step-card, .bio-content__card, .hat-card, .pillar-card, .recipe-row, .journey-entry__card, .highlight-exp, .bento-card, .detail-context, .legal-card, .menu-form-card, .cb-text, .cb-duo, .cb-stat-card) {
+    box-shadow: var(--card-shadow);
+    border: var(--card-border);
 }
 
 @media (hover: hover) and (pointer: fine) {
-    body.card-style-minimal .card:hover {
+    body.card-style-minimal :is(.card, .carte-grid-card, .next-step-card, .recipe-row):hover {
         box-shadow: 0 8px 20px rgba(54, 46, 37, 0.07);
     }
 }

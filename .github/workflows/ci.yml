@@ -1,8 +1,9 @@
 name: CI Portfolio Clara Chopard
 
 on:
+  workflow_call:
   push:
-    branches: [dev, main]
+    branches: [dev]
   pull_request:
     branches: [dev, main]
   workflow_dispatch:
@@ -21,7 +22,7 @@ jobs:
 
     env:
       APP_SECRET: ci-test-ephemeral-secret
-      SYMFONY_DEPRECATIONS_HELPER: disabled
+      # Les dépréciations de src/ sont contrôlées nativement par PHPUnit 11.5 (failOnDeprecation="true" et ignoreIndirectDeprecations="true" dans phpunit.dist.xml)
 
     steps:
       - name: Récupération du code
@@ -31,7 +32,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: pdo_sqlite, pdo_mysql, intl, fileinfo, mbstring, ctype, iconv, dom, xml, zip
+          extensions: pdo_sqlite, pdo_mysql, intl, fileinfo, mbstring, ctype, iconv, dom, xml, zip, gd
           coverage: none
 
       - name: Cache Composer
@@ -83,10 +84,17 @@ jobs:
       - name: Lint du conteneur de services
         run: php bin/console lint:container
 
-      - name: Compilation AssetMapper et vérification des modules ES
+      - name: Compilation AssetMapper (prod) et vérification des modules ES
+        env:
+          APP_ENV: prod
+          APP_DEBUG: '0'
+          APP_SECRET: ci-build-ephemeral-secret
+          DATABASE_URL: sqlite:///%kernel.project_dir%/var/ci_build.db
+          MAILER_DSN: null://null
         run: |
           rm -rf var/cache/*/asset_mapper public/assets
-          php bin/console asset-map:compile
+          php bin/console asset-map:compile --env=prod --no-debug
+          test -f public/assets/manifest.json
           php -r '
             $expected = count(glob("assets/modules/*.js"));
             if ($expected < 1) { fwrite(STDERR, "Aucun module trouvé dans assets/modules/\n"); exit(1); }
@@ -127,14 +135,15 @@ jobs:
             if (count($reachedAdmin) !== $expectedAdmin) { fwrite(STDERR, "Attendu $expectedAdmin modules admin atteignables, trouvé " . count($reachedAdmin) . "\n"); exit(1); }
             echo "AssetMapper Admin OK : $expectedAdmin modules ES hashés atteignables.\n";
           '
+          rm -f var/ci_build.db
 
-      - name: Suite de tests PHPUnit
+      - name: Suite de tests PHPUnit (SQLite)
         run: |
           php bin/console cache:pool:clear cache.rate_limiter --env=test
           vendor/bin/phpunit
 
   compat-mariadb:
-    name: Compatibilité MariaDB 10.11 (--no-dev)
+    name: Compatibilité et tests MariaDB 10.11
     runs-on: ubuntu-latest
 
     services:
@@ -167,7 +176,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: pdo_mysql, intl, fileinfo, mbstring, ctype, iconv, dom, xml, zip
+          extensions: pdo_mysql, intl, fileinfo, mbstring, ctype, iconv, dom, xml, zip, gd
           coverage: none
 
       - name: Cache Composer
@@ -190,3 +199,23 @@ jobs:
 
       - name: Validation du schéma MariaDB
         run: php bin/console doctrine:schema:validate --env=prod
+
+      - name: Préchauffage du cache et compilation AssetMapper (prod --no-dev)
+        env:
+          APP_DEBUG: '0'
+        run: |
+          php bin/console cache:warmup --env=prod --no-debug
+          php bin/console asset-map:compile --env=prod --no-debug
+          test -f public/assets/manifest.json
+
+      - name: Installation des dépendances de dev pour PHPUnit
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Suite de tests PHPUnit sur MariaDB 10.11
+        env:
+          APP_ENV: test
+          APP_DEBUG: '1'
+        run: |
+          php bin/console cache:clear --env=test
+          php bin/console cache:pool:clear cache.rate_limiter --env=test
+          vendor/bin/phpunit

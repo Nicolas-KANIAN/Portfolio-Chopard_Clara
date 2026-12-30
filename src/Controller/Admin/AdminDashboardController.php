@@ -171,6 +171,17 @@ final class AdminDashboardController extends AbstractController
             'href' => $this->generateUrl('app_admin_medias', ['filtre' => 'unused']),
         ];
 
+        // 8. Conformité RGPD (conservation max 12 mois)
+        $expiredRgpdCount = $messageRepository->countOlderThan(new \DateTimeImmutable('-12 months'));
+        $rgpdCheck = [
+            'label' => 'Conformité RGPD (messages > 12 mois)',
+            'status' => $expiredRgpdCount === 0 ? 'ok' : 'warn',
+            'detail' => $expiredRgpdCount === 0
+                ? 'Aucun message > 12 mois'
+                : sprintf('%d message(s) > 12 mois à purger', $expiredRgpdCount),
+            'href' => $this->generateUrl('app_admin_messages'),
+        ];
+
         $healthChecks = [
             $cvCheck,
             $projectsCheck,
@@ -179,6 +190,7 @@ final class AdminDashboardController extends AbstractController
             $contrastCheck,
             $messagesCheck,
             $orphansCheck,
+            $rgpdCheck,
         ];
         $healthScore = count(array_filter($healthChecks, static fn (array $c): bool => $c['status'] === 'ok'));
         $healthWarnings = array_values(array_filter($healthChecks, static fn (array $c): bool => $c['status'] !== 'ok'));

@@ -13,9 +13,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  ci:
+    name: Validation CI (SQLite + MariaDB 10.11)
+    uses: ./.github/workflows/ci.yml
+
   deploy:
-    name: Déploiement SSH / rsync sur Infomaniak
+    name: Déploiement atomique SSH / rsync sur Infomaniak
     runs-on: ubuntu-latest
+    needs: [ci]
     if: github.event_name == 'workflow_dispatch' || vars.DEPLOY_ENABLED == 'true'
 
     steps:
@@ -41,11 +46,18 @@ jobs:
       - name: Récupération du code
         uses: actions/checkout@v7
 
+      - name: Génération de l'identifiant de release
+        id: release
+        run: |
+          RELEASE_ID="$(date -u +%Y%m%d_%H%M%S)_${GITHUB_SHA::7}"
+          echo "id=$RELEASE_ID" >> "$GITHUB_OUTPUT"
+          echo "Release cible : $RELEASE_ID"
+
       - name: Installation de PHP 8.4
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: pdo_mysql, intl, fileinfo, mbstring, ctype, iconv, dom, xml, zip
+          extensions: pdo_mysql, intl, fileinfo, mbstring, ctype, iconv, dom, xml, zip, gd
           coverage: none
 
       - name: Installation des dépendances de production (--no-dev)
@@ -104,28 +116,87 @@ jobs:
             if (count($reachedAdmin) !== $expectedAdmin) { fwrite(STDERR, "Attendu $expectedAdmin modules admin atteignables, trouvé " . count($reachedAdmin) . "\n"); exit(1); }
             echo "Assets prod Admin OK : $expectedAdmin modules ES hashés atteignables.\n";
           '
+          rm -f var/cd_build.db
 
-      - name: Préparation de la clé SSH
+      - name: Préparation de la clé SSH et vérification d'hôte
         env:
           INFOMANIAK_HOST: ${{ secrets.INFOMANIAK_HOST }}
           INFOMANIAK_PORT: ${{ secrets.INFOMANIAK_PORT }}
           INFOMANIAK_SSH_KEY: ${{ secrets.INFOMANIAK_SSH_KEY }}
+          INFOMANIAK_KNOWN_HOSTS: ${{ secrets.INFOMANIAK_KNOWN_HOSTS }}
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
           printf '%s\n' "$INFOMANIAK_SSH_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
           PORT="${INFOMANIAK_PORT:-22}"
-          ssh-keyscan -p "$PORT" -H "$INFOMANIAK_HOST" >> ~/.ssh/known_hosts
+          if [ -n "$INFOMANIAK_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$INFOMANIAK_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            echo "Empreinte SSH chargée depuis INFOMANIAK_KNOWN_HOSTS."
+          else
+            echo "INFOMANIAK_KNOWN_HOSTS non défini : scan résilient en 3 tentatives..."
+            : > ~/.ssh/known_hosts
+            for attempt in 1 2 3; do
+              if ssh-keyscan -T 15 -p "$PORT" -H "$INFOMANIAK_HOST" >> ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ]; then
+                echo "ssh-keyscan réussi (tentative $attempt)."
+                break
+              fi
+              echo "Tentative $attempt/3 infructueuse, nouvelle tentative dans 5 s..."
+              sleep 5
+            done
+          fi
+          if [ ! -s ~/.ssh/known_hosts ]; then
+            echo "Erreur : ~/.ssh/known_hosts est vide. Renseignez INFOMANIAK_KNOWN_HOSTS."
+            exit 1
+          fi
+          chmod 600 ~/.ssh/known_hosts
 
-      - name: Synchronisation des fichiers (rsync)
+      - name: Préparation de shared/ et synchronisation de la nouvelle release
         env:
           INFOMANIAK_HOST: ${{ secrets.INFOMANIAK_HOST }}
           INFOMANIAK_PORT: ${{ secrets.INFOMANIAK_PORT }}
           INFOMANIAK_USER: ${{ secrets.INFOMANIAK_USER }}
           INFOMANIAK_PATH: ${{ secrets.INFOMANIAK_PATH }}
+          RELEASE_ID: ${{ steps.release.outputs.id }}
         run: |
+          set -euo pipefail
           PORT="${INFOMANIAK_PORT:-22}"
+          ssh -i ~/.ssh/id_deploy -p "$PORT" -o StrictHostKeyChecking=yes \
+            "${INFOMANIAK_USER}@${INFOMANIAK_HOST}" \
+            bash -s -- "$INFOMANIAK_PATH" "$RELEASE_ID" <<'REMOTE_PREP'
+          set -euo pipefail
+          DEPLOY_PATH="${1%/}"
+          RELEASE_ID="$2"
+          mkdir -p "$DEPLOY_PATH/releases/$RELEASE_ID" \
+                   "$DEPLOY_PATH/shared/var/log" \
+                   "$DEPLOY_PATH/shared/var/security-cache" \
+                   "$DEPLOY_PATH/shared/public/uploads" \
+                   "$DEPLOY_PATH/shared/public/documents" \
+                   "$DEPLOY_PATH/shared/backups"
+
+          # Amorçage transparent depuis l'ancienne architecture plate (1er déploiement atomique)
+          if [ ! -f "$DEPLOY_PATH/shared/.env.local" ] && [ -f "$DEPLOY_PATH/.env.local" ]; then
+            cp -a "$DEPLOY_PATH/.env.local" "$DEPLOY_PATH/shared/.env.local"
+            chmod 600 "$DEPLOY_PATH/shared/.env.local"
+            echo "Migration : .env.local copié vers shared/.env.local"
+          fi
+          if [ -d "$DEPLOY_PATH/public/uploads" ] && [ ! -L "$DEPLOY_PATH/public/uploads" ]; then
+            cp -an "$DEPLOY_PATH/public/uploads/." "$DEPLOY_PATH/shared/public/uploads/"
+          fi
+          if [ -d "$DEPLOY_PATH/public/documents" ] && [ ! -L "$DEPLOY_PATH/public/documents" ]; then
+            cp -an "$DEPLOY_PATH/public/documents/." "$DEPLOY_PATH/shared/public/documents/"
+          fi
+          if [ -d "$DEPLOY_PATH/var/security-cache" ] && [ ! -L "$DEPLOY_PATH/var/security-cache" ]; then
+            cp -an "$DEPLOY_PATH/var/security-cache/." "$DEPLOY_PATH/shared/var/security-cache/"
+          fi
+
+          if [ ! -f "$DEPLOY_PATH/shared/.env.local" ]; then
+            echo "ERREUR : $DEPLOY_PATH/shared/.env.local est introuvable."
+            echo "Créez shared/.env.local avant de relancer le déploiement (voir docs/ci-cd-infomaniak.md)."
+            exit 1
+          fi
+          REMOTE_PREP
+
           rsync -az --delete-after \
             -e "ssh -i ~/.ssh/id_deploy -p $PORT -o StrictHostKeyChecking=yes" \
             --exclude='.git/' \
@@ -133,42 +204,116 @@ jobs:
             --exclude='.env.local' \
             --exclude='.env.*.local' \
             --exclude='var/' \
-            --exclude='public/uploads/projects/*' \
-            --exclude='public/uploads/parcours/*' \
-            --exclude='public/documents/CV-Clara-Chopard.pdf' \
             --exclude='tests/' \
             --exclude='Dossier original/' \
             --exclude='Projets/' \
             --exclude='docs/' \
             --exclude='phpunit.dist.xml' \
             --exclude='.phpunit.cache/' \
-            ./ "${INFOMANIAK_USER}@${INFOMANIAK_HOST}:${INFOMANIAK_PATH}/"
-          # Remplacement one-shot idempotent du CV PDF (décembre 2026) tout en préservant --ignore-existing pour les futurs uploads /admin/cv
-          CV_SYNC_MARKER="var/.cv-sync-20261228"
-          ssh -i ~/.ssh/id_deploy -p "$PORT" -o StrictHostKeyChecking=yes \
-            "${INFOMANIAK_USER}@${INFOMANIAK_HOST}" \
-            "cd '$INFOMANIAK_PATH' && mkdir -p var public/documents && if [ ! -f '$CV_SYNC_MARKER' ]; then rm -f public/documents/CV-Clara-Chopard.pdf; fi"
-          # Dépose le CV PDF uniquement s'il n'existe pas sur le serveur (premier déploiement ou purge one-shot ci-dessus)
-          rsync -az --ignore-existing --relative \
-            -e "ssh -i ~/.ssh/id_deploy -p $PORT -o StrictHostKeyChecking=yes" \
-            ./public/documents/CV-Clara-Chopard.pdf \
-            "${INFOMANIAK_USER}@${INFOMANIAK_HOST}:${INFOMANIAK_PATH}/"
-          ssh -i ~/.ssh/id_deploy -p "$PORT" -o StrictHostKeyChecking=yes \
-            "${INFOMANIAK_USER}@${INFOMANIAK_HOST}" \
-            "cd '$INFOMANIAK_PATH' && if [ -s public/documents/CV-Clara-Chopard.pdf ] && [ ! -f '$CV_SYNC_MARKER' ]; then touch '$CV_SYNC_MARKER'; fi"
+            ./ "${INFOMANIAK_USER}@${INFOMANIAK_HOST}:${INFOMANIAK_PATH%/}/releases/${RELEASE_ID}/"
 
-      - name: Migrations, seeding et cache en production
+      - name: Liens partagés, sauvegarde BDD, migrations, cache et bascule atomique
         env:
           INFOMANIAK_HOST: ${{ secrets.INFOMANIAK_HOST }}
           INFOMANIAK_PORT: ${{ secrets.INFOMANIAK_PORT }}
           INFOMANIAK_USER: ${{ secrets.INFOMANIAK_USER }}
           INFOMANIAK_PATH: ${{ secrets.INFOMANIAK_PATH }}
+          RELEASE_ID: ${{ steps.release.outputs.id }}
         run: |
+          set -euo pipefail
           PORT="${INFOMANIAK_PORT:-22}"
           ssh -i ~/.ssh/id_deploy -p "$PORT" -o StrictHostKeyChecking=yes \
             "${INFOMANIAK_USER}@${INFOMANIAK_HOST}" \
-            "cd '$INFOMANIAK_PATH' && \
-             test -f public/assets/manifest.json && \
-             php bin/console doctrine:migrations:migrate --no-interaction --env=prod && \
-             php bin/console app:portfolio:seed --env=prod && \
-             php bin/console cache:clear --env=prod"
+            bash -s -- "$INFOMANIAK_PATH" "$RELEASE_ID" <<'REMOTE_DEPLOY'
+          set -euo pipefail
+          DEPLOY_PATH="${1%/}"
+          RELEASE_ID="$2"
+          RELEASE_DIR="$DEPLOY_PATH/releases/$RELEASE_ID"
+
+          # Conservation des fichiers statiques suivis dans Git (vidéos, .htaccess, CV par défaut si absent)
+          mkdir -p "$DEPLOY_PATH/shared/public/uploads/projects" \
+                   "$DEPLOY_PATH/shared/public/uploads/parcours" \
+                   "$DEPLOY_PATH/shared/public/uploads/projets" \
+                   "$DEPLOY_PATH/shared/public/documents"
+          if [ -f "$RELEASE_DIR/public/uploads/.htaccess" ]; then
+            cp -a "$RELEASE_DIR/public/uploads/.htaccess" "$DEPLOY_PATH/shared/public/uploads/.htaccess"
+          fi
+          if [ -d "$RELEASE_DIR/public/uploads/projets" ]; then
+            cp -a "$RELEASE_DIR/public/uploads/projets/." "$DEPLOY_PATH/shared/public/uploads/projets/"
+          fi
+          if [ -f "$RELEASE_DIR/public/documents/CV-Clara-Chopard.pdf" ] && [ ! -f "$DEPLOY_PATH/shared/public/documents/CV-Clara-Chopard.pdf" ]; then
+            cp -a "$RELEASE_DIR/public/documents/CV-Clara-Chopard.pdf" "$DEPLOY_PATH/shared/public/documents/CV-Clara-Chopard.pdf"
+          fi
+
+          # Liens symboliques vers shared/
+          mkdir -p "$RELEASE_DIR/var"
+          ln -sfn "$DEPLOY_PATH/shared/.env.local" "$RELEASE_DIR/.env.local"
+          rm -rf "$RELEASE_DIR/public/uploads" "$RELEASE_DIR/public/documents" "$RELEASE_DIR/var/log" "$RELEASE_DIR/var/security-cache"
+          ln -sfn "$DEPLOY_PATH/shared/public/uploads" "$RELEASE_DIR/public/uploads"
+          ln -sfn "$DEPLOY_PATH/shared/public/documents" "$RELEASE_DIR/public/documents"
+          ln -sfn "$DEPLOY_PATH/shared/var/log" "$RELEASE_DIR/var/log"
+          ln -sfn "$DEPLOY_PATH/shared/var/security-cache" "$RELEASE_DIR/var/security-cache"
+
+          cd "$RELEASE_DIR"
+
+          # Sauvegarde BDD compressée uniquement si des migrations sont en attente
+          if ! php bin/console doctrine:migrations:up-to-date --env=prod --no-interaction >/dev/null 2>&1; then
+            BACKUP_FILE="$DEPLOY_PATH/shared/backups/pre_migrate_${RELEASE_ID}.sql.gz"
+            CNF_FILE="$(mktemp "$DEPLOY_PATH/shared/backups/.my.cnf.XXXXXX")"
+            chmod 600 "$CNF_FILE"
+            trap 'rm -f "$CNF_FILE"' EXIT
+
+            DB_NAME="$(php -r '
+              $env = (string) file_get_contents($argv[1]);
+              if (!preg_match("/^DATABASE_URL=(.+)$/m", $env, $m)) { exit(0); }
+              $url = trim(trim($m[1]), "\"\x27");
+              $parts = parse_url($url);
+              if (!$parts || !in_array($parts["scheme"] ?? "", ["mysql", "mariadb"], true)) { exit(0); }
+              $user = rawurldecode($parts["user"] ?? "");
+              $pass = rawurldecode($parts["pass"] ?? "");
+              $host = $parts["host"] ?? "127.0.0.1";
+              $port = (string) ($parts["port"] ?? 3306);
+              $db = ltrim($parts["path"] ?? "", "/");
+              $cnf = "[client]\nuser=\"" . addcslashes($user, "\"\\") . "\"\npassword=\"" . addcslashes($pass, "\"\\") . "\"\nhost=\"" . addcslashes($host, "\"\\") . "\"\nport=" . $port . "\n";
+              file_put_contents($argv[2], $cnf);
+              echo $db;
+            ' "$DEPLOY_PATH/shared/.env.local" "$CNF_FILE")"
+
+            if [ -n "$DB_NAME" ] && command -v mariadb-dump >/dev/null 2>&1; then
+              mariadb-dump --defaults-extra-file="$CNF_FILE" --single-transaction --quick --no-tablespaces "$DB_NAME" | gzip > "$BACKUP_FILE"
+              echo "Sauvegarde BDD pré-migration créée : $BACKUP_FILE"
+              ls -1t "$DEPLOY_PATH/shared/backups/"pre_migrate_*.sql.gz 2>/dev/null | tail -n +6 | xargs -r rm -f
+            elif [ -n "$DB_NAME" ] && command -v mysqldump >/dev/null 2>&1; then
+              mysqldump --defaults-extra-file="$CNF_FILE" --single-transaction --quick --no-tablespaces "$DB_NAME" | gzip > "$BACKUP_FILE"
+              echo "Sauvegarde BDD pré-migration créée : $BACKUP_FILE"
+              ls -1t "$DEPLOY_PATH/shared/backups/"pre_migrate_*.sql.gz 2>/dev/null | tail -n +6 | xargs -r rm -f
+            else
+              echo "Avertissement : sauvegarde SQL pré-migration ignorée (base non MySQL/MariaDB ou utilitaire dump absent)."
+            fi
+
+            rm -f "$CNF_FILE"
+            trap - EXIT
+          else
+            echo "Aucune migration en attente : sauvegarde BDD non nécessaire."
+          fi
+
+          # Préparation complète de la release avant bascule
+          php bin/console doctrine:migrations:migrate --no-interaction --env=prod
+          php bin/console app:portfolio:seed --env=prod
+          php bin/console asset-map:compile --env=prod --no-debug
+          test -f public/assets/manifest.json
+          php bin/console cache:clear --env=prod --no-debug
+          php bin/console cache:warmup --env=prod --no-debug
+
+          # Bascule atomique du lien symbolique current
+          ln -sfn "$RELEASE_DIR" "$DEPLOY_PATH/current_tmp"
+          mv -Tf "$DEPLOY_PATH/current_tmp" "$DEPLOY_PATH/current"
+
+          # Rafraîchissement best-effort du cache stat CLI (OPcache FPM peut prendre quelques secondes ou être vidé via le Manager Infomaniak)
+          php -r 'clearstatcache(true);' || true
+
+          # Conservation des 3 dernières releases uniquement
+          ls -1dt "$DEPLOY_PATH/releases/"* 2>/dev/null | tail -n +4 | xargs -r rm -rf
+
+          echo "Déploiement atomique terminé : current -> $RELEASE_DIR"
+          REMOTE_DEPLOY

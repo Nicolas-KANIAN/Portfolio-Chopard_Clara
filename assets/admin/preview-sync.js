@@ -749,6 +749,7 @@ export function initPreviewSync({
         });
 
         const rootStyle = doc.documentElement.style;
+        const bodyStyle = doc.body.style;
         if (theme === 'custom') {
             doc.body.classList.add('theme-custom');
             const readHex = (k, fallback) => {
@@ -790,9 +791,15 @@ export function initPreviewSync({
                 '--color-upcoming-bg': mixHexColors(surface, secondary, 0.18),
                 '--color-upcoming-text': mixHexColors(mixHexColors(primary, secondary, 0.42), '#000000', 0.22),
             };
-            Object.entries(customVars).forEach(([k, v]) => rootStyle.setProperty(k, v));
+            Object.entries(customVars).forEach(([k, v]) => {
+                rootStyle.removeProperty(k);
+                bodyStyle.setProperty(k, v);
+            });
         } else {
-            CUSTOM_CSS_VAR_KEYS.forEach((k) => rootStyle.removeProperty(k));
+            CUSTOM_CSS_VAR_KEYS.forEach((k) => {
+                rootStyle.removeProperty(k);
+                bodyStyle.removeProperty(k);
+            });
             if (theme !== 'bordeaux') doc.body.classList.add(`theme-${theme}`);
             if (accent !== 'default') doc.body.classList.add(`accent-${accent}`);
         }
@@ -1130,9 +1137,10 @@ export function initPreviewSync({
             const card = doc.querySelector(`[data-editable-key="project_${CSS.escape(id)}"]`);
             if (!card) return;
             const titleEl = card.querySelector('h2, h3, .recipe-row__title, .carte-grid-card__title, .carte-story__project-title');
-            const summaryEl = card.querySelector('p:not(.carte-story__meta)');
+            const titleTarget = titleEl?.querySelector('a') || titleEl;
+            const summaryEl = card.querySelector('.carte-story__summary, .carte-grid-card__body > p');
             const val = (sel) => qpLiveForm.querySelector(sel)?.value ?? '';
-            if (titleEl && val('[data-qp-title]')) titleEl.textContent = val('[data-qp-title]');
+            if (titleTarget && val('[data-qp-title]')) titleTarget.textContent = val('[data-qp-title]');
             if (summaryEl && val('[data-qp-summary]')) summaryEl.textContent = val('[data-qp-summary]');
             const coverUrl = resolveInputMediaUrl(qpLiveForm, 'cover');
             const img = card.querySelector('img');
@@ -1150,9 +1158,9 @@ export function initPreviewSync({
             if (!doc || !id) return;
             const card = doc.querySelector(`[data-editable-key="journey_${CSS.escape(id)}"]`);
             if (!card) return;
-            const titleEl = card.querySelector('h3, .journey-entry__title');
-            const orgEl = card.querySelector('.journey-entry__org');
-            const periodEl = card.querySelector('.journey-entry__period');
+            const titleEl = card.querySelector('.timeline-item__role, h3');
+            const orgEl = card.querySelector('.timeline-item__org');
+            const periodEl = card.querySelector('.timeline-item__period');
             const val = (sel) => qjLiveForm.querySelector(sel)?.value ?? '';
             if (titleEl && val('[data-qj-title]')) titleEl.textContent = val('[data-qj-title]');
             if (orgEl && val('[data-qj-org]')) orgEl.textContent = val('[data-qj-org]');
