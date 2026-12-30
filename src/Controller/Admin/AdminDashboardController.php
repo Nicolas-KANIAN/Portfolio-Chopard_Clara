@@ -179,6 +179,7 @@ final class AdminDashboardController extends AbstractController
             $orphansCheck,
         ];
         $healthScore = count(array_filter($healthChecks, static fn (array $c): bool => $c['status'] === 'ok'));
+        $healthWarnings = array_values(array_filter($healthChecks, static fn (array $c): bool => $c['status'] !== 'ok'));
 
         return $this->render('admin/dashboard.html.twig', [
             'projectsPublished' => $projectsPublished,
@@ -195,6 +196,7 @@ final class AdminDashboardController extends AbstractController
             'themeLabel' => $themeLabel,
             'styleLabel' => $styleLabel,
             'healthChecks' => $healthChecks,
+            'healthWarnings' => $healthWarnings,
             'healthScore' => $healthScore,
             'healthTotal' => count($healthChecks),
         ]);

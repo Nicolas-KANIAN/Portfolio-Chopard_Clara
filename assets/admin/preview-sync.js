@@ -304,8 +304,10 @@ const scrollEditorToElement = (container) => {
 
     if (scrollContainer === window) {
         const topbar = document.querySelector('.admin-topbar');
+        const subnav = document.querySelector('.admin-subnav');
         const topbarH = topbar ? topbar.getBoundingClientRect().height : 58;
-        const clearance = topbarH + toolbarH + 28;
+        const subnavH = subnav ? subnav.getBoundingClientRect().height : 0;
+        const clearance = topbarH + subnavH + toolbarH + 28;
         const currentY = window.scrollY || document.documentElement.scrollTop || 0;
         const targetTop = Math.max(0, Math.round(elRect.top + currentY - clearance));
         window.scrollTo({ top: targetTop, behavior: 'smooth' });
@@ -483,6 +485,9 @@ export function initPreviewSync({
         if (!target) {
             lastSpotKey = null;
             lastSpotLabel = '';
+            window.dispatchEvent(new CustomEvent('studio:preview-highlight', {
+                detail: { key: '', targetSpec: '', mode: 'clear' },
+            }));
             const fieldLocation = sourceEl?.closest?.('[data-field-location]')?.getAttribute('data-field-location') || '';
             if (fieldLocation) {
                 setPreviewStatus('idle', `Affiché sur : ${fieldLocation}`);
@@ -509,6 +514,9 @@ export function initPreviewSync({
             void target.offsetWidth;
             target.classList.add('studio-spotlight--flash');
         }
+        window.dispatchEvent(new CustomEvent('studio:preview-highlight', {
+            detail: { key, targetSpec: target.getAttribute('data-editable-target') || '', mode: 'active' },
+        }));
         setPreviewStatus('active', `Modification en cours : ${lastSpotLabel}`);
     };
 
@@ -578,7 +586,11 @@ export function initPreviewSync({
             const editable = event.target.closest?.('[data-editable-key]');
             if (!editable) return;
             const key = editable.getAttribute('data-editable-key') || '';
+            const targetSpec = editable.getAttribute('data-editable-target') || '';
             const label = resolveHumanLabel(key, editable);
+            window.dispatchEvent(new CustomEvent('studio:preview-highlight', {
+                detail: { key, targetSpec, mode: 'hover' },
+            }));
             if (label) {
                 setPreviewStatus('hover', `Cliquer pour modifier : ${label}`);
             }
@@ -590,6 +602,9 @@ export function initPreviewSync({
             if (!editable) return;
             const related = event.relatedTarget?.closest?.('[data-editable-key]');
             if (related === editable) return;
+            window.dispatchEvent(new CustomEvent('studio:preview-highlight', {
+                detail: { key: lastSpotKey || '', targetSpec: '', mode: lastSpotKey ? 'active' : 'clear' },
+            }));
             restoreIdleOrActiveStatus();
         });
 

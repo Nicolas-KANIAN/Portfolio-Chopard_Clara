@@ -214,10 +214,18 @@ final class AdminDashboardTest extends WebTestCase
         self::assertSame(0, $dashCrawler->filter('.preview-tip')->count());
         self::assertSame(1, $dashCrawler->filter('iframe[src="/?admin_preview=1"]')->count());
         self::assertSame(6, $dashCrawler->filter('.admin-nav__link')->count(), 'La sidebar doit contenir exactement 6 entrées.');
+        self::assertSame(1, $dashCrawler->filter('.admin-sidebar__actions a[target="_blank"]')->count(), 'Voir le site doit être placé dans le pied de sidebar.');
+        self::assertStringContainsString('Voir le site', $dashCrawler->filter('.admin-sidebar__actions a[target="_blank"]')->text());
+        self::assertSame(1, $dashCrawler->filter('.admin-sidebar__actions form[data-admin-logout-form]')->count(), 'Déconnexion doit rester dans le pied de sidebar avec data-admin-logout-form.');
+        self::assertStringNotContainsString('Voir le site', $dashCrawler->filter('.admin-topbar')->text(), 'Voir le site ne doit plus être dupliqué dans la topbar.');
+        self::assertSame(0, $dashCrawler->filter('.admin-subnav')->count(), 'La sous-navbar ne doit pas apparaître sur /admin.');
         self::assertSame(5, $dashCrawler->filter('.editor-page-card')->count(), 'Le dashboard doit proposer les 5 pages dans Modifier une page.');
-        self::assertSame(5, $dashCrawler->filter('.admin-shortcut')->count());
+        self::assertSame(0, $dashCrawler->filter('.admin-shortcut')->count(), 'Le dashboard ne doit plus dupliquer Actions rapides.');
+        self::assertSame(0, $dashCrawler->filter('.admin-stats')->count(), 'Le dashboard ne doit plus dupliquer les 4 KPIs.');
+        self::assertSame(1, $dashCrawler->filter('.dashboard-status-pill')->count());
+        self::assertSame(1, $dashCrawler->filter('[data-dashboard-health]')->count());
         self::assertGreaterThanOrEqual(1, $dashCrawler->filter('[data-quick-search]')->count());
-        self::assertGreaterThanOrEqual(4, $dashCrawler->filter('.health-pill')->count());
+        self::assertGreaterThanOrEqual(7, $dashCrawler->filter('.health-pill')->count());
 
         $contentsCrawler = $client->request('GET', '/admin/contenus?onglet=accueil');
         self::assertSame(1, $contentsCrawler->filter('[data-studio-preview]')->count());
@@ -923,6 +931,9 @@ final class AdminDashboardTest extends WebTestCase
 
             // Récupérer les tokens CSRF de l'éditeur
             $accueilEd = $client->request('GET', '/admin/editeur/accueil');
+            self::assertSame(1, $accueilEd->filter('.admin-subnav')->count(), 'La sous-navbar soudée doit apparaître dans l’éditeur.');
+            self::assertSame(5, $accueilEd->filter('.admin-subnav__link')->count(), 'La sous-navbar doit lister les 5 pages.');
+            self::assertSame(0, $accueilEd->filter('.studio-editor .studio-toolbar')->count(), 'L’ancienne barre flottante de l’éditeur doit être supprimée.');
             $root = $accueilEd->filter('[data-site-editor]');
             $contentCsrf = (string) $root->attr('data-save-content-csrf');
             $projCsrf = (string) $root->attr('data-project-quick-csrf');
@@ -1084,17 +1095,24 @@ final class AdminDashboardTest extends WebTestCase
             self::assertSame(1, $homeCustom->filter('link[href^="/theme-custom.css"]')->count());
             self::assertStringContainsString('theme-custom', (string) $homeCustom->filter('body')->attr('class'));
 
-            // 7. Refonte Dashboard /admin + Cache-Control no-store + onglet Médiathèque unused
+            // 7. Refonte Dashboard /admin épuré + Cache-Control no-store + onglet Médiathèque unused
             $dashCrawler = $client->request('GET', '/admin');
             self::assertResponseIsSuccessful();
             self::assertStringContainsString('no-store', (string) $client->getResponse()->headers->get('Cache-Control'));
             self::assertSame(1, $dashCrawler->filter('.dashboard-context-banner')->count());
-            self::assertSame(7, $dashCrawler->filter('.admin-health-grid .status-row--link')->count());
-            self::assertStringContainsString('/ 7 prêts', $dashCrawler->text());
+            self::assertSame(1, $dashCrawler->filter('[data-dashboard-health]')->count());
+            self::assertSame(7, $dashCrawler->filter('.dashboard-health-details .admin-health-grid .status-row--link')->count());
+            $okBanner = $dashCrawler->filter('.dashboard-health-ok');
+            if ($okBanner->count() > 0) {
+                self::assertStringContainsString('7 / 7 vérifications conformes', $okBanner->text());
+            } else {
+                self::assertGreaterThanOrEqual(1, $dashCrawler->filter('.dashboard-health-warnings .status-row--link')->count());
+            }
             self::assertSame(5, $dashCrawler->filter('.dashboard-preview-tabs [data-preview-src]')->count());
 
             $mediaCrawler = $client->request('GET', '/admin/medias?filtre=unused');
             self::assertResponseIsSuccessful();
+            self::assertSame(0, $mediaCrawler->filter('.admin-subnav')->count(), 'La sous-navbar ne doit pas apparaître sur /admin/medias.');
             self::assertSame(1, $mediaCrawler->filter('[data-media-scope-tab="unused"].is-active')->count());
             self::assertGreaterThan(0, $mediaCrawler->filter('[data-media-card]')->count());
 
