@@ -43,8 +43,15 @@
 
 <div class="editor-inspector" data-editor-inspector hidden>
     <div class="editor-inspector__head">
-        <button type="button" class="btn-ghost admin-btn--sm" data-editor-back>← Retour à À la carte</button>
-        <strong class="editor-inspector__title" data-inspector-title>Projet</strong>
+        <button type="button" class="btn-ghost admin-btn--sm editor-inspector__back" data-editor-back>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            <span>Retour</span>
+        </button>
+        <div class="editor-inspector__breadcrumb">
+            <span class="editor-inspector__crumb">{{ pageLabel }}</span>
+            <span class="editor-inspector__sep" aria-hidden="true">/</span>
+            <strong class="editor-inspector__title" data-inspector-title>Projet</strong>
+        </div>
     </div>
 
     {% include 'admin/editor/_quick_project_panel.html.twig' %}

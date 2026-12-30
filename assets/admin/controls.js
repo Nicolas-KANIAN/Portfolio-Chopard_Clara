@@ -6,6 +6,92 @@ const formatFileSize = (bytes) => {
 
 const SIDEBAR_STORAGE_KEY = 'studio_admin_sidebar_collapsed';
 
+let activeConfirmResolver = null;
+
+export function openStudioConfirm({
+    title = 'Confirmation',
+    message = '',
+    primaryLabel = 'Confirmer',
+    primaryDanger = false,
+    secondaryLabel = '',
+    cancelLabel = 'Rester ici',
+} = {}) {
+    const modal = document.querySelector('[data-studio-confirm-modal]');
+    if (!modal) {
+        return Promise.resolve('cancel');
+    }
+
+    if (activeConfirmResolver) {
+        activeConfirmResolver('cancel');
+        activeConfirmResolver = null;
+    }
+
+    const titleEl = modal.querySelector('[data-confirm-title]');
+    const msgEl = modal.querySelector('[data-confirm-message]');
+    const primaryBtn = modal.querySelector('[data-confirm-primary]');
+    const secondaryBtn = modal.querySelector('[data-confirm-secondary]');
+    const cancelBtn = modal.querySelector('[data-confirm-cancel]');
+    const closeBtn = modal.querySelector('[data-confirm-close]');
+    const backdrop = modal.querySelector('[data-confirm-backdrop]');
+
+    if (titleEl) titleEl.textContent = title;
+    if (msgEl) msgEl.textContent = message;
+    if (primaryBtn) {
+        primaryBtn.textContent = primaryLabel;
+        primaryBtn.classList.toggle('btn-danger', Boolean(primaryDanger));
+        primaryBtn.classList.toggle('btn-primary', !primaryDanger);
+    }
+    if (secondaryBtn) {
+        secondaryBtn.textContent = secondaryLabel;
+        secondaryBtn.hidden = !secondaryLabel;
+    }
+    if (cancelBtn) cancelBtn.textContent = cancelLabel;
+
+    const previousFocus = document.activeElement;
+    modal.hidden = false;
+
+    return new Promise((resolve) => {
+        const finish = (choice) => {
+            modal.hidden = true;
+            activeConfirmResolver = null;
+            primaryBtn?.removeEventListener('click', onPrimary);
+            secondaryBtn?.removeEventListener('click', onSecondary);
+            cancelBtn?.removeEventListener('click', onCancel);
+            closeBtn?.removeEventListener('click', onCancel);
+            backdrop?.removeEventListener('click', onCancel);
+            document.removeEventListener('keydown', onKeydown);
+            if (previousFocus && typeof previousFocus.focus === 'function') {
+                previousFocus.focus({ preventScroll: true });
+            }
+            resolve(choice);
+        };
+
+        const onPrimary = () => finish('primary');
+        const onSecondary = () => finish('secondary');
+        const onCancel = () => finish('cancel');
+        const onKeydown = (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                finish('cancel');
+            }
+        };
+
+        activeConfirmResolver = finish;
+        primaryBtn?.addEventListener('click', onPrimary);
+        secondaryBtn?.addEventListener('click', onSecondary);
+        cancelBtn?.addEventListener('click', onCancel);
+        closeBtn?.addEventListener('click', onCancel);
+        backdrop?.addEventListener('click', onCancel);
+        document.addEventListener('keydown', onKeydown);
+
+        window.requestAnimationFrame(() => {
+            const focusTarget = primaryDanger ? cancelBtn : primaryBtn;
+            focusTarget?.focus?.({ preventScroll: true });
+        });
+    });
+}
+
 export function showAdminToast(message, type = 'success') {
     let container = document.querySelector('.admin-toasts');
     if (!container) {
@@ -105,12 +191,29 @@ export function initAdminControls() {
         });
     }
 
-    // Confirmations de suppression
+    // Confirmations de suppression (modale maison CSP-safe, zéro window.confirm)
     document.querySelectorAll('form[data-confirm]').forEach((form) => {
-        form.addEventListener('submit', (event) => {
+        form.addEventListener('submit', async (event) => {
+            if (form.dataset.confirmBypass === '1') {
+                delete form.dataset.confirmBypass;
+                return;
+            }
+            event.preventDefault();
             const message = form.getAttribute('data-confirm') || 'Confirmer cette suppression ?';
-            if (!window.confirm(message)) {
-                event.preventDefault();
+            const choice = await openStudioConfirm({
+                title: 'Confirmer la suppression',
+                message,
+                primaryLabel: 'Supprimer',
+                primaryDanger: true,
+                cancelLabel: 'Annuler',
+            });
+            if (choice === 'primary') {
+                form.dataset.confirmBypass = '1';
+                if (typeof form.requestSubmit === 'function') {
+                    form.requestSubmit();
+                } else {
+                    form.submit();
+                }
             }
         });
     });
@@ -413,6 +516,36 @@ export function initAdminControls() {
                     targetForm.submit();
                 }
             }
+        });
+
+        // Garde-fou sur les liens de retour / Annuler des fiches complètes
+        document.querySelectorAll('a[data-dirty-exit-link]').forEach((link) => {
+            link.addEventListener('click', async (event) => {
+                if (!anyDirty || isSubmitting) return;
+                if (event.ctrlKey || event.metaKey || event.shiftKey || link.target === '_blank') return;
+                const href = link.getAttribute('href');
+                if (!href || href.startsWith('#')) return;
+                event.preventDefault();
+                const choice = await openStudioConfirm({
+                    title: 'Modifications non enregistrées',
+                    message: 'Vous avez des modifications en cours. Souhaitez-vous les enregistrer avant de quitter cette fiche ?',
+                    primaryLabel: 'Enregistrer et continuer',
+                    secondaryLabel: 'Ignorer les modifications',
+                    cancelLabel: 'Rester ici',
+                });
+                if (choice === 'primary') {
+                    const targetForm = dirtyForms[0];
+                    if (typeof targetForm.requestSubmit === 'function') {
+                        targetForm.requestSubmit();
+                    } else {
+                        targetForm.submit();
+                    }
+                } else if (choice === 'secondary') {
+                    isSubmitting = true;
+                    anyDirty = false;
+                    window.location.href = href;
+                }
+            });
         });
     }
 

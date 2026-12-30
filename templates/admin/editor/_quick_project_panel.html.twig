@@ -1,66 +1,75 @@
 <div class="editor-inspector__panel" data-inspector-panel="quick_project" hidden>
-    <form class="admin-card studio-editor__form" data-quick-project-form>
-        <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
-        <input type="hidden" name="id" data-qp-id>
+    <form class="admin-card editor-inspector__form" data-quick-project-form>
+        <div class="editor-quick-topbar">
+            <span class="admin-help">Édition rapide des champs principaux</span>
+            <a href="#" class="admin-inline-link" data-qp-full-link>Ouvrir la fiche complète →</a>
+        </div>
+        <div class="editor-inspector__body">
+            <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
+            <input type="hidden" name="id" data-qp-id>
 
-        <div class="admin-form-grid">
-            <div class="admin-field admin-field--full">
-                <label for="qp_title">Titre du projet *</label>
-                <input type="text" id="qp_title" name="title" data-qp-title required>
-            </div>
-
-            <div class="admin-field admin-field--full">
-                <label for="qp_subtitle">Sous-titre</label>
-                <input type="text" id="qp_subtitle" name="subtitle" data-qp-subtitle>
-            </div>
-
-            <div class="admin-field">
-                <label for="qp_category">Catégorie</label>
-                <select id="qp_category" name="category" data-qp-category>
-                    {% for cat in categories %}
-                        <option value="{{ cat.value }}">{{ cat.label }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="admin-field">
-                <label for="qp_year">Année</label>
-                <input type="text" id="qp_year" name="yearLabel" data-qp-year>
-            </div>
-
-            <div class="admin-field admin-field--full">
-                <label for="qp_discipline">Discipline</label>
-                <input type="text" id="qp_discipline" name="discipline" data-qp-discipline>
-            </div>
-
-            <div class="admin-field admin-field--full">
-                <label for="qp_summary">Résumé court</label>
-                <textarea id="qp_summary" name="summary" rows="3" data-qp-summary></textarea>
-            </div>
-
-            <div class="admin-field admin-field--full" data-media-field>
-                <label>Image de couverture</label>
-                <input type="hidden" id="qp-cover-input" name="cover" data-qp-cover data-media-target-input>
-                <div class="admin-media-preview-box">
-                    <img src="" alt="Aperçu couverture" data-qp-cover-preview data-media-target-preview hidden>
+            <div class="admin-form-grid">
+                <div class="admin-field admin-field--full">
+                    <label for="qp_title">Titre du projet *</label>
+                    <input type="text" id="qp_title" name="title" data-qp-title required>
                 </div>
-                <div class="admin-row__actions admin-row__actions--start">
-                    <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="qp-cover-input">Changer la couverture</button>
-                </div>
-            </div>
 
-            <div class="admin-field admin-field--full">
-                <label class="toggle-switch">
-                    <input type="checkbox" class="toggle-switch__input" name="published" value="1" data-qp-published>
-                    <span class="toggle-switch__track" aria-hidden="true"><span class="toggle-switch__thumb"></span></span>
-                    <span>Publié (visible sur le site)</span>
-                </label>
+                <div class="admin-field admin-field--full">
+                    <label for="qp_subtitle">Sous-titre</label>
+                    <input type="text" id="qp_subtitle" name="subtitle" data-qp-subtitle>
+                </div>
+
+                <div class="admin-field">
+                    <label for="qp_category">Catégorie</label>
+                    <select id="qp_category" name="category" data-qp-category>
+                        {% for cat in categories %}
+                            <option value="{{ cat.value }}">{{ cat.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="admin-field">
+                    <label for="qp_year">Année</label>
+                    <input type="text" id="qp_year" name="yearLabel" data-qp-year>
+                </div>
+
+                <div class="admin-field admin-field--full">
+                    <label for="qp_discipline">Discipline</label>
+                    <input type="text" id="qp_discipline" name="discipline" data-qp-discipline>
+                </div>
+
+                <div class="admin-field admin-field--full">
+                    <label for="qp_summary">Résumé court</label>
+                    <textarea id="qp_summary" name="summary" rows="3" data-qp-summary></textarea>
+                </div>
+
+                <div class="admin-field admin-field--full" data-media-field>
+                    <label>Image de couverture</label>
+                    <input type="hidden" id="qp-cover-input" name="cover" data-qp-cover data-media-target-input>
+                    <div class="admin-media-preview-box">
+                        <img src="" alt="Aperçu couverture" data-qp-cover-preview data-media-target-preview hidden>
+                    </div>
+                    <div class="admin-row__actions admin-row__actions--start">
+                        <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="qp-cover-input">Changer la couverture</button>
+                    </div>
+                </div>
+
+                <div class="admin-field admin-field--full">
+                    <label class="toggle-switch">
+                        <input type="checkbox" class="toggle-switch__input" name="published" value="1" data-qp-published>
+                        <span class="toggle-switch__track" aria-hidden="true"><span class="toggle-switch__thumb"></span></span>
+                        <span>Publié (visible sur le site)</span>
+                    </label>
+                </div>
             </div>
         </div>
 
-        <div class="admin-form-actions editor-quick-footer">
-            <button type="submit" class="btn-primary admin-btn--sm" data-save-btn>Enregistrer</button>
-            <a href="#" class="btn-secondary admin-btn--sm" data-qp-full-link>Ouvrir la fiche complète →</a>
+        <div class="editor-inspector__footer">
+            <span class="editor-dirty-pill" data-inspector-dirty-indicator><span class="editor-dirty-pill__dot" aria-hidden="true"></span><span data-dirty-text>Enregistré</span></span>
+            <div class="editor-inspector__footer-actions">
+                <button type="button" class="btn-secondary admin-btn--sm" data-editor-cancel>Annuler</button>
+                <button type="submit" class="btn-primary admin-btn--sm editor-save-btn" data-save-btn><span>Enregistrer</span><kbd class="btn-kbd" aria-hidden="true">Ctrl S</kbd></button>
+            </div>
         </div>
     </form>
 </div>

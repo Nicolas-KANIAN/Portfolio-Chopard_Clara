@@ -7,41 +7,56 @@
 
         <div class="editor-outline__list">
             <button type="button" class="editor-outline__item" data-open-section="about_intro" data-section-title="En-tête & Portrait">
+                <span class="editor-outline__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/></svg>
+                </span>
                 <span class="editor-outline__text">
                     <strong>En-tête &amp; Portrait</strong>
-                    <span>Sous-titre, photo portrait et présentation</span>
+                    <span class="editor-outline__preview" data-outline-preview="about_intro">{{ about.subtitle|default('Sous-titre, photo portrait et présentation') }}</span>
                 </span>
                 <span class="editor-outline__chevron" aria-hidden="true">›</span>
             </button>
 
             <button type="button" class="editor-outline__item" data-open-section="about_hats" data-section-title="Mes deux casquettes">
+                <span class="editor-outline__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.8V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v9.8"/><path d="M4 14h16v3a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-3z"/></svg>
+                </span>
                 <span class="editor-outline__text">
                     <strong>Mes deux casquettes</strong>
-                    <span>Titres, textes et photos des deux profils</span>
+                    <span class="editor-outline__preview">Titres, textes et photos des deux profils</span>
                 </span>
                 <span class="editor-outline__chevron" aria-hidden="true">›</span>
             </button>
 
             <button type="button" class="editor-outline__item" data-open-section="about_pillars" data-section-title="Passions, qualités & valeurs">
+                <span class="editor-outline__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+                </span>
                 <span class="editor-outline__text">
                     <strong>Passions, qualités &amp; valeurs</strong>
-                    <span>Les trois étagères illustrées de la page</span>
+                    <span class="editor-outline__preview">Les trois étagères illustrées de la page</span>
                 </span>
                 <span class="editor-outline__chevron" aria-hidden="true">›</span>
             </button>
 
             <button type="button" class="editor-outline__item" data-open-section="about_expertise" data-section-title="Outils & Langues">
+                <span class="editor-outline__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14.7 6.3 3 3-9.4 9.4H5.3v-3l9.4-9.4z"/><path d="m12.5 8.5 3 3"/></svg>
+                </span>
                 <span class="editor-outline__text">
                     <strong>Outils &amp; Langues</strong>
-                    <span>Compétences techniques et niveaux de langue</span>
+                    <span class="editor-outline__preview">Compétences techniques et niveaux de langue</span>
                 </span>
                 <span class="editor-outline__chevron" aria-hidden="true">›</span>
             </button>
 
             <button type="button" class="editor-outline__item" data-open-section="about_blocks" data-section-title="Blocs ajoutés">
+                <span class="editor-outline__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="18" height="8" rx="1.5"/></svg>
+                </span>
                 <span class="editor-outline__text">
                     <strong>Blocs ajoutés</strong>
-                    <span>Sections libres complémentaires</span>
+                    <span class="editor-outline__preview">Sections libres complémentaires</span>
                 </span>
                 <span class="editor-outline__chevron" aria-hidden="true">›</span>
             </button>
@@ -51,118 +66,155 @@
 
 <div class="editor-inspector" data-editor-inspector hidden>
     <div class="editor-inspector__head">
-        <button type="button" class="btn-ghost admin-btn--sm" data-editor-back>← Retour à En cuisine</button>
-        <strong class="editor-inspector__title" data-inspector-title>Section</strong>
+        <button type="button" class="btn-ghost admin-btn--sm editor-inspector__back" data-editor-back>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            <span>Retour</span>
+        </button>
+        <div class="editor-inspector__breadcrumb">
+            <span class="editor-inspector__crumb">{{ pageLabel }}</span>
+            <span class="editor-inspector__sep" aria-hidden="true">/</span>
+            <strong class="editor-inspector__title" data-inspector-title>Section</strong>
+        </div>
     </div>
 
     <div class="editor-inspector__panel" data-inspector-panel="about_intro" hidden>
-        <form class="admin-card studio-editor__form" data-ajax-editor-form data-section="about_intro" data-contents-tab="cuisine">
-            <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
-            <div class="admin-form-grid">
-                <div class="admin-field" data-media-field>
-                    <label>Photo portrait</label>
-                    <input type="hidden" id="about-intro-photo" name="about_intro_photo" value="{{ about.introPhoto|default(aboutDefaultIntroPhoto) }}" data-resolved-url="{{ media_url(about.introPhoto|default(aboutDefaultIntroPhoto)) }}" data-media-target-input>
-                    <div class="admin-media-preview-box">
-                        <img src="{{ media_url(about.introPhoto|default(aboutDefaultIntroPhoto)) }}" alt="Portrait En cuisine" data-media-target-preview>
+        <form class="admin-card editor-inspector__form" data-ajax-editor-form data-section="about_intro" data-contents-tab="cuisine">
+            <div class="editor-inspector__body">
+                <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
+                <div class="admin-form-grid">
+                    <div class="admin-field" data-media-field>
+                        <label>Photo portrait</label>
+                        <input type="hidden" id="about-intro-photo" name="about_intro_photo" value="{{ about.introPhoto|default(aboutDefaultIntroPhoto) }}" data-resolved-url="{{ media_url(about.introPhoto|default(aboutDefaultIntroPhoto)) }}" data-media-target-input>
+                        <div class="admin-media-preview-box">
+                            <img src="{{ media_url(about.introPhoto|default(aboutDefaultIntroPhoto)) }}" alt="Portrait En cuisine" data-media-target-preview>
+                        </div>
+                        <div class="admin-row__actions admin-row__actions--start">
+                            <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="about-intro-photo">Changer</button>
+                            <button type="button" class="btn-ghost admin-btn--sm" data-reset-media="about-intro-photo" data-default-path="{{ aboutDefaultIntroPhoto }}" data-default-url="{{ media_url(aboutDefaultIntroPhoto) }}">Défaut</button>
+                        </div>
                     </div>
-                    <div class="admin-row__actions admin-row__actions--start">
-                        <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="about-intro-photo">Changer</button>
-                        <button type="button" class="btn-ghost admin-btn--sm" data-reset-media="about-intro-photo" data-default-path="{{ aboutDefaultIntroPhoto }}" data-default-url="{{ media_url(aboutDefaultIntroPhoto) }}">Défaut</button>
+                    <div class="admin-field">
+                        <label for="ed_about_subtitle">Sous-titre de la page</label>
+                        <input type="text" id="ed_about_subtitle" name="about_subtitle" value="{{ about.subtitle|default('') }}">
+                        <label for="ed_about_intro_photo_alt" class="admin-label--spaced">Description de la photo</label>
+                        <input type="text" id="ed_about_intro_photo_alt" name="about_intro_photo_alt" value="{{ about.introPhotoAlt|default('') }}">
                     </div>
-                </div>
-                <div class="admin-field">
-                    <label for="ed_about_subtitle">Sous-titre de la page</label>
-                    <input type="text" id="ed_about_subtitle" name="about_subtitle" value="{{ about.subtitle|default('') }}">
-                    <label for="ed_about_intro_photo_alt" class="admin-label--spaced">Description de la photo</label>
-                    <input type="text" id="ed_about_intro_photo_alt" name="about_intro_photo_alt" value="{{ about.introPhotoAlt|default('') }}">
-                </div>
-                <div class="admin-field admin-field--full">
-                    <label for="ed_about_presentation">Paragraphes de présentation</label>
-                    <textarea id="ed_about_presentation" name="about_presentation" rows="8">{{ aboutPresentationText }}</textarea>
-                    <span class="admin-help">Laissez une ligne vide entre deux paragraphes.</span>
+                    <div class="admin-field admin-field--full">
+                        <label for="ed_about_presentation">Paragraphes de présentation</label>
+                        <textarea id="ed_about_presentation" name="about_presentation" rows="8">{{ aboutPresentationText }}</textarea>
+                        <span class="admin-help">Laissez une ligne vide entre deux paragraphes.</span>
+                    </div>
                 </div>
             </div>
-            <div class="admin-form-actions">
-                <button type="submit" class="btn-primary admin-btn--sm" data-save-btn>Enregistrer</button>
+            <div class="editor-inspector__footer">
+                <span class="editor-dirty-pill" data-inspector-dirty-indicator><span class="editor-dirty-pill__dot" aria-hidden="true"></span><span data-dirty-text>Enregistré</span></span>
+                <div class="editor-inspector__footer-actions">
+                    <button type="button" class="btn-secondary admin-btn--sm" data-editor-cancel>Annuler</button>
+                    <button type="submit" class="btn-primary admin-btn--sm editor-save-btn" data-save-btn><span>Enregistrer</span><kbd class="btn-kbd" aria-hidden="true">Ctrl S</kbd></button>
+                </div>
             </div>
         </form>
     </div>
 
     <div class="editor-inspector__panel" data-inspector-panel="about_hats" hidden>
-        <form class="admin-card studio-editor__form" data-ajax-editor-form data-section="about_hats" data-contents-tab="cuisine">
-            <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
-            <div class="admin-form-grid">
-                {% for hat in about.hats|default([]) %}
-                    {% set idx = loop.index0 %}
-                    <div class="admin-field" data-media-field>
-                        <label for="ed_hat_title_{{ idx }}">Titre casquette {{ loop.index }}</label>
-                        <input type="text" id="ed_hat_title_{{ idx }}" name="hat_title_{{ idx }}" value="{{ hat.title }}">
-                        <label for="ed_hat_text_{{ idx }}" class="admin-label--spaced">Description</label>
-                        <textarea id="ed_hat_text_{{ idx }}" name="hat_text_{{ idx }}" rows="3">{{ hat.text }}</textarea>
-                        <input type="hidden" id="hat-img-{{ idx }}" name="hat_image_{{ idx }}" value="{{ hat.image }}" data-resolved-url="{{ media_url(hat.image) }}" data-media-target-input>
-                        <div class="admin-media-preview-box">
-                            <img src="{{ media_url(hat.image) }}" alt="{{ hat.title }}" data-media-target-preview>
+        <form class="admin-card editor-inspector__form" data-ajax-editor-form data-section="about_hats" data-contents-tab="cuisine">
+            <div class="editor-inspector__body">
+                <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
+                <div class="admin-form-grid">
+                    {% for hat in about.hats|default([]) %}
+                        {% set idx = loop.index0 %}
+                        <div class="admin-field" data-media-field>
+                            <label for="ed_hat_title_{{ idx }}">Titre casquette {{ loop.index }}</label>
+                            <input type="text" id="ed_hat_title_{{ idx }}" name="hat_title_{{ idx }}" value="{{ hat.title }}">
+                            <label for="ed_hat_text_{{ idx }}" class="admin-label--spaced">Description</label>
+                            <textarea id="ed_hat_text_{{ idx }}" name="hat_text_{{ idx }}" rows="3">{{ hat.text }}</textarea>
+                            <input type="hidden" id="hat-img-{{ idx }}" name="hat_image_{{ idx }}" value="{{ hat.image }}" data-resolved-url="{{ media_url(hat.image) }}" data-media-target-input>
+                            <div class="admin-media-preview-box">
+                                <img src="{{ media_url(hat.image) }}" alt="{{ hat.title }}" data-media-target-preview>
+                            </div>
+                            <div class="admin-row__actions admin-row__actions--start">
+                                <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="hat-img-{{ idx }}">Changer la photo</button>
+                            </div>
                         </div>
-                        <div class="admin-row__actions admin-row__actions--start">
-                            <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="hat-img-{{ idx }}">Changer la photo</button>
-                        </div>
-                    </div>
-                {% endfor %}
+                    {% endfor %}
+                </div>
             </div>
-            <div class="admin-form-actions">
-                <button type="submit" class="btn-primary admin-btn--sm" data-save-btn>Enregistrer</button>
+            <div class="editor-inspector__footer">
+                <span class="editor-dirty-pill" data-inspector-dirty-indicator><span class="editor-dirty-pill__dot" aria-hidden="true"></span><span data-dirty-text>Enregistré</span></span>
+                <div class="editor-inspector__footer-actions">
+                    <button type="button" class="btn-secondary admin-btn--sm" data-editor-cancel>Annuler</button>
+                    <button type="submit" class="btn-primary admin-btn--sm editor-save-btn" data-save-btn><span>Enregistrer</span><kbd class="btn-kbd" aria-hidden="true">Ctrl S</kbd></button>
+                </div>
             </div>
         </form>
     </div>
 
     <div class="editor-inspector__panel" data-inspector-panel="about_pillars" hidden>
-        <form class="admin-card studio-editor__form" data-ajax-editor-form data-section="about_pillars" data-contents-tab="cuisine">
-            <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
-            <div class="admin-form-grid">
-                <div class="admin-field admin-field--full">
-                    <label for="ed_passions">Mes passions (une par ligne)</label>
-                    <textarea id="ed_passions" name="passions" rows="5">{{ passionsText }}</textarea>
-                </div>
-                <div class="admin-field admin-field--full">
-                    <label for="ed_qualities">Mes qualités (une par ligne)</label>
-                    <textarea id="ed_qualities" name="qualities" rows="5">{{ qualitiesText }}</textarea>
-                </div>
-                <div class="admin-field admin-field--full">
-                    <label for="ed_values">Mes valeurs (une par ligne)</label>
-                    <textarea id="ed_values" name="values" rows="4">{{ valuesText }}</textarea>
+        <form class="admin-card editor-inspector__form" data-ajax-editor-form data-section="about_pillars" data-contents-tab="cuisine">
+            <div class="editor-inspector__body">
+                <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
+                <div class="admin-form-grid">
+                    <div class="admin-field admin-field--full">
+                        <label for="ed_passions">Mes passions (une par ligne)</label>
+                        <textarea id="ed_passions" name="passions" rows="5">{{ passionsText }}</textarea>
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="ed_qualities">Mes qualités (une par ligne)</label>
+                        <textarea id="ed_qualities" name="qualities" rows="5">{{ qualitiesText }}</textarea>
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="ed_values">Mes valeurs (une par ligne)</label>
+                        <textarea id="ed_values" name="values" rows="4">{{ valuesText }}</textarea>
+                    </div>
                 </div>
             </div>
-            <div class="admin-form-actions">
-                <button type="submit" class="btn-primary admin-btn--sm" data-save-btn>Enregistrer</button>
+            <div class="editor-inspector__footer">
+                <span class="editor-dirty-pill" data-inspector-dirty-indicator><span class="editor-dirty-pill__dot" aria-hidden="true"></span><span data-dirty-text>Enregistré</span></span>
+                <div class="editor-inspector__footer-actions">
+                    <button type="button" class="btn-secondary admin-btn--sm" data-editor-cancel>Annuler</button>
+                    <button type="submit" class="btn-primary admin-btn--sm editor-save-btn" data-save-btn><span>Enregistrer</span><kbd class="btn-kbd" aria-hidden="true">Ctrl S</kbd></button>
+                </div>
             </div>
         </form>
     </div>
 
     <div class="editor-inspector__panel" data-inspector-panel="about_expertise" hidden>
-        <form class="admin-card studio-editor__form" data-ajax-editor-form data-section="about_expertise" data-contents-tab="cuisine">
-            <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
-            <div class="admin-form-grid">
-                <div class="admin-field admin-field--full">
-                    <label for="ed_technical_skills">Compétences et outils (un par ligne)</label>
-                    <textarea id="ed_technical_skills" name="technical_skills" rows="5">{{ technicalSkillsText }}</textarea>
-                </div>
-                <div class="admin-field admin-field--full">
-                    <label for="ed_languages">Langues (une par ligne : « Langue : Niveau »)</label>
-                    <textarea id="ed_languages" name="languages" rows="4">{{ languagesText }}</textarea>
+        <form class="admin-card editor-inspector__form" data-ajax-editor-form data-section="about_expertise" data-contents-tab="cuisine">
+            <div class="editor-inspector__body">
+                <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
+                <div class="admin-form-grid">
+                    <div class="admin-field admin-field--full">
+                        <label for="ed_technical_skills">Compétences et outils (un par ligne)</label>
+                        <textarea id="ed_technical_skills" name="technical_skills" rows="5">{{ technicalSkillsText }}</textarea>
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="ed_languages">Langues (une par ligne : « Langue : Niveau »)</label>
+                        <textarea id="ed_languages" name="languages" rows="4">{{ languagesText }}</textarea>
+                    </div>
                 </div>
             </div>
-            <div class="admin-form-actions">
-                <button type="submit" class="btn-primary admin-btn--sm" data-save-btn>Enregistrer</button>
+            <div class="editor-inspector__footer">
+                <span class="editor-dirty-pill" data-inspector-dirty-indicator><span class="editor-dirty-pill__dot" aria-hidden="true"></span><span data-dirty-text>Enregistré</span></span>
+                <div class="editor-inspector__footer-actions">
+                    <button type="button" class="btn-secondary admin-btn--sm" data-editor-cancel>Annuler</button>
+                    <button type="submit" class="btn-primary admin-btn--sm editor-save-btn" data-save-btn><span>Enregistrer</span><kbd class="btn-kbd" aria-hidden="true">Ctrl S</kbd></button>
+                </div>
             </div>
         </form>
     </div>
 
     <div class="editor-inspector__panel" data-inspector-panel="about_blocks" hidden>
-        <form class="studio-editor__form" data-ajax-editor-form data-section="about_blocks">
-            <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
-            {% include 'admin/partials/_block_builder.html.twig' with {blocksJson: blocksJson|default('[]')} only %}
-            <div class="admin-form-actions">
-                <button type="submit" class="btn-primary admin-btn--sm" data-save-btn>Enregistrer les blocs</button>
+        <form class="editor-inspector__form editor-inspector__form--plain" data-ajax-editor-form data-section="about_blocks">
+            <div class="editor-inspector__body editor-inspector__body--flush">
+                <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
+                {% include 'admin/partials/_block_builder.html.twig' with {blocksJson: blocksJson|default('[]')} only %}
+            </div>
+            <div class="editor-inspector__footer editor-inspector__footer--card">
+                <span class="editor-dirty-pill" data-inspector-dirty-indicator><span class="editor-dirty-pill__dot" aria-hidden="true"></span><span data-dirty-text>Enregistré</span></span>
+                <div class="editor-inspector__footer-actions">
+                    <button type="button" class="btn-secondary admin-btn--sm" data-editor-cancel>Annuler</button>
+                    <button type="submit" class="btn-primary admin-btn--sm editor-save-btn" data-save-btn><span>Enregistrer les blocs</span><kbd class="btn-kbd" aria-hidden="true">Ctrl S</kbd></button>
+                </div>
             </div>
         </form>
     </div>

@@ -368,6 +368,7 @@ final class AdminDashboardTest extends WebTestCase
         self::assertStringContainsString('scrollTo(', $previewSyncJs);
         self::assertStringContainsString('preventScroll: true', $previewSyncJs);
         self::assertStringNotContainsString('.scrollIntoView(', $previewSyncJs);
+        self::assertStringNotContainsString('doc.getElementById(', $previewSyncJs);
         $frameworkYaml = (string) file_get_contents($projectDir . '/config/packages/framework.yaml');
         self::assertStringContainsString('cookie_lifetime: 0', $frameworkYaml);
         $securityYaml = (string) file_get_contents($projectDir . '/config/packages/security.yaml');
@@ -376,6 +377,7 @@ final class AdminDashboardTest extends WebTestCase
             $srcContent = (string) file_get_contents($srcFile);
             self::assertStringNotContainsString("setAttribute('style'", $srcContent, 'setAttribute style interdit dans ' . basename($srcFile));
             self::assertStringNotContainsString('setAttribute("style"', $srcContent, 'setAttribute style interdit dans ' . basename($srcFile));
+            self::assertStringNotContainsString('window.confirm(', $srcContent, 'window.confirm interdit dans ' . basename($srcFile));
             if (str_starts_with(basename($srcFile), 'preview')) {
                 self::assertStringNotContainsString('/assets/${', $srcContent, basename($srcFile) . ' ne doit pas construire d’URL /assets/${...} sans digest AssetMapper.');
             }
@@ -985,13 +987,32 @@ final class AdminDashboardTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertSame('Stage Quick Edit', self::getContainer()->get(JourneyEntryRepository::class)->find($journeyId)?->getTitle());
 
-            // 4. Anti-open-redirect sur ?retour=
+            // 4. Anti-open-redirect sur ?retour= + retour auto N+2 -> N (Projet & Parcours)
             $evil1 = $client->request('GET', '/admin/projets/' . $projectId . '/modifier?retour=https://evil.example');
             self::assertStringNotContainsString('evil.example', (string) $evil1->filter('.studio-toolbar a')->attr('href'));
             $evil2 = $client->request('GET', '/admin/projets/' . $projectId . '/modifier?retour=//evil.example');
             self::assertStringNotContainsString('evil.example', (string) $evil2->filter('.studio-toolbar a')->attr('href'));
             $validBack = $client->request('GET', '/admin/projets/' . $projectId . '/modifier?retour=/admin/editeur/a-la-carte');
             self::assertSame('/admin/editeur/a-la-carte', $validBack->filter('.studio-toolbar a')->attr('href'));
+            self::assertSame('/admin/editeur/a-la-carte', (string) $validBack->filter('input[name="retour"]')->attr('value'));
+            self::assertGreaterThanOrEqual(1, $validBack->filter('a[data-dirty-exit-link]')->count());
+            $projSaveForm = $validBack->selectButton('Enregistrer les modifications')->form();
+            $client->submit($projSaveForm);
+            self::assertResponseRedirects('/admin/editeur/a-la-carte');
+
+            $validJourneyBack = $client->request('GET', '/admin/parcours/' . $journeyId . '/modifier?retour=/admin/editeur/le-parcours');
+            self::assertSame('/admin/editeur/le-parcours', (string) $validJourneyBack->filter('input[name="retour"]')->attr('value'));
+            $journeySaveForm = $validJourneyBack->selectButton('Enregistrer les modifications')->form();
+            $client->submit($journeySaveForm);
+            self::assertResponseRedirects('/admin/editeur/le-parcours');
+
+            // 4b. Modale maison anti-perte + bouton Annuler + footer sticky dans l'éditeur
+            $resEd = $client->request('GET', '/admin/editeur/la-reservation');
+            self::assertResponseIsSuccessful();
+            self::assertSame(1, $resEd->filter('[data-studio-confirm-modal]')->count());
+            self::assertGreaterThanOrEqual(1, $resEd->filter('[data-editor-cancel]')->count());
+            self::assertGreaterThanOrEqual(1, $resEd->filter('[data-inspector-dirty-indicator]')->count());
+            self::assertGreaterThanOrEqual(1, $resEd->filter('.editor-inspector__footer')->count());
 
             // 5. /admin/editeur/le-parcours et /admin/editeur/accueil doivent bien hydrater leurs listes (bug $context += corrigé)
             $parcoursEd = $client->request('GET', '/admin/editeur/le-parcours');

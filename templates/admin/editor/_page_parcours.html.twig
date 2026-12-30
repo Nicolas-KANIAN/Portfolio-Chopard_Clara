@@ -6,9 +6,12 @@
         </div>
         <div class="editor-outline__list">
             <button type="button" class="editor-outline__item" data-open-section="journey_highlight" data-section-title="Expérience marquante">
+                <span class="editor-outline__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M9 13 7 21l5-2.5L17 21l-2-8"/></svg>
+                </span>
                 <span class="editor-outline__text">
                     <strong>Expérience marquante</strong>
-                    <span>{{ highlight.title|default('Grande citation mise en avant') }}</span>
+                    <span class="editor-outline__preview" data-outline-preview="journey_highlight">{{ highlight.title|default('Grande citation mise en avant') }}</span>
                 </span>
                 <span class="editor-outline__chevron" aria-hidden="true">›</span>
             </button>
@@ -62,48 +65,61 @@
 
 <div class="editor-inspector" data-editor-inspector hidden>
     <div class="editor-inspector__head">
-        <button type="button" class="btn-ghost admin-btn--sm" data-editor-back>← Retour à Le parcours</button>
-        <strong class="editor-inspector__title" data-inspector-title>Section</strong>
+        <button type="button" class="btn-ghost admin-btn--sm editor-inspector__back" data-editor-back>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            <span>Retour</span>
+        </button>
+        <div class="editor-inspector__breadcrumb">
+            <span class="editor-inspector__crumb">{{ pageLabel }}</span>
+            <span class="editor-inspector__sep" aria-hidden="true">/</span>
+            <strong class="editor-inspector__title" data-inspector-title>Section</strong>
+        </div>
     </div>
 
     <div class="editor-inspector__panel" data-inspector-panel="journey_highlight" hidden>
-        <form class="admin-card studio-editor__form" data-ajax-editor-form data-section="journey_highlight" data-highlight-form>
-            <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
-            <div class="admin-form-grid">
-                <div class="admin-field">
-                    <label for="ed_hl_badge">Badge</label>
-                    <input type="text" id="ed_hl_badge" name="hl_badge" value="{{ highlight.badge|default('') }}">
-                </div>
-                <div class="admin-field">
-                    <label for="ed_hl_period">Période</label>
-                    <input type="text" id="ed_hl_period" name="hl_period" value="{{ highlight.period|default('') }}">
-                </div>
-                <div class="admin-field admin-field--full">
-                    <label for="ed_hl_title">Titre *</label>
-                    <input type="text" id="ed_hl_title" name="hl_title" value="{{ highlight.title|default('') }}" required>
-                </div>
-                <div class="admin-field admin-field--full">
-                    <label for="ed_hl_quote">Citation</label>
-                    <textarea id="ed_hl_quote" name="hl_quote" rows="3">{{ highlight.quote|default('') }}</textarea>
-                </div>
-                <div class="admin-field admin-field--full">
-                    <label for="ed_hl_description">Texte explicatif</label>
-                    <textarea id="ed_hl_description" name="hl_description" rows="4">{{ highlight.description|default('') }}</textarea>
-                </div>
-                <div class="admin-field admin-field--full" data-media-field>
-                    <label>Photo</label>
-                    <input type="hidden" id="hl-image" name="hl_image" value="{{ highlight.image|default(defaultHighlightImage) }}" data-resolved-url="{{ media_url(highlight.image|default(defaultHighlightImage)) }}" data-media-target-input>
-                    <div class="admin-media-preview-box admin-media-preview-box--wide">
-                        <img src="{{ media_url(highlight.image|default(defaultHighlightImage)) }}" alt="Expérience marquante" data-media-target-preview>
+        <form class="admin-card editor-inspector__form" data-ajax-editor-form data-section="journey_highlight" data-highlight-form>
+            <div class="editor-inspector__body">
+                <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
+                <div class="admin-form-grid">
+                    <div class="admin-field">
+                        <label for="ed_hl_badge">Badge</label>
+                        <input type="text" id="ed_hl_badge" name="hl_badge" value="{{ highlight.badge|default('') }}">
                     </div>
-                    <div class="admin-row__actions admin-row__actions--start">
-                        <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="hl-image" data-media-folder="parcours">Changer la photo</button>
-                        <button type="button" class="btn-ghost admin-btn--sm" data-reset-media="hl-image" data-default-path="{{ defaultHighlightImage }}" data-default-url="{{ media_url(defaultHighlightImage) }}">Défaut</button>
+                    <div class="admin-field">
+                        <label for="ed_hl_period">Période</label>
+                        <input type="text" id="ed_hl_period" name="hl_period" value="{{ highlight.period|default('') }}">
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="ed_hl_title">Titre *</label>
+                        <input type="text" id="ed_hl_title" name="hl_title" value="{{ highlight.title|default('') }}" required>
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="ed_hl_quote">Citation</label>
+                        <textarea id="ed_hl_quote" name="hl_quote" rows="3">{{ highlight.quote|default('') }}</textarea>
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="ed_hl_description">Texte explicatif</label>
+                        <textarea id="ed_hl_description" name="hl_description" rows="4">{{ highlight.description|default('') }}</textarea>
+                    </div>
+                    <div class="admin-field admin-field--full" data-media-field>
+                        <label>Photo</label>
+                        <input type="hidden" id="hl-image" name="hl_image" value="{{ highlight.image|default(defaultHighlightImage) }}" data-resolved-url="{{ media_url(highlight.image|default(defaultHighlightImage)) }}" data-media-target-input>
+                        <div class="admin-media-preview-box admin-media-preview-box--wide">
+                            <img src="{{ media_url(highlight.image|default(defaultHighlightImage)) }}" alt="Expérience marquante" data-media-target-preview>
+                        </div>
+                        <div class="admin-row__actions admin-row__actions--start">
+                            <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="hl-image" data-media-folder="parcours">Changer la photo</button>
+                            <button type="button" class="btn-ghost admin-btn--sm" data-reset-media="hl-image" data-default-path="{{ defaultHighlightImage }}" data-default-url="{{ media_url(defaultHighlightImage) }}">Défaut</button>
+                        </div>
                     </div>
                 </div>
             </div>
-            <div class="admin-form-actions">
-                <button type="submit" class="btn-primary admin-btn--sm" data-save-btn>Enregistrer</button>
+            <div class="editor-inspector__footer">
+                <span class="editor-dirty-pill" data-inspector-dirty-indicator><span class="editor-dirty-pill__dot" aria-hidden="true"></span><span data-dirty-text>Enregistré</span></span>
+                <div class="editor-inspector__footer-actions">
+                    <button type="button" class="btn-secondary admin-btn--sm" data-editor-cancel>Annuler</button>
+                    <button type="submit" class="btn-primary admin-btn--sm editor-save-btn" data-save-btn><span>Enregistrer</span><kbd class="btn-kbd" aria-hidden="true">Ctrl S</kbd></button>
+                </div>
             </div>
         </form>
     </div>

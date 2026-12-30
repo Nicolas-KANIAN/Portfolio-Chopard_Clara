@@ -1035,4 +1035,19 @@ final class PortfolioSmokeTest extends WebTestCase
         self::assertStringContainsString('Disallow: /admin', $robots);
         self::assertStringContainsString('Sitemap: https://portfolio.chopard-clara.fr/sitemap.xml', $robots);
     }
+
+    public function testEditableAnnotationsOnContactAndHomeShowcase(): void
+    {
+        $client = static::createClient();
+
+        $contactCrawler = $client->request('GET', '/la-reservation');
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $contactCrawler->filter('.contact-info [data-editable-key="contact_email"]')->count());
+        self::assertSame(1, $contactCrawler->filter('.contact-info [data-editable-key="contact_phone"]')->count());
+        self::assertSame(0, $contactCrawler->filter('.menu-form-card input[data-editable-key], .menu-form-card textarea[data-editable-key]')->count());
+
+        $homeCrawler = $client->request('GET', '/');
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $homeCrawler->filter('#a-la-carte-showcase[data-editable-section="a-la-carte-showcase"]')->count());
+    }
 }

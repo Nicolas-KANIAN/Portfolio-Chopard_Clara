@@ -7,6 +7,102 @@ const PAGE_LABELS = {
     '/mentions-legales': 'Mentions légales',
 };
 
+const FIELD_LABELS = {
+    hero_eyebrow: 'Mention d’en-tête',
+    hero_title: 'Accroche principale',
+    hero_subtitle: 'Sous-titre principal',
+    hero_lead: 'Texte de présentation',
+    status_hero_meta: 'Statut d’alternance',
+    status_short: 'Badge du tableau de bord',
+    bio_title: 'Titre de présentation',
+    bio_paragraphs: 'Texte de présentation',
+    'bio-img-dish': 'Photo assiette',
+    'bio-img-portrait': 'Photo portrait',
+    'bio-img-spices': 'Photo nature morte',
+    skill_title_0: 'Savoir-faire (colonne 1)',
+    skill_title_1: 'Savoir-faire (colonne 2)',
+    skill_items_0: 'Éléments savoir-faire (colonne 1)',
+    skill_items_1: 'Éléments savoir-faire (colonne 2)',
+    about_subtitle: 'Sous-titre En cuisine',
+    about_presentation: 'Présentation En cuisine',
+    'about-intro-photo': 'Photo portrait En cuisine',
+    about_intro_photo_alt: 'Description photo portrait',
+    hat_title_0: 'Première casquette',
+    hat_title_1: 'Seconde casquette',
+    hat_text_0: 'Texte première casquette',
+    hat_text_1: 'Texte seconde casquette',
+    'hat-img-0': 'Photo première casquette',
+    'hat-img-1': 'Photo seconde casquette',
+    passions: 'Mes passions',
+    qualities: 'Mes qualités',
+    values: 'Mes valeurs',
+    technical_skills: 'Compétences et outils',
+    languages: 'Langues',
+    hl_badge: 'Badge expérience marquante',
+    hl_period: 'Période expérience marquante',
+    hl_title: 'Titre expérience marquante',
+    hl_quote: 'Citation expérience marquante',
+    hl_description: 'Description expérience marquante',
+    'hl-image': 'Photo expérience marquante',
+    status_contact_title: 'Titre disponibilité',
+    status_contact_text: 'Texte disponibilité',
+    contact_email: 'Adresse e-mail protégée',
+    contact_phone: 'Téléphone protégé',
+    contact_city: 'Ville et localisation',
+    contact_mobility: 'Mobilité',
+    linkedin_url: 'Lien LinkedIn',
+    skills: 'Section Les savoir-faire',
+    'next-steps': 'Section Explorer le portfolio',
+    'a-la-carte-showcase': 'Section À la carte',
+    title: 'Titre du projet',
+    subtitle: 'Sous-titre du projet',
+    summary: 'Résumé court',
+    description: 'Description détaillée',
+    cover: 'Image de couverture',
+    category: 'Catégorie',
+    yearLabel: 'Année',
+    discipline: 'Discipline',
+    contextShort: 'Les ingrédients',
+    deliverablesShort: 'Livrables',
+    project_title: 'Titre du projet',
+    project_subtitle: 'Sous-titre du projet',
+    project_summary: 'Résumé court',
+    project_description: 'Description détaillée',
+    project_cover: 'Image de couverture',
+    project_category: 'Catégorie',
+    project_year: 'Année',
+    project_discipline: 'Discipline',
+    project_context: 'Contexte',
+    project_deliverables: 'Livrables',
+    project_blocks: 'Blocs modulaires',
+};
+
+const getAssociatedFieldLabel = (sourceEl) => {
+    if (!sourceEl) return '';
+    let raw = '';
+    if (sourceEl.id) {
+        const lbl = document.querySelector(`label[for="${CSS.escape(sourceEl.id)}"]`);
+        if (lbl) raw = lbl.textContent || '';
+    }
+    if (!raw) {
+        const lbl = sourceEl.closest?.('.admin-field')?.querySelector?.('label');
+        if (lbl) raw = lbl.textContent || '';
+    }
+    return raw.replace(/\s*\*\s*$/, '').trim();
+};
+
+const resolveHumanLabel = (key, target = null, sourceEl = null) => {
+    const explicit = target?.getAttribute?.('data-editable-label')?.trim() || '';
+    if (explicit) return explicit;
+    if (key && FIELD_LABELS[key]) return FIELD_LABELS[key];
+    const fromLabel = getAssociatedFieldLabel(sourceEl);
+    if (fromLabel) return fromLabel;
+    if (key && !key.includes('_') && !key.startsWith('project_') && !key.startsWith('journey_')) {
+        return key;
+    }
+    return 'Élément sélectionné';
+};
+
 const FIELD_TO_EDITABLE_KEY = {
     bio_img_dish: 'bio-img-dish',
     bio_img_portrait: 'bio-img-portrait',
@@ -379,9 +475,9 @@ export function initPreviewSync({
         doc.querySelectorAll('.studio-spotlight').forEach((el) => {
             el.classList.remove('studio-spotlight', 'studio-spotlight--flash');
         });
-        const target = doc.querySelector(`[data-editable-key="${key}"]`)
-            || doc.querySelector(`[data-editable-section="${key}"]`)
-            || doc.getElementById(key);
+        const safeKey = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(key) : key.replace(/["\\]/g, '\\$&');
+        const target = doc.querySelector(`[data-editable-key="${safeKey}"]`)
+            || doc.querySelector(`[data-editable-section="${safeKey}"]`);
         if (!target) {
             lastSpotKey = null;
             lastSpotLabel = '';
@@ -404,7 +500,7 @@ export function initPreviewSync({
         }
 
         lastSpotKey = key;
-        lastSpotLabel = target.getAttribute('data-editable-label') || key;
+        lastSpotLabel = resolveHumanLabel(key, target, sourceEl);
         scrollIframeToElement(iframeWin, doc, target);
         target.classList.add('studio-spotlight');
         if (flash) {
@@ -479,7 +575,8 @@ export function initPreviewSync({
             if (!selectModeActive) return;
             const editable = event.target.closest?.('[data-editable-key]');
             if (!editable) return;
-            const label = editable.getAttribute('data-editable-label') || editable.getAttribute('data-editable-key') || '';
+            const key = editable.getAttribute('data-editable-key') || '';
+            const label = resolveHumanLabel(key, editable);
             if (label) {
                 setPreviewStatus('hover', `Cliquer pour modifier : ${label}`);
             }

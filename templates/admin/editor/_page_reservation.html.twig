@@ -7,25 +7,35 @@
 
         <div class="editor-outline__list">
             <button type="button" class="editor-outline__item" data-open-section="reservation_availability" data-section-title="Encadré disponibilité">
+                <span class="editor-outline__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                </span>
                 <span class="editor-outline__text">
                     <strong>Encadré disponibilité (alternance)</strong>
-                    <span>Titre et texte affichés dans la colonne Contact</span>
+                    <span class="editor-outline__preview" data-outline-preview="reservation_availability">{{ status.contactTitle|default('Titre et texte affichés dans la colonne Contact') }}</span>
                 </span>
                 <span class="editor-outline__chevron" aria-hidden="true">›</span>
             </button>
 
             <button type="button" class="editor-outline__item" data-open-section="reservation_contact" data-section-title="Coordonnées & LinkedIn">
+                <span class="editor-outline__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                </span>
                 <span class="editor-outline__text">
                     <strong>Coordonnées protégées &amp; LinkedIn</strong>
-                    <span>E-mail, téléphone (anti-spam), ville, mobilité et LinkedIn</span>
+                    <span class="editor-outline__preview" data-outline-preview="reservation_contact">{{ contact.city|default('E-mail, téléphone, ville, mobilité et LinkedIn') }}</span>
                 </span>
+                <span class="admin-badge admin-badge--subtle">Anti-spam</span>
                 <span class="editor-outline__chevron" aria-hidden="true">›</span>
             </button>
 
             <a href="{{ path('app_admin_cv') }}" class="editor-outline__item">
+                <span class="editor-outline__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M9 11h2"/></svg>
+                </span>
                 <span class="editor-outline__text">
                     <strong>Mon CV (PDF)</strong>
-                    <span>Prévisualiser ou remplacer le fichier téléchargeable</span>
+                    <span class="editor-outline__preview">Prévisualiser ou remplacer le fichier téléchargeable</span>
                 </span>
                 <span class="editor-outline__chevron" aria-hidden="true">›</span>
             </a>
@@ -35,59 +45,78 @@
 
 <div class="editor-inspector" data-editor-inspector hidden>
     <div class="editor-inspector__head">
-        <button type="button" class="btn-ghost admin-btn--sm" data-editor-back>← Retour à La réservation</button>
-        <strong class="editor-inspector__title" data-inspector-title>Section</strong>
+        <button type="button" class="btn-ghost admin-btn--sm editor-inspector__back" data-editor-back>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            <span>Retour</span>
+        </button>
+        <div class="editor-inspector__breadcrumb">
+            <span class="editor-inspector__crumb">{{ pageLabel }}</span>
+            <span class="editor-inspector__sep" aria-hidden="true">/</span>
+            <strong class="editor-inspector__title" data-inspector-title>Section</strong>
+        </div>
     </div>
 
     <div class="editor-inspector__panel" data-inspector-panel="reservation_availability" hidden>
-        <form class="admin-card studio-editor__form" data-ajax-editor-form data-section="reservation_availability" data-contents-tab="reservation">
-            <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
-            <div class="admin-form-grid">
-                <div class="admin-field admin-field--full">
-                    <label for="ed_status_contact_title">Titre dans l’encadré Contact</label>
-                    <input type="text" id="ed_status_contact_title" name="status_contact_title" value="{{ status.contactTitle|default('') }}">
-                </div>
-                <div class="admin-field admin-field--full">
-                    <label for="ed_status_contact_text">Texte affiché dans l’encadré Contact</label>
-                    <textarea id="ed_status_contact_text" name="status_contact_text" rows="3">{{ status.contactText|default('') }}</textarea>
+        <form class="admin-card editor-inspector__form" data-ajax-editor-form data-section="reservation_availability" data-contents-tab="reservation">
+            <div class="editor-inspector__body">
+                <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
+                <div class="admin-form-grid">
+                    <div class="admin-field admin-field--full">
+                        <label for="ed_status_contact_title">Titre dans l’encadré Contact</label>
+                        <input type="text" id="ed_status_contact_title" name="status_contact_title" value="{{ status.contactTitle|default('') }}">
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="ed_status_contact_text">Texte affiché dans l’encadré Contact</label>
+                        <textarea id="ed_status_contact_text" name="status_contact_text" rows="3">{{ status.contactText|default('') }}</textarea>
+                    </div>
                 </div>
             </div>
-            <div class="admin-form-actions">
-                <button type="submit" class="btn-primary admin-btn--sm" data-save-btn>Enregistrer</button>
+            <div class="editor-inspector__footer">
+                <span class="editor-dirty-pill" data-inspector-dirty-indicator><span class="editor-dirty-pill__dot" aria-hidden="true"></span><span data-dirty-text>Enregistré</span></span>
+                <div class="editor-inspector__footer-actions">
+                    <button type="button" class="btn-secondary admin-btn--sm" data-editor-cancel>Annuler</button>
+                    <button type="submit" class="btn-primary admin-btn--sm editor-save-btn" data-save-btn><span>Enregistrer</span><kbd class="btn-kbd" aria-hidden="true">Ctrl S</kbd></button>
+                </div>
             </div>
         </form>
     </div>
 
     <div class="editor-inspector__panel" data-inspector-panel="reservation_contact" hidden>
-        <form class="admin-card studio-editor__form" data-ajax-editor-form data-section="reservation_contact" data-contents-tab="reservation">
-            <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
-            <div class="admin-notice">
-                Votre adresse e-mail et votre numéro restent <strong>masqués contre le spam</strong> (affichage au clic uniquement).
+        <form class="admin-card editor-inspector__form" data-ajax-editor-form data-section="reservation_contact" data-contents-tab="reservation">
+            <div class="editor-inspector__body">
+                <div class="editor-ajax-errors" data-ajax-errors hidden role="alert"></div>
+                <div class="admin-notice">
+                    Votre adresse e-mail et votre numéro restent <strong>masqués contre le spam</strong> (affichage au clic uniquement).
+                </div>
+                <div class="admin-form-grid">
+                    <div class="admin-field">
+                        <label for="ed_contact_email">Adresse e-mail * <span class="admin-badge admin-badge--subtle">Masqué anti-spam</span></label>
+                        <input type="email" id="ed_contact_email" name="contact_email" value="{{ contact.email }}" required>
+                    </div>
+                    <div class="admin-field">
+                        <label for="ed_contact_phone">Téléphone <span class="admin-badge admin-badge--subtle">Masqué anti-spam</span></label>
+                        <input type="text" id="ed_contact_phone" name="contact_phone" value="{{ contact.phone }}">
+                    </div>
+                    <div class="admin-field">
+                        <label for="ed_contact_city">Ville / localisation</label>
+                        <input type="text" id="ed_contact_city" name="contact_city" value="{{ contact.city }}">
+                    </div>
+                    <div class="admin-field">
+                        <label for="ed_contact_mobility">Mobilité</label>
+                        <input type="text" id="ed_contact_mobility" name="contact_mobility" value="{{ contact.mobility }}">
+                    </div>
+                    <div class="admin-field admin-field--full">
+                        <label for="ed_linkedin_url">Lien du profil LinkedIn</label>
+                        <input type="url" id="ed_linkedin_url" name="linkedin_url" value="{{ contact.linkedinUrl }}">
+                    </div>
+                </div>
             </div>
-            <div class="admin-form-grid">
-                <div class="admin-field" data-field-location="La réservation (protégé anti-spam, affiché au clic)">
-                    <label for="ed_contact_email">Adresse e-mail *</label>
-                    <input type="email" id="ed_contact_email" name="contact_email" value="{{ contact.email }}" required>
+            <div class="editor-inspector__footer">
+                <span class="editor-dirty-pill" data-inspector-dirty-indicator><span class="editor-dirty-pill__dot" aria-hidden="true"></span><span data-dirty-text>Enregistré</span></span>
+                <div class="editor-inspector__footer-actions">
+                    <button type="button" class="btn-secondary admin-btn--sm" data-editor-cancel>Annuler</button>
+                    <button type="submit" class="btn-primary admin-btn--sm editor-save-btn" data-save-btn><span>Enregistrer</span><kbd class="btn-kbd" aria-hidden="true">Ctrl S</kbd></button>
                 </div>
-                <div class="admin-field" data-field-location="La réservation (protégé anti-spam, affiché au clic)">
-                    <label for="ed_contact_phone">Téléphone</label>
-                    <input type="text" id="ed_contact_phone" name="contact_phone" value="{{ contact.phone }}">
-                </div>
-                <div class="admin-field">
-                    <label for="ed_contact_city">Ville / localisation</label>
-                    <input type="text" id="ed_contact_city" name="contact_city" value="{{ contact.city }}">
-                </div>
-                <div class="admin-field">
-                    <label for="ed_contact_mobility">Mobilité</label>
-                    <input type="text" id="ed_contact_mobility" name="contact_mobility" value="{{ contact.mobility }}">
-                </div>
-                <div class="admin-field admin-field--full">
-                    <label for="ed_linkedin_url">Lien du profil LinkedIn</label>
-                    <input type="url" id="ed_linkedin_url" name="linkedin_url" value="{{ contact.linkedinUrl }}">
-                </div>
-            </div>
-            <div class="admin-form-actions">
-                <button type="submit" class="btn-primary admin-btn--sm" data-save-btn>Enregistrer</button>
             </div>
         </form>
     </div>
