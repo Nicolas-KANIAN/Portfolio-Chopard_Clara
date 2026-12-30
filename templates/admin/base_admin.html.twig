@@ -107,14 +107,25 @@
                     {% if app.user %}
                         <span class="admin-sidebar__user" title="{{ app.user.userIdentifier }}">{{ app.user.userIdentifier }}</span>
                     {% endif %}
-                    <form method="post" action="{{ path('app_admin_logout') }}" data-admin-logout-form>
-                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
-                        <button type="submit" class="admin-btn admin-btn--ghost-light admin-btn--sm admin-btn--block">Déconnexion</button>
-                    </form>
+                    <div class="admin-sidebar__actions">
+                        <a href="{{ path('app_home') }}" class="admin-sidebar__action-btn admin-sidebar__site-btn" target="_blank" rel="noopener noreferrer" title="Voir le site" aria-label="Voir le site">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
+                            <span class="admin-sidebar__action-label">Voir le site</span>
+                        </a>
+                        <form method="post" action="{{ path('app_admin_logout') }}" class="admin-sidebar__logout-form" data-admin-logout-form>
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                            <button type="submit" class="admin-sidebar__action-btn admin-sidebar__logout-btn" title="Déconnexion" aria-label="Déconnexion">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+                                <span class="admin-sidebar__action-label">Déconnexion</span>
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </aside>
 
-            <div class="admin-main">
+            {% set admin_subnav_content %}{% block admin_subnav %}{% endblock %}{% endset %}
+            {% set has_admin_subnav = admin_subnav_content|trim is not empty %}
+            <div class="admin-main{% if has_admin_subnav %} has-admin-subnav{% endif %}">
                 <header class="admin-topbar">
                     <div class="admin-topbar__left">
                         <button type="button" class="btn-secondary admin-btn--sm admin-menu-btn" aria-expanded="false" aria-controls="admin-sidebar" data-admin-menu-toggle>
@@ -136,11 +147,14 @@
                         {% if not (returnUrl|default(null)) and (back_url == '/admin' or ((back_url starts with '/admin/' or back_url starts with '/admin?') and not (back_url starts with '//') and '\\' not in back_url)) %}
                             <a href="{{ back_url }}" class="btn-ghost admin-btn--sm" data-dirty-exit-link>← Revenir</a>
                         {% endif %}
-                        <a href="{{ path('app_home') }}" class="admin-btn admin-btn--site admin-btn--sm" target="_blank" rel="noopener noreferrer">
-                            <span>Voir le site ↗</span>
-                        </a>
                     </div>
                 </header>
+
+                {% if has_admin_subnav %}
+                    <div class="admin-subnav" data-admin-subnav>
+                        {{ admin_subnav_content|raw }}
+                    </div>
+                {% endif %}
 
                 <main class="admin-content">
                     {% block body %}{% endblock %}

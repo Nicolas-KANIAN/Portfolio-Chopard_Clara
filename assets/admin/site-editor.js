@@ -260,7 +260,28 @@ export function initSiteEditor() {
         updateInspectorDirtyUi(activeForm);
     };
 
+    const clearLeftPreviewHighlight = () => {
+        root.querySelectorAll('.is-preview-active').forEach((el) => el.classList.remove('is-preview-active'));
+    };
+
+    const setLeftPreviewHighlight = (action) => {
+        clearLeftPreviewHighlight();
+        if (!action) return;
+        const safeId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(String(action.id)) : String(action.id);
+        let selector = '';
+        if (action.kind === 'section') {
+            selector = `[data-open-section="${safeId}"]`;
+        } else if (action.kind === 'project') {
+            selector = `[data-project-row="${safeId}"]`;
+        } else if (action.kind === 'journey') {
+            selector = `[data-journey-row="${safeId}"]`;
+        }
+        if (!selector) return;
+        root.querySelectorAll(selector).forEach((el) => el.classList.add('is-preview-active'));
+    };
+
     const showOutline = (savedMeta = null) => {
+        clearLeftPreviewHighlight();
         if (inspector) inspector.hidden = true;
         if (outline) outline.hidden = false;
         panels.forEach((p) => { p.hidden = true; });
@@ -831,6 +852,17 @@ export function initSiteEditor() {
         if (handlePreviewSelect(event.detail?.key || '', event.detail?.targetSpec || '')) {
             event.preventDefault();
         }
+    });
+
+    window.addEventListener('studio:preview-highlight', (event) => {
+        const key = event.detail?.key || '';
+        const mode = event.detail?.mode || 'clear';
+        if (!key || mode === 'clear') {
+            clearLeftPreviewHighlight();
+            return;
+        }
+        const action = resolveSelectAction(key, event.detail?.targetSpec || '');
+        setLeftPreviewHighlight(action);
     });
 
     // Soumission AJAX des sections de contenu

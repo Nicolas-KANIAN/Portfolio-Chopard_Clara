@@ -668,7 +668,7 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.7rem;
+    gap: 0.55rem 0.85rem;
     margin-bottom: 0.95rem;
     padding-bottom: 0.7rem;
     border-bottom: 1px solid rgba(54, 46, 37, 0.07);
@@ -678,6 +678,19 @@
     font-size: 1.08rem;
     color: var(--adm-olive);
     font-weight: 700;
+    min-width: 0;
+}
+
+.admin-card__head-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-shrink: 0;
+}
+
+.admin-card__head-link {
+    font-size: 0.79rem;
+    white-space: nowrap;
 }
 
 .admin-card__head--flush {
@@ -1000,6 +1013,29 @@
     padding: 0.2rem;
     border-radius: 9px;
     gap: 0.15rem;
+}
+
+.studio-toolbar .admin-tabs--inline,
+.admin-card__head .admin-tabs--inline {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    border-radius: 0;
+    gap: 0.25rem;
+}
+
+.studio-toolbar .admin-tabs--inline .admin-tab:hover,
+.admin-card__head .admin-tabs--inline .admin-tab:hover {
+    background: var(--adm-sand-soft);
+    color: var(--adm-wine);
+}
+
+.studio-toolbar .admin-tabs--inline .admin-tab.is-active,
+.admin-card__head .admin-tabs--inline .admin-tab.is-active {
+    background: var(--adm-wine-soft);
+    border-color: transparent;
+    color: var(--adm-wine);
+    box-shadow: none;
 }
 
 .admin-tab {

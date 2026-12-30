@@ -7,6 +7,14 @@
     <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open data-label-open="Afficher l’aperçu" data-label-close="Masquer l’aperçu">Masquer l’aperçu</button>
 {% endblock %}
 
+{% block admin_subnav %}
+    <nav class="admin-subnav__nav editor-page-tabs" aria-label="Pages du portfolio">
+        {% for slug, info in pagesNav %}
+            <a href="{{ path('app_admin_editor', {page: slug}) }}" class="admin-subnav__link{% if page == slug %} is-active{% endif %}"{% if page == slug %} aria-current="page"{% endif %}>{{ info.label }}</a>
+        {% endfor %}
+    </nav>
+{% endblock %}
+
 {% block body %}
     {% set projectsQuickData = [] %}
     {% for p in projects %}
@@ -60,14 +68,6 @@
             data-editor-projects="{{ projectsQuickData|json_encode|e('html_attr') }}"
             data-editor-journey="{{ journeyQuickData|json_encode|e('html_attr') }}"
         >
-            <div class="studio-toolbar">
-                <nav class="admin-tabs admin-tabs--inline editor-page-tabs" aria-label="Pages du portfolio">
-                    {% for slug, info in pagesNav %}
-                        <a href="{{ path('app_admin_editor', {page: slug}) }}" class="admin-tab{% if page == slug %} is-active{% endif %}">{{ info.label }}</a>
-                    {% endfor %}
-                </nav>
-            </div>
-
             {% if page == 'accueil' %}
                 {% include 'admin/editor/_page_accueil.html.twig' %}
             {% elseif page == 'en-cuisine' %}
