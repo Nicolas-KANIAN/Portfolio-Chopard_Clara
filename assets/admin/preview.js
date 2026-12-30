@@ -1,6 +1,15 @@
 const PREVIEW_COLLAPSED_KEY = 'studio_admin_preview_collapsed';
 const PREVIEW_SPLIT_KEY = 'studio_admin_split_percent';
-const PREVIEW_TIP_KEY = 'studio_admin_preview_tip_hidden';
+const DESKTOP_VIRTUAL_WIDTH = 1280;
+
+const PAGE_LABELS = {
+    '/': 'Accueil',
+    '/en-cuisine': 'En cuisine',
+    '/a-la-carte': 'À la carte',
+    '/le-parcours': 'Le parcours',
+    '/la-reservation': 'La réservation',
+    '/mentions-legales': 'Mentions légales',
+};
 
 const withAdminPreviewParam = (rawUrl) => {
     if (!rawUrl || rawUrl.startsWith('blob:') || rawUrl.includes('/admin/cv/apercu')) return rawUrl;
@@ -21,6 +30,20 @@ const stripAdminPreviewParam = (rawUrl) => {
         return `${u.pathname}${u.search}${u.hash}`;
     } catch {
         return rawUrl;
+    }
+};
+
+const resolvePageLabel = (rawUrl, explicitLabel = '') => {
+    if (explicitLabel && explicitLabel.trim() !== '') return explicitLabel.trim();
+    const clean = stripAdminPreviewParam(rawUrl);
+    if (!clean) return 'Aperçu';
+    try {
+        const u = new URL(clean, window.location.origin);
+        if (PAGE_LABELS[u.pathname]) return PAGE_LABELS[u.pathname];
+        if (u.pathname.startsWith('/a-la-carte/')) return 'Fiche projet';
+        return u.pathname;
+    } catch {
+        return PAGE_LABELS[clean] || clean;
     }
 };
 
@@ -112,11 +135,10 @@ export function initAdminPreview() {
 
     const syncToggleButtonUI = (isVisibleDesktop) => {
         if (!toggleBtn) return;
-        const isDesktop = window.innerWidth >= 1280;
-        if (isDesktop) {
+        if (window.innerWidth >= 1280) {
             toggleBtn.setAttribute('aria-pressed', isVisibleDesktop ? 'true' : 'false');
             toggleBtn.setAttribute('aria-expanded', isVisibleDesktop ? 'true' : 'false');
-            toggleBtn.textContent = isVisibleDesktop ? 'Masquer l’aperçu' : 'Aperçu en direct';
+            toggleBtn.textContent = isVisibleDesktop ? 'Masquer l’aperçu' : 'Afficher l’aperçu';
         }
     };
 
@@ -134,24 +156,6 @@ export function initAdminPreview() {
         syncToggleButtonUI(!savedCollapsed);
     }
 
-    toggleBtn?.addEventListener('click', () => {
-        if (window.innerWidth >= 1280 && split && panel) {
-            const collapsed = split.classList.toggle('is-preview-collapsed');
-            syncToggleButtonUI(!collapsed);
-            try {
-                localStorage.setItem(PREVIEW_COLLAPSED_KEY, collapsed ? '1' : '0');
-            } catch {
-                // Ignore storage errors
-            }
-        } else {
-            const currentlyOpen = panel?.classList.contains('is-open');
-            toggleDrawerMobile(!currentlyOpen);
-        }
-    });
-
-    closeDrawerBtn?.addEventListener('click', () => toggleDrawerMobile(false));
-    backdrop?.addEventListener('click', () => toggleDrawerMobile(false));
-
     // Focus automatique au chargement via ?focus=<key>
     const focusParam = new URLSearchParams(window.location.search).get('focus');
     if (focusParam) {
@@ -163,22 +167,107 @@ export function initAdminPreview() {
 
     if (!panel) return;
 
-    // Bandeau d'astuce fermable mémorisé
-    const tip = panel.querySelector('[data-preview-tip]');
-    const tipClose = panel.querySelector('[data-preview-tip-close]');
-    if (tip) {
-        if (localStorage.getItem(PREVIEW_TIP_KEY) === '1') {
-            tip.hidden = true;
+    const iframe = panel.querySelector('[data-preview-iframe]');
+    const viewport = panel.querySelector('[data-preview-viewport]');
+    const pageNameEl = panel.querySelector('[data-preview-page-name]') || panel.querySelector('[data-preview-url]');
+    const urlLabelEl = panel.querySelector('[data-preview-url]');
+    const externalLink = panel.querySelector('[data-preview-open-tab]');
+    const refreshBtn = panel.querySelector('[data-preview-refresh]');
+    const selectModeBtn = panel.querySelector('[data-preview-select-mode]');
+    const statusBar = panel.querySelector('[data-preview-status]');
+    const statusText = panel.querySelector('[data-preview-status-text]');
+
+    let selectModeActive = Boolean(selectModeBtn && selectModeBtn.getAttribute('aria-pressed') !== 'false');
+    let lastSpotKey = null;
+    let lastSpotLabel = '';
+
+    // Barre de statut fixe en bas de l'aperçu (évite tout chevauchement sur la page prévisualisée)
+    const setPreviewStatus = (mode, message) => {
+        if (!statusBar) return;
+        statusBar.classList.remove('is-idle', 'is-hover', 'is-active');
+        statusBar.classList.add(`is-${mode}`);
+        if (statusText) {
+            statusText.textContent = message;
+        } else {
+            statusBar.textContent = message;
         }
-        tipClose?.addEventListener('click', () => {
-            tip.hidden = true;
+    };
+
+    const restoreIdleOrActiveStatus = () => {
+        if (lastSpotLabel) {
+            setPreviewStatus('active', `Modification en cours : ${lastSpotLabel}`);
+        } else if (selectModeActive) {
+            setPreviewStatus('idle', 'Sélection directe active · cliquez sur un élément pour le modifier');
+        } else {
+            setPreviewStatus('idle', 'Navigation libre dans l’aperçu');
+        }
+    };
+
+    if (statusBar && selectModeBtn) {
+        restoreIdleOrActiveStatus();
+    }
+
+    // Aperçu 100 % adaptatif :
+    // - Desktop (>= 1280px) : préserve un rendu desktop fluide à 1280px virtuels mis à l'échelle du panneau droit
+    // - Tablette / Mobile (< 1280px) : largeur naturelle 100 %, échelle 1
+    const applyViewportScale = () => {
+        if (!viewport || !iframe) return;
+        if (viewport.classList.contains('studio-preview__viewport--pdf')) return;
+        const containerWidth = viewport.clientWidth;
+        const containerHeight = viewport.clientHeight;
+        if (containerWidth <= 0 || containerHeight <= 0) return;
+
+        const isDesktop = window.innerWidth >= 1280;
+        if (isDesktop && containerWidth < DESKTOP_VIRTUAL_WIDTH) {
+            const scale = containerWidth / DESKTOP_VIRTUAL_WIDTH;
+            viewport.classList.add('is-adaptive-scaled');
+            iframe.style.width = `${DESKTOP_VIRTUAL_WIDTH}px`;
+            iframe.style.height = `${Math.ceil(containerHeight / scale)}px`;
+            iframe.style.transform = `scale(${scale.toFixed(4)})`;
+            iframe.style.transformOrigin = 'top left';
+        } else {
+            viewport.classList.remove('is-adaptive-scaled');
+            iframe.style.width = '100%';
+            iframe.style.height = '100%';
+            iframe.style.transform = 'none';
+            iframe.style.transformOrigin = 'top left';
+        }
+    };
+
+    if (viewport && iframe && typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(applyViewportScale);
+        ro.observe(viewport);
+    }
+
+    window.addEventListener('resize', applyViewportScale);
+    window.addEventListener('studio:layout-change', () => {
+        window.requestAnimationFrame(applyViewportScale);
+        window.setTimeout(applyViewportScale, 200);
+    });
+
+    toggleBtn?.addEventListener('click', () => {
+        if (window.innerWidth >= 1280 && split && panel) {
+            const collapsed = split.classList.toggle('is-preview-collapsed');
+            syncToggleButtonUI(!collapsed);
             try {
-                localStorage.setItem(PREVIEW_TIP_KEY, '1');
+                localStorage.setItem(PREVIEW_COLLAPSED_KEY, collapsed ? '1' : '0');
             } catch {
                 // Ignore storage errors
             }
-        });
-    }
+            if (!collapsed) {
+                window.requestAnimationFrame(applyViewportScale);
+            }
+        } else {
+            const currentlyOpen = panel?.classList.contains('is-open');
+            toggleDrawerMobile(!currentlyOpen);
+            if (!currentlyOpen) {
+                window.requestAnimationFrame(applyViewportScale);
+            }
+        }
+    });
+
+    closeDrawerBtn?.addEventListener('click', () => toggleDrawerMobile(false));
+    backdrop?.addEventListener('click', () => toggleDrawerMobile(false));
 
     // Séparateur central redimensionnable (desktop >= 1280px)
     const resizer = split?.querySelector('[data-split-resizer]');
@@ -202,6 +291,7 @@ export function initAdminPreview() {
             if (rect.width <= 0) return;
             const pct = Math.min(72, Math.max(34, ((event.clientX - rect.left) / rect.width) * 100));
             split.style.setProperty('--split-left', `${pct.toFixed(1)}%`);
+            applyViewportScale();
         });
         const stopDrag = () => {
             if (!isDragging) return;
@@ -216,91 +306,51 @@ export function initAdminPreview() {
                     // Ignore storage errors
                 }
             }
+            applyViewportScale();
         };
         resizer.addEventListener('pointerup', stopDrag);
         resizer.addEventListener('pointercancel', stopDrag);
     }
 
-    const iframe = panel.querySelector('[data-preview-iframe]');
-    const viewport = panel.querySelector('[data-preview-viewport]');
-    const urlLabel = panel.querySelector('[data-preview-url]');
-    const externalLink = panel.querySelector('[data-preview-open-tab]');
-    const refreshBtn = panel.querySelector('[data-preview-refresh]');
-    const selectModeBtn = panel.querySelector('[data-preview-select-mode]');
-
-    let selectModeActive = Boolean(selectModeBtn && selectModeBtn.getAttribute('aria-pressed') !== 'false');
-    let currentDevice = 'desktop';
-    let lastSpotKey = null;
-
-    // Mise à l'échelle réaliste des vues Bureau (1280px), Tablette (768px) et Mobile (390px)
-    const applyViewportScale = () => {
-        if (!viewport || !iframe) return;
-        if (viewport.classList.contains('studio-preview__viewport--pdf')) return;
-        const containerWidth = viewport.clientWidth;
-        const containerHeight = viewport.clientHeight;
-        if (containerWidth <= 0 || containerHeight <= 0) return;
-
-        let targetWidth = 0;
-        if (currentDevice === 'desktop') targetWidth = 1280;
-        else if (currentDevice === 'tablet') targetWidth = 768;
-        else targetWidth = 390;
-
-        viewport.classList.toggle('is-desktop-scaled', currentDevice === 'desktop');
-        viewport.classList.toggle('is-tablet-scaled', currentDevice === 'tablet');
-        viewport.classList.toggle('is-mobile', currentDevice === 'mobile');
-
-        if (containerWidth < targetWidth) {
-            const scale = containerWidth / targetWidth;
-            iframe.style.width = `${targetWidth}px`;
-            iframe.style.height = `${Math.ceil(containerHeight / scale)}px`;
-            iframe.style.transform = `scale(${scale.toFixed(4)})`;
-            iframe.style.transformOrigin = 'top left';
-        } else {
-            iframe.style.width = currentDevice === 'mobile' ? '390px' : (currentDevice === 'tablet' ? '768px' : '100%');
-            iframe.style.height = '100%';
-            iframe.style.transform = 'none';
-            iframe.style.transformOrigin = 'top center';
-        }
-    };
-
-    if (viewport && iframe && typeof ResizeObserver !== 'undefined') {
-        const ro = new ResizeObserver(applyViewportScale);
-        ro.observe(viewport);
-    }
-
-    panel.querySelectorAll('[data-preview-device]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            currentDevice = btn.getAttribute('data-preview-device') || 'desktop';
-            panel.querySelectorAll('[data-preview-device]').forEach((b) => b.classList.toggle('is-active', b === btn));
-            applyViewportScale();
-        });
-    });
-
     const loadPreviewUrl = (url, label = '') => {
         if (!iframe || !url) return;
         iframe.src = withAdminPreviewParam(url);
-        if (urlLabel) urlLabel.textContent = label || stripAdminPreviewParam(url);
+        const resolved = resolvePageLabel(url, label);
+        if (pageNameEl) pageNameEl.textContent = resolved;
+        if (urlLabelEl && urlLabelEl !== pageNameEl) urlLabelEl.textContent = resolved;
         if (externalLink) externalLink.href = stripAdminPreviewParam(url);
+        lastSpotKey = null;
+        lastSpotLabel = '';
+        restoreIdleOrActiveStatus();
     };
 
     panel.querySelectorAll('[data-preview-src]').forEach((btn) => {
         btn.addEventListener('click', () => {
             const url = btn.getAttribute('data-preview-src') || '';
-            loadPreviewUrl(url);
+            const explicitLabel = btn.getAttribute('data-preview-label') || btn.textContent?.trim() || '';
+            loadPreviewUrl(url, explicitLabel);
             panel.querySelectorAll('[data-preview-src]').forEach((b) => b.classList.toggle('is-active', b === btn));
         });
     });
 
+    const activatePreviewPane = (target) => {
+        if (!target) return;
+        const panes = panel.querySelectorAll('[data-preview-pane]');
+        if (panes.length === 0) return;
+        panes.forEach((pane) => {
+            pane.hidden = pane.getAttribute('data-preview-pane') !== target;
+        });
+        panel.querySelectorAll('[data-preview-pane-toggle]').forEach((b) => {
+            b.classList.toggle('is-active', b.getAttribute('data-preview-pane-toggle') === target);
+        });
+        if (target === 'page' || target === 'site') {
+            window.setTimeout(applyViewportScale, 40);
+        }
+    };
+
     panel.querySelectorAll('[data-preview-pane-toggle]').forEach((btn) => {
         btn.addEventListener('click', () => {
-            const target = btn.getAttribute('data-preview-pane-toggle');
-            panel.querySelectorAll('[data-preview-pane]').forEach((pane) => {
-                pane.hidden = pane.getAttribute('data-preview-pane') !== target;
-            });
-            panel.querySelectorAll('[data-preview-pane-toggle]').forEach((b) => b.classList.toggle('is-active', b === btn));
-            if (target === 'page') {
-                window.setTimeout(applyViewportScale, 40);
-            }
+            activatePreviewPane(btn.getAttribute('data-preview-pane-toggle'));
         });
     });
 
@@ -331,7 +381,7 @@ export function initAdminPreview() {
         }
     };
 
-    // Spotlight animé Gauche -> Droite
+    // Surbrillance éditoriale Gauche -> Droite + libellé déporté dans la barre de statut
     const spotlightInIframe = (key, flash = true) => {
         const doc = getIframeDoc();
         if (!doc || !key) return;
@@ -342,15 +392,17 @@ export function initAdminPreview() {
         if (!target) return;
 
         lastSpotKey = key;
+        lastSpotLabel = target.getAttribute('data-editable-label') || key;
         target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         target.classList.add('studio-spotlight');
         if (flash) {
             void target.offsetWidth;
             target.classList.add('studio-spotlight--flash');
         }
+        setPreviewStatus('active', `Modification en cours : ${lastSpotLabel}`);
     };
 
-    // Bouton Mode sélection (Droite -> Gauche)
+    // Mode Sélection directe (Droite -> Gauche)
     const applySelectModeToIframe = () => {
         const doc = getIframeDoc();
         if (!doc?.body) return;
@@ -362,6 +414,7 @@ export function initAdminPreview() {
         selectModeBtn.setAttribute('aria-pressed', selectModeActive ? 'true' : 'false');
         selectModeBtn.classList.toggle('is-active', selectModeActive);
         applySelectModeToIframe();
+        restoreIdleOrActiveStatus();
     });
 
     const navigateToEditable = (key, targetSpec) => {
@@ -386,6 +439,25 @@ export function initAdminPreview() {
             if (selectModeActive) {
                 event.preventDefault();
             }
+        });
+
+        doc.addEventListener('mouseover', (event) => {
+            if (!selectModeActive) return;
+            const editable = event.target.closest?.('[data-editable-key]');
+            if (!editable) return;
+            const label = editable.getAttribute('data-editable-label') || editable.getAttribute('data-editable-key') || '';
+            if (label) {
+                setPreviewStatus('hover', `Cliquer pour modifier : ${label}`);
+            }
+        });
+
+        doc.addEventListener('mouseout', (event) => {
+            if (!selectModeActive) return;
+            const editable = event.target.closest?.('[data-editable-key]');
+            if (!editable) return;
+            const related = event.relatedTarget?.closest?.('[data-editable-key]');
+            if (related === editable) return;
+            restoreIdleOrActiveStatus();
         });
 
         doc.addEventListener('click', (event) => {
@@ -434,7 +506,7 @@ export function initAdminPreview() {
     document.querySelectorAll('[data-preview-load]').forEach((btn) => {
         btn.addEventListener('click', () => {
             const url = btn.getAttribute('data-preview-load') || '';
-            const title = btn.getAttribute('data-preview-title') || url;
+            const title = btn.getAttribute('data-preview-title') || '';
             const row = btn.closest('.admin-row');
             const rowKey = row?.getAttribute('data-editable-row') || '';
             loadPreviewUrl(url, title);
@@ -442,6 +514,8 @@ export function initAdminPreview() {
             row?.classList.add('is-preview-active');
             if (rowKey) {
                 lastSpotKey = rowKey;
+                lastSpotLabel = title;
+                if (title) setPreviewStatus('active', `Modification en cours : ${title}`);
             }
             if (window.innerWidth < 1280) {
                 toggleDrawerMobile(true);
@@ -572,7 +646,7 @@ export function initAdminPreview() {
         }
     });
 
-    // Liaisons temps réel + Spotlight clignotant Gauche -> Droite
+    // Liaisons temps réel + surbrillance Gauche -> Droite
     const bindSpotlightFields = (form) => {
         if (!form) return;
         form.addEventListener('focusin', (event) => {
@@ -591,8 +665,14 @@ export function initAdminPreview() {
 
     const appearanceForm = document.querySelector('[data-appearance-form]');
     if (appearanceForm) {
-        appearanceForm.addEventListener('input', syncAppearanceToIframe);
-        appearanceForm.addEventListener('change', syncAppearanceToIframe);
+        const handleAppearanceChange = (event) => {
+            syncAppearanceToIframe();
+            if (!event.target.closest?.('[data-seo-group]')) {
+                activatePreviewPane('site');
+            }
+        };
+        appearanceForm.addEventListener('input', handleAppearanceChange);
+        appearanceForm.addEventListener('change', handleAppearanceChange);
     }
 
     const contentsForm = document.querySelector('[data-contents-form]');
@@ -609,7 +689,7 @@ export function initAdminPreview() {
     const serpPageLabel = panel.querySelector('[data-serp-page-label]');
     const seoGroups = Array.from(document.querySelectorAll('[data-seo-group]'));
 
-    const updateSerpForGroup = (group) => {
+    const updateSerpForGroup = (group, shouldSwitchPane = false) => {
         if (!group) return;
         const pageKey = group.getAttribute('data-seo-group') || 'home';
         const pageName = group.getAttribute('data-seo-label') || pageKey;
@@ -631,6 +711,9 @@ export function initAdminPreview() {
         if (serpUrl) serpUrl.textContent = `https://portfolio.chopard-clara.fr${defaultUrl}`;
         if (serpTitle) serpTitle.textContent = titleVal || defaultTitle;
         if (serpDesc) serpDesc.textContent = descVal || defaultDesc;
+        if (shouldSwitchPane) {
+            activatePreviewPane('serp');
+        }
     };
 
     seoGroups.forEach((group, index) => {
@@ -638,13 +721,13 @@ export function initAdminPreview() {
         const titleInput = group.querySelector(`[name="seo_title_${pageKey}"]`);
         const descInput = group.querySelector(`[name="seo_desc_${pageKey}"]`);
         [titleInput, descInput].forEach((input) => {
-            input?.addEventListener('focus', () => updateSerpForGroup(group));
-            input?.addEventListener('input', () => updateSerpForGroup(group));
+            input?.addEventListener('focus', () => updateSerpForGroup(group, true));
+            input?.addEventListener('input', () => updateSerpForGroup(group, true));
         });
-        group.addEventListener('click', () => updateSerpForGroup(group));
+        group.addEventListener('click', () => updateSerpForGroup(group, true));
         setCounterState(group.querySelector('[data-counter="title"]'), (titleInput?.value || '').trim().length, 60);
         setCounterState(group.querySelector('[data-counter="desc"]'), (descInput?.value || '').trim().length, 155);
-        if (index === 0) updateSerpForGroup(group);
+        if (index === 0) updateSerpForGroup(group, false);
     });
 
     // Aperçu CV PDF local (URL.createObjectURL) avant publication sur /admin/cv
@@ -661,7 +744,7 @@ export function initAdminPreview() {
             if (cvBlobUrl) URL.revokeObjectURL(cvBlobUrl);
             cvBlobUrl = URL.createObjectURL(file);
             iframe.src = cvBlobUrl;
-            if (urlLabel) urlLabel.textContent = file.name;
+            if (urlLabelEl) urlLabelEl.textContent = file.name;
             if (externalLink) externalLink.href = cvBlobUrl;
             if (cvBanner) cvBanner.hidden = false;
             panel.querySelector('[data-preview-dot]')?.classList.add('studio-preview__dot--draft');
@@ -677,7 +760,7 @@ export function initAdminPreview() {
                 iframe.src = originalCvUrl;
                 if (externalLink) externalLink.href = originalCvUrl;
             }
-            if (urlLabel) urlLabel.textContent = 'CV-Clara-Chopard.pdf';
+            if (urlLabelEl) urlLabelEl.textContent = 'CV-Clara-Chopard.pdf';
             if (cvBanner) cvBanner.hidden = true;
             panel.querySelector('[data-preview-dot]')?.classList.remove('studio-preview__dot--draft');
             const filesList = document.querySelector('[data-dropzone-files]');

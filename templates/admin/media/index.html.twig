@@ -11,37 +11,35 @@
     <div class="studio-split studio-split--inspector">
         <div class="studio-editor">
             <section class="admin-card">
-                <div class="admin-card__head">
-                    <h2>Importer des images</h2>
-                    <span class="admin-help">JPG, PNG ou WebP · max 4 Mo par fichier</span>
-                </div>
-
                 <form method="post" action="{{ path('app_admin_media_upload') }}" enctype="multipart/form-data">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('media_upload') }}">
-                    <div class="dropzone" data-dropzone>
+                    <div class="dropzone dropzone--compact" data-dropzone>
                         <input type="file" id="mediaUploadFiles" name="files[]" accept="image/jpeg,image/png,image/webp" multiple class="sr-only-input" required>
-                        <span class="dropzone__icon" aria-hidden="true">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
-                        </span>
-                        <p class="dropzone__title">Glissez vos images ici ou parcourez vos dossiers</p>
-                        <p class="dropzone__hint">Sélection multiple prise en charge avec aperçu instantané</p>
-                        <label for="mediaUploadFiles" class="btn-secondary admin-btn--sm">Parcourir mes fichiers</label>
+                        <div class="dropzone__copy">
+                            <span class="dropzone__icon" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+                            </span>
+                            <div>
+                                <p class="dropzone__title">Glissez vos images ici pour les importer</p>
+                                <p class="dropzone__hint">JPG, PNG ou WebP · max 4 Mo par fichier</p>
+                            </div>
+                        </div>
+                        <div class="admin-row__actions">
+                            <select name="folder" class="admin-select" aria-label="Dossier de rangement">
+                                <option value="projects">Dossier Projets</option>
+                                <option value="parcours">Dossier Parcours</option>
+                            </select>
+                            <label for="mediaUploadFiles" class="btn-secondary admin-btn--sm">Parcourir</label>
+                            <button type="submit" class="btn-primary admin-btn--sm">Importer</button>
+                        </div>
                         <div class="dropzone__files" data-dropzone-files hidden></div>
-                    </div>
-
-                    <div class="media-upload-toolbar">
-                        <select name="folder" class="admin-select" aria-label="Dossier de rangement">
-                            <option value="projects">Dossier Projets</option>
-                            <option value="parcours">Dossier Parcours</option>
-                        </select>
-                        <button type="submit" class="btn-primary">Importer dans la médiathèque</button>
                     </div>
                 </form>
             </section>
 
             <section class="admin-card">
                 <div class="admin-card__head">
-                    <nav class="admin-tabs admin-tabs--flush" aria-label="Filtrer la médiathèque">
+                    <nav class="admin-tabs admin-tabs--inline" aria-label="Filtrer la médiathèque">
                         <a href="{{ path('app_admin_medias', {filtre: 'all', q: query}) }}" class="admin-tab{% if scope == 'all' %} is-active{% endif %}" data-media-scope-tab="all">Tout ({{ uploadsCount + siteCount }})</a>
                         <a href="{{ path('app_admin_medias', {filtre: 'uploads', q: query}) }}" class="admin-tab{% if scope == 'uploads' %} is-active{% endif %}" data-media-scope-tab="uploads">Mes imports ({{ uploadsCount }})</a>
                         <a href="{{ path('app_admin_medias', {filtre: 'site', q: query}) }}" class="admin-tab{% if scope == 'site' %} is-active{% endif %}" data-media-scope-tab="site">Images d’origine ({{ siteCount }})</a>
@@ -86,6 +84,7 @@
                             </button>
                         {% endfor %}
                     </div>
+                    <p class="admin-empty" data-media-empty hidden>Aucune image ne correspond à votre recherche.</p>
                 {% endif %}
             </section>
         </div>
@@ -93,22 +92,24 @@
         <div class="studio-resizer" data-split-resizer aria-hidden="true"></div>
 
         <aside class="studio-preview" data-studio-preview aria-label="Inspecteur d’image">
-            <div class="studio-preview-card">
+            <div class="studio-preview-card studio-preview-card--fill">
                 <div class="studio-preview__bar">
                     <div class="studio-preview__title-group">
                         <span class="studio-preview__dot" aria-hidden="true"></span>
-                        <span class="studio-preview__label">Inspecteur</span>
+                        <span class="studio-preview__page-name">Inspecteur</span>
                     </div>
                     <div class="studio-preview__tools">
-                        <a href="#" class="btn-icon" data-insp-open target="_blank" rel="noopener noreferrer" title="Ouvrir en grand" aria-label="Ouvrir en grand">↗</a>
+                        <a href="#" class="btn-icon" data-insp-open target="_blank" rel="noopener noreferrer" title="Ouvrir en grand" aria-label="Ouvrir en grand">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                        </a>
                         <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer l’inspecteur">×</button>
                     </div>
                 </div>
                 <div class="studio-preview__body">
-                    <p class="admin-empty" data-inspector-empty{% if items is not empty %} hidden{% endif %}>Sélectionnez une image pour voir ses détails.</p>
+                    <p class="admin-empty" data-inspector-empty{% if items is not empty %} hidden{% endif %}>Sélectionnez une image pour afficher ses détails.</p>
                     <div data-inspector-body{% if items is empty %} hidden{% endif %}>
                         <img src="" alt="" class="media-inspector__image" data-insp-img>
-                        <h3 class="admin-row__title" data-insp-name style="word-break: break-all;"></h3>
+                        <h3 class="admin-row__title media-inspector__title" data-insp-name></h3>
                         <div class="status-list media-inspector__meta">
                             <div class="status-row">
                                 <span class="status-row__label">Dimensions</span>
@@ -123,15 +124,15 @@
                                 <span class="status-row__value" data-insp-folder></span>
                             </div>
                         </div>
-                        <div class="admin-field" style="margin-bottom: 0.9rem;">
-                            <label for="insp-path-field">Chemin interne</label>
+                        <div class="admin-field media-inspector__field">
+                            <label for="insp-path-field">Référence du fichier</label>
                             <div class="admin-row__actions">
                                 <input type="text" id="insp-path-field" readonly data-insp-path>
                                 <button type="button" class="btn-secondary admin-btn--sm" data-insp-copy>Copier</button>
                             </div>
                         </div>
-                        <div data-insp-usages-wrap hidden style="margin-bottom: 1rem;">
-                            <strong style="font-size: 0.82rem;">Utilisée dans :</strong>
+                        <div class="media-inspector__usages-wrap" data-insp-usages-wrap hidden>
+                            <strong class="media-inspector__usages-label">Utilisée dans :</strong>
                             <ul class="media-inspector__usages" data-insp-usages></ul>
                         </div>
                         <form method="post" action="{{ path('app_admin_media_delete') }}" data-insp-delete-form data-confirm="Supprimer définitivement cette image ?" hidden>

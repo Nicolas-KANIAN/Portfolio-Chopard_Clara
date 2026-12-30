@@ -173,6 +173,11 @@ final class AdminDashboardTest extends WebTestCase
             $html = (string) $resp->getContent();
             self::assertStringNotContainsString('onclick=', $html, "Handler inline onclick détecté sur {$adminUrl}.");
             self::assertStringNotContainsString('onchange=', $html, "Handler inline onchange détecté sur {$adminUrl}.");
+            self::assertStringNotContainsString('style="', $html, "Attribut style inline détecté sur {$adminUrl}.");
+            self::assertStringNotContainsString('data-preview-device', $html, "Sélecteur manuel data-preview-device résiduel sur {$adminUrl}.");
+            self::assertStringNotContainsString('>Bureau<', $html, "Ancien bouton Bureau détecté sur {$adminUrl}.");
+            self::assertStringNotContainsString('>Tablette<', $html, "Ancien bouton Tablette détecté sur {$adminUrl}.");
+            self::assertStringNotContainsString('>390px<', $html, "Ancien bouton 390px détecté sur {$adminUrl}.");
         }
 
         // Aperçu inline du CV PDF réservé à ROLE_ADMIN
@@ -184,10 +189,14 @@ final class AdminDashboardTest extends WebTestCase
         self::assertSame('SAMEORIGIN', $cvPreviewResp->headers->get('X-Frame-Options'));
         self::assertStringContainsString('no-store', (string) $cvPreviewResp->headers->get('Cache-Control'));
 
-        // Présence des panneaux d'aperçu temps réel et contrôles CSS custom
+        // Présence des panneaux d'aperçu temps réel adaptatifs et contrôles CSS custom
         $dashCrawler = $client->request('GET', '/admin');
         self::assertSame(1, $dashCrawler->filter('[data-studio-preview]')->count());
         self::assertSame(1, $dashCrawler->filter('[data-split-resizer]')->count());
+        self::assertSame(1, $dashCrawler->filter('[data-preview-adaptive]')->count());
+        self::assertSame(1, $dashCrawler->filter('[data-preview-status]')->count());
+        self::assertSame('Accueil', trim($dashCrawler->filter('[data-preview-page-name]')->text()));
+        self::assertSame(0, $dashCrawler->filter('.preview-tip')->count());
         self::assertSame(1, $dashCrawler->filter('iframe[src="/?admin_preview=1"]')->count());
         self::assertSame(6, $dashCrawler->filter('.admin-shortcut')->count());
         self::assertGreaterThanOrEqual(1, $dashCrawler->filter('[data-quick-search]')->count());
@@ -195,12 +204,19 @@ final class AdminDashboardTest extends WebTestCase
 
         $contentsCrawler = $client->request('GET', '/admin/contenus?onglet=accueil');
         self::assertSame(1, $contentsCrawler->filter('[data-studio-preview]')->count());
+        self::assertSame(1, $contentsCrawler->filter('[data-preview-adaptive]')->count());
+        self::assertSame('Accueil', trim($contentsCrawler->filter('[data-preview-page-name]')->text()));
         self::assertSame(1, $contentsCrawler->filter('[data-contents-form]')->count());
         self::assertSame(1, $contentsCrawler->filter('[data-preview-select-mode]')->count());
+        self::assertStringContainsString('Sélection directe', $contentsCrawler->filter('[data-preview-select-mode]')->text());
+        self::assertSame(1, $contentsCrawler->filter('[data-preview-status]')->count());
+        self::assertSame(0, $contentsCrawler->filter('.preview-tip')->count());
         self::assertSame(1, $contentsCrawler->filter('[data-reset-dirty]')->count());
 
         $appearanceCrawler = $client->request('GET', '/admin/apparence');
         self::assertSame(1, $appearanceCrawler->filter('[data-studio-preview]')->count());
+        self::assertSame(1, $appearanceCrawler->filter('[data-preview-adaptive]')->count());
+        self::assertSame('Accueil', trim($appearanceCrawler->filter('[data-preview-page-name]')->text()));
         self::assertSame(1, $appearanceCrawler->filter('.serp-card [data-serp-title]')->count());
         self::assertGreaterThanOrEqual(2, $appearanceCrawler->filter('.toggle-switch')->count());
 

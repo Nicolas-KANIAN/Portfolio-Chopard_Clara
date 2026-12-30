@@ -10,22 +10,26 @@
 {% block body %}
     <div class="studio-split">
         <div class="studio-editor">
-            <form method="post" enctype="multipart/form-data" data-dirty-form data-live-card-form>
+            <form method="post" enctype="multipart/form-data" class="studio-editor__form" data-dirty-form data-live-card-form>
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token(isNew ? 'journey_new' : 'journey_edit_' ~ entry.id) }}">
 
-                <div class="admin-sticky-save" data-sticky-save>
-                    <span class="admin-sticky-save__state" data-dirty-indicator>Tout est enregistré</span>
-                    <div class="admin-row__actions">
+                <div class="studio-toolbar" data-sticky-save>
+                    <div class="studio-toolbar__left">
                         <a href="{{ path('app_admin_journey') }}" class="btn-ghost admin-btn--sm">← Parcours</a>
+                        <span class="studio-toolbar__state" data-dirty-indicator>Enregistré</span>
+                    </div>
+                    <div class="studio-toolbar__right">
                         <button type="button" class="btn-ghost admin-btn--sm btn-reset-dirty" data-reset-dirty hidden>Annuler</button>
-                        <span class="admin-kbd">Ctrl+S</span>
-                        <button type="submit" class="btn-primary admin-btn--sm">{{ isNew ? 'Ajouter' : 'Enregistrer' }}</button>
+                        <button type="submit" class="btn-save" data-save-btn title="Enregistrer (Ctrl+S)">
+                            <span>{{ isNew ? 'Ajouter' : 'Enregistrer' }}</span>
+                            <kbd class="btn-kbd" aria-hidden="true">Ctrl S</kbd>
+                        </button>
                     </div>
                 </div>
 
                 <section class="admin-card">
                     <div class="admin-card__head">
-                        <h2>{{ isNew ? 'Nouvelle expérience ou formation' : entry.title }}</h2>
+                        <h2>Informations de l’étape</h2>
                     </div>
 
                     <div class="admin-form-grid">
@@ -57,7 +61,14 @@
                             <label for="badge">Badge optionnel</label>
                             <input type="text" id="badge" name="badge" value="{{ entry.badge }}" placeholder="Ex. Stage à venir · 2027">
                         </div>
+                    </div>
+                </section>
 
+                <section class="admin-card">
+                    <div class="admin-card__head">
+                        <h2>Points clés et compétences</h2>
+                    </div>
+                    <div class="admin-form-grid">
                         <div class="admin-field admin-field--full">
                             <label for="bullets">Points clés (une puce par ligne)</label>
                             <textarea id="bullets" name="bullets" rows="5">{{ bulletsText }}</textarea>
@@ -67,7 +78,14 @@
                             <label for="skills">Compétences (séparées par des virgules, optionnel)</label>
                             <input type="text" id="skills" name="skills" value="{{ skillsText }}" placeholder="Vente, Relation client, Travail d’équipe">
                         </div>
+                    </div>
+                </section>
 
+                <section class="admin-card">
+                    <div class="admin-card__head">
+                        <h2>Photo et visibilité</h2>
+                    </div>
+                    <div class="admin-form-grid">
                         <div class="admin-field" data-media-field>
                             <label for="imageFile">Photo (JPG, PNG, WebP, max 4 Mo)</label>
                             <div class="dropzone" data-dropzone data-dropzone-preview-target="#journey-preview-img">
@@ -81,7 +99,9 @@
                                 <div class="dropzone__files" data-dropzone-files hidden></div>
                             </div>
                             <input type="hidden" id="journey-image-input" name="imagePath" value="{{ entry.image|default('') }}" data-media-target-input>
-                            <img src="{{ entry.image ? media_url(entry.image) : '' }}" id="journey-preview-img" alt="Aperçu photo" class="admin-preview" data-media-target-preview{% if not entry.image %} hidden{% endif %}>
+                            <div class="admin-media-preview-box">
+                                <img src="{{ entry.image ? media_url(entry.image) : '' }}" id="journey-preview-img" alt="Aperçu photo" data-media-target-preview{% if not entry.image %} hidden{% endif %}>
+                            </div>
                             {% if entry.image %}
                                 <label class="toggle-switch">
                                     <input type="checkbox" class="toggle-switch__input" name="removeImage" value="1">
@@ -94,25 +114,19 @@
                         <div class="admin-field">
                             <label for="imageAlt">Description de la photo (texte alternatif)</label>
                             <input type="text" id="imageAlt" name="imageAlt" value="{{ entry.imageAlt }}">
-                        </div>
 
-                        <div class="admin-field admin-field--full">
-                            <label class="toggle-switch">
+                            <label class="toggle-switch admin-label--spaced">
                                 <input type="checkbox" class="toggle-switch__input" name="isUpcoming" value="1"{% if entry.isUpcoming %} checked{% endif %}>
                                 <span class="toggle-switch__track" aria-hidden="true"><span class="toggle-switch__thumb"></span></span>
-                                <span>Mettre en avant comme stage ou projet à venir (bordure dorée)</span>
+                                <span>Mettre en avant (bordure dorée)</span>
                             </label>
-                        </div>
 
-                        <div class="admin-field admin-field--full">
                             <label class="toggle-switch">
                                 <input type="checkbox" class="toggle-switch__input" name="isPortrait" value="1"{% if entry.isPortrait %} checked{% endif %}>
                                 <span class="toggle-switch__track" aria-hidden="true"><span class="toggle-switch__thumb"></span></span>
                                 <span>Photo au format portrait</span>
                             </label>
-                        </div>
 
-                        <div class="admin-field admin-field--full">
                             <label class="toggle-switch">
                                 <input type="checkbox" class="toggle-switch__input" name="isPublished" value="1"{% if entry.isPublished %} checked{% endif %}>
                                 <span class="toggle-switch__track" aria-hidden="true"><span class="toggle-switch__thumb"></span></span>
@@ -136,10 +150,12 @@
                 <div class="studio-preview__bar">
                     <div class="studio-preview__title-group">
                         <span class="studio-preview__dot" aria-hidden="true"></span>
-                        <span class="studio-preview__label">Aperçu</span>
+                        <span class="studio-preview__page-name" data-preview-page-name>{{ entry.title ?: 'Le parcours' }}</span>
                     </div>
                     <div class="studio-preview__tools">
-                        <a href="{{ path('app_journey') }}" class="btn-icon" target="_blank" rel="noopener noreferrer" title="Ouvrir Le parcours" aria-label="Ouvrir Le parcours">↗</a>
+                        <a href="{{ path('app_journey') }}" class="btn-icon" target="_blank" rel="noopener noreferrer" title="Ouvrir Le parcours" aria-label="Ouvrir Le parcours">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                        </a>
                         <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer l’aperçu">×</button>
                     </div>
                 </div>
@@ -166,8 +182,12 @@
                     </div>
                 </div>
                 <div class="studio-preview__pane" data-preview-pane="page" hidden>
-                    <div class="studio-preview__viewport" data-preview-viewport>
+                    <div class="studio-preview__viewport" data-preview-viewport data-preview-adaptive>
                         <iframe src="{{ path('app_journey', {admin_preview: 1}) }}" title="Page Le parcours" class="studio-preview__iframe" data-preview-iframe loading="lazy"></iframe>
+                    </div>
+                    <div class="studio-preview__status is-idle" data-preview-status aria-live="polite">
+                        <span class="studio-preview__status-dot" aria-hidden="true"></span>
+                        <span class="studio-preview__status-text" data-preview-status-text>Enregistrez vos modifications pour actualiser la page publiée</span>
                     </div>
                 </div>
             </div>

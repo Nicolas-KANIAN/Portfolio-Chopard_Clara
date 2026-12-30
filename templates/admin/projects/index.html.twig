@@ -1,7 +1,7 @@
 {% extends 'admin/base_admin.html.twig' %}
 
-{% block title %}Projets (À la carte) | Administration{% endblock %}
-{% block page_title %}Projets (À la carte){% endblock %}
+{% block title %}Projets | Administration{% endblock %}
+{% block page_title %}Projets{% endblock %}
 
 {% block topbar_actions %}
     <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open>Masquer l’aperçu</button>
@@ -21,7 +21,7 @@
         <div class="studio-editor">
             <section class="admin-card">
                 <div class="admin-card__head">
-                    <h2>Liste des réalisations ({{ projects|length }})</h2>
+                    <h2>Réalisations ({{ projects|length }})</h2>
                     <div class="admin-row__actions">
                         <input type="search" class="admin-search" placeholder="Filtrer les projets…" data-client-filter-input="projects-list" aria-label="Filtrer les projets">
                         <a href="{{ path('app_admin_project_new') }}" class="btn-primary admin-btn--sm">+ Nouveau projet</a>
@@ -51,31 +51,45 @@
                                 </div>
 
                                 <div class="admin-row__actions">
-                                    <form method="post" action="{{ path('app_admin_project_move', {id: project.id, direction: 'up'}) }}" class="admin-inline-form">
-                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_move_' ~ project.id) }}">
-                                        <button type="submit" class="btn-icon" title="Monter" aria-label="Monter {{ project.title }}"{% if loop.first %} disabled{% endif %}>↑</button>
-                                    </form>
-
-                                    <form method="post" action="{{ path('app_admin_project_move', {id: project.id, direction: 'down'}) }}" class="admin-inline-form">
-                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_move_' ~ project.id) }}">
-                                        <button type="submit" class="btn-icon" title="Descendre" aria-label="Descendre {{ project.title }}"{% if loop.last %} disabled{% endif %}>↓</button>
-                                    </form>
-
-                                    <form method="post" action="{{ path('app_admin_project_toggle', {id: project.id}) }}" class="admin-inline-form">
-                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_toggle_' ~ project.id) }}">
-                                        <button type="submit" class="btn-secondary admin-btn--sm">{{ project.published ? 'Masquer' : 'Publier' }}</button>
-                                    </form>
-
-                                    {% if project.published %}
-                                        <button type="button" class="btn-ghost admin-btn--sm" data-preview-load="{{ path('app_project_show', {slug: project.slug}) }}" data-preview-title="{{ project.title }}">Aperçu</button>
-                                    {% endif %}
-
                                     <a href="{{ path('app_admin_project_edit', {id: project.id}) }}" class="btn-primary admin-btn--sm">Modifier</a>
 
-                                    <form method="post" action="{{ path('app_admin_project_delete', {id: project.id}) }}" class="admin-inline-form" data-confirm="Supprimer définitivement le projet « {{ project.title }} » ?">
-                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_delete_' ~ project.id) }}">
-                                        <button type="submit" class="btn-danger admin-btn--sm">Supprimer</button>
-                                    </form>
+                                    <div class="admin-action-group" role="group" aria-label="Actions secondaires pour {{ project.title }}">
+                                        {% if project.published %}
+                                            <button type="button" class="btn-icon" data-preview-load="{{ path('app_project_show', {slug: project.slug}) }}" data-preview-title="{{ project.title }}" title="Aperçu à droite" aria-label="Aperçu de {{ project.title }}">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M14 4v16"/></svg>
+                                            </button>
+                                        {% endif %}
+
+                                        <form method="post" action="{{ path('app_admin_project_move', {id: project.id, direction: 'up'}) }}" class="admin-inline-form">
+                                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_move_' ~ project.id) }}">
+                                            <button type="submit" class="btn-icon" title="Monter" aria-label="Monter {{ project.title }}"{% if loop.first %} disabled{% endif %}>↑</button>
+                                        </form>
+
+                                        <form method="post" action="{{ path('app_admin_project_move', {id: project.id, direction: 'down'}) }}" class="admin-inline-form">
+                                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_move_' ~ project.id) }}">
+                                            <button type="submit" class="btn-icon" title="Descendre" aria-label="Descendre {{ project.title }}"{% if loop.last %} disabled{% endif %}>↓</button>
+                                        </form>
+
+                                        <form method="post" action="{{ path('app_admin_project_toggle', {id: project.id}) }}" class="admin-inline-form">
+                                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_toggle_' ~ project.id) }}">
+                                            <button type="submit" class="btn-icon" title="{{ project.published ? 'Masquer (passer en brouillon)' : 'Publier sur le site' }}" aria-label="{{ project.published ? 'Masquer ' ~ project.title : 'Publier ' ~ project.title }}">
+                                                {% if project.published %}
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                                {% else %}
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+                                                {% endif %}
+                                            </button>
+                                        </form>
+
+                                        <span class="admin-action-sep" aria-hidden="true"></span>
+
+                                        <form method="post" action="{{ path('app_admin_project_delete', {id: project.id}) }}" class="admin-inline-form" data-confirm="Supprimer définitivement le projet « {{ project.title }} » ?">
+                                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_delete_' ~ project.id) }}">
+                                            <button type="submit" class="btn-icon btn-icon--danger" title="Supprimer" aria-label="Supprimer {{ project.title }}">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                            </button>
+                                        </form>
+                                    </div>
                                 </div>
                             </article>
                         {% endfor %}
@@ -91,23 +105,28 @@
                 <div class="studio-preview__bar">
                     <div class="studio-preview__title-group">
                         <span class="studio-preview__dot" aria-hidden="true"></span>
-                        <span class="studio-preview__label">Aperçu projet</span>
-                        <span class="studio-preview__url" data-preview-url>{{ firstPublished ? firstPublished.title : '/a-la-carte' }}</span>
+                        <span class="studio-preview__page-name" data-preview-page-name>{{ firstPublished ? firstPublished.title : 'À la carte' }}</span>
                     </div>
                     <div class="studio-preview__tools">
-                        <button type="button" class="btn-secondary admin-btn--sm btn-select-mode is-active" aria-pressed="true" data-preview-select-mode title="Cliquez sur un élément pour le modifier">Pointer</button>
-                        <button type="button" class="btn-ghost admin-btn--sm is-active" data-preview-device="desktop">Bureau</button>
-                        <button type="button" class="btn-ghost admin-btn--sm" data-preview-device="tablet">Tablette</button>
-                        <button type="button" class="btn-ghost admin-btn--sm" data-preview-device="mobile">390px</button>
+                        <button type="button" class="btn-select-mode is-active" aria-pressed="true" data-preview-select-mode title="Cliquer directement sur un élément pour le modifier">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
+                            <span>Sélection directe</span>
+                        </button>
                         <button type="button" class="btn-icon" data-preview-refresh title="Actualiser l’aperçu" aria-label="Actualiser l’aperçu">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
                         </button>
-                        <a href="{{ defaultPreviewUrl }}" class="btn-icon" data-preview-open-tab target="_blank" rel="noopener noreferrer" title="Ouvrir dans un nouvel onglet" aria-label="Ouvrir dans un nouvel onglet">↗</a>
+                        <a href="{{ defaultPreviewUrl }}" class="btn-icon" data-preview-open-tab target="_blank" rel="noopener noreferrer" title="Ouvrir dans un onglet" aria-label="Ouvrir dans un onglet">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                        </a>
                         <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer l’aperçu">×</button>
                     </div>
                 </div>
-                <div class="studio-preview__viewport" data-preview-viewport>
+                <div class="studio-preview__viewport" data-preview-viewport data-preview-adaptive>
                     <iframe src="{{ defaultPreviewIframeUrl }}" title="Aperçu en direct du projet" class="studio-preview__iframe" data-preview-iframe></iframe>
+                </div>
+                <div class="studio-preview__status is-idle" data-preview-status aria-live="polite">
+                    <span class="studio-preview__status-dot" aria-hidden="true"></span>
+                    <span class="studio-preview__status-text" data-preview-status-text>Glissez ⋮⋮ pour réorganiser · cliquez un élément à droite pour l’éditer</span>
                 </div>
             </div>
         </aside>

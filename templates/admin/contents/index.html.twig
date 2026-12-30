@@ -1,7 +1,7 @@
 {% extends 'admin/base_admin.html.twig' %}
 
 {% block title %}Textes et pages | Administration{% endblock %}
-{% block page_title %}Textes, photos fixes et pages{% endblock %}
+{% block page_title %}Textes et pages{% endblock %}
 
 {% block topbar_actions %}
     <button type="button" class="btn-secondary admin-btn--sm admin-preview-toggle-btn" aria-pressed="true" aria-expanded="true" data-preview-drawer-open>Masquer l’aperçu</button>
@@ -9,35 +9,39 @@
 
 {% block body %}
     {% set previewUrl = tab == 'accueil' ? path('app_home') : (tab == 'cuisine' ? path('app_about') : path('app_journey')) %}
+    {% set previewPageName = tab == 'accueil' ? 'Accueil' : (tab == 'cuisine' ? 'En cuisine' : 'Le parcours') %}
     {% set previewIframeUrl = tab == 'accueil' ? path('app_home', {admin_preview: 1}) : (tab == 'cuisine' ? path('app_about', {admin_preview: 1}) : path('app_journey', {admin_preview: 1})) %}
     {% set returnParam = app.request.query.get('retour') %}
     {% set formAction = returnParam ? path('app_admin_contents', {onglet: tab, retour: returnParam}) : path('app_admin_contents', {onglet: tab}) %}
 
-    <nav class="admin-tabs" aria-label="Sections de contenu">
-        <a href="{{ path('app_admin_contents', {onglet: 'accueil'}) }}" class="admin-tab{% if tab == 'accueil' %} is-active{% endif %}">Accueil</a>
-        <a href="{{ path('app_admin_contents', {onglet: 'cuisine'}) }}" class="admin-tab{% if tab == 'cuisine' %} is-active{% endif %}">En cuisine</a>
-        <a href="{{ path('app_admin_contents', {onglet: 'coordonnees'}) }}" class="admin-tab{% if tab == 'coordonnees' %} is-active{% endif %}">Coordonnées et Parcours</a>
-    </nav>
-
     <div class="studio-split">
         <div class="studio-editor">
-            <form method="post" action="{{ formAction }}" data-dirty-form data-contents-form data-contents-tab="{{ tab }}">
+            <form method="post" action="{{ formAction }}" class="studio-editor__form" data-dirty-form data-contents-form data-contents-tab="{{ tab }}">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('contents_' ~ tab) }}">
 
-                <div class="admin-sticky-save" data-sticky-save>
-                    <span class="admin-sticky-save__state" data-dirty-indicator>Tout est enregistré</span>
-                    <div class="admin-row__actions">
+                <div class="studio-toolbar" data-sticky-save>
+                    <div class="studio-toolbar__left">
+                        <nav class="admin-tabs admin-tabs--inline" aria-label="Sections de contenu">
+                            <a href="{{ path('app_admin_contents', {onglet: 'accueil'}) }}" class="admin-tab{% if tab == 'accueil' %} is-active{% endif %}">Accueil</a>
+                            <a href="{{ path('app_admin_contents', {onglet: 'cuisine'}) }}" class="admin-tab{% if tab == 'cuisine' %} is-active{% endif %}">En cuisine</a>
+                            <a href="{{ path('app_admin_contents', {onglet: 'coordonnees'}) }}" class="admin-tab{% if tab == 'coordonnees' %} is-active{% endif %}">Coordonnées et Parcours</a>
+                        </nav>
+                    </div>
+                    <div class="studio-toolbar__right">
+                        <span class="studio-toolbar__state" data-dirty-indicator>Enregistré</span>
                         <button type="button" class="btn-ghost admin-btn--sm btn-reset-dirty" data-reset-dirty hidden>Annuler</button>
-                        <span class="admin-kbd">Ctrl+S</span>
-                        <button type="submit" class="btn-primary admin-btn--sm">Enregistrer</button>
+                        <button type="submit" class="btn-save" data-save-btn title="Enregistrer (Ctrl+S)">
+                            <span>Enregistrer</span>
+                            <kbd class="btn-kbd" aria-hidden="true">Ctrl S</kbd>
+                        </button>
                     </div>
                 </div>
 
                 {% if tab == 'accueil' %}
                     <section class="admin-card">
                         <div class="admin-card__head">
-                            <h2>En-tête de la page d’accueil</h2>
-                            <span class="admin-help">Le premier texte visible quand un visiteur arrive sur votre site.</span>
+                            <h2>Ouverture de la page d’accueil</h2>
+                            <span class="admin-help">Premier texte visible à l’arrivée sur le site.</span>
                         </div>
                         <div class="admin-form-grid">
                             <div class="admin-field">
@@ -69,7 +73,7 @@
                                 <input type="text" id="status_short" name="status_short" value="{{ status.shortLabel|default('') }}">
                             </div>
                             <div class="admin-field">
-                                <label for="status_contact_title">Titre dans la page Contact</label>
+                                <label for="status_contact_title">Titre dans La réservation</label>
                                 <input type="text" id="status_contact_title" name="status_contact_title" value="{{ status.contactTitle|default('') }}">
                             </div>
                             <div class="admin-field admin-field--full">
@@ -92,10 +96,12 @@
                                 <div class="admin-photo-card" data-media-field>
                                     <strong>{{ label }}</strong>
                                     <input type="hidden" id="bio-img-{{ key }}" name="bio_img_{{ key }}" value="{{ bioImages[key] }}" data-media-target-input>
-                                    <img src="{{ media_url(bioImages[key]) }}" alt="{{ label }}" class="admin-preview" data-media-target-preview>
-                                    <div class="admin-row__actions">
-                                        <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="bio-img-{{ key }}">Changer</button>
-                                        <button type="button" class="btn-ghost admin-btn--sm" data-reset-media="bio-img-{{ key }}" data-default-path="{{ bioDefaultImages[key] }}" data-default-url="{{ media_url(bioDefaultImages[key]) }}">Défaut</button>
+                                    <div class="admin-media-preview-box">
+                                        <img src="{{ media_url(bioImages[key]) }}" alt="{{ label }}" data-media-target-preview>
+                                    </div>
+                                    <div class="admin-row__actions admin-row__actions--start">
+                                        <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="bio-img-{{ key }}">Changer la photo</button>
+                                        <button type="button" class="btn-ghost admin-btn--sm" data-reset-media="bio-img-{{ key }}" data-default-path="{{ bioDefaultImages[key] }}" data-default-url="{{ media_url(bioDefaultImages[key]) }}" title="Restaurer la photo d’origine">Défaut</button>
                                     </div>
                                 </div>
                             {% endfor %}
@@ -113,7 +119,7 @@
                             </div>
                             <div class="admin-field admin-field--full">
                                 <label for="bio_paragraphs">Paragraphes</label>
-                                <textarea id="bio_paragraphs" name="bio_paragraphs" rows="10">{{ bioText }}</textarea>
+                                <textarea id="bio_paragraphs" name="bio_paragraphs" rows="8">{{ bioText }}</textarea>
                                 <span class="admin-help">Laissez une ligne vide entre deux paragraphes.</span>
                             </div>
                         </div>
@@ -128,7 +134,7 @@
                                 <div class="admin-field">
                                     <label for="skill_title_{{ loop.index0 }}">Titre colonne {{ loop.index }}</label>
                                     <input type="text" id="skill_title_{{ loop.index0 }}" name="skill_title_{{ loop.index0 }}" value="{{ col.title }}">
-                                    <label for="skill_items_{{ loop.index0 }}">Éléments (un par ligne)</label>
+                                    <label for="skill_items_{{ loop.index0 }}" class="admin-label--spaced">Éléments (un par ligne)</label>
                                     <textarea id="skill_items_{{ loop.index0 }}" name="skill_items_{{ loop.index0 }}" rows="5">{{ col.items }}</textarea>
                                 </div>
                             {% endfor %}
@@ -143,21 +149,23 @@
                             <div class="admin-field" data-media-field>
                                 <label>Photo portrait (colonne gauche)</label>
                                 <input type="hidden" id="about-intro-photo" name="about_intro_photo" value="{{ about.introPhoto|default(aboutDefaultIntroPhoto) }}" data-media-target-input>
-                                <img src="{{ media_url(about.introPhoto|default(aboutDefaultIntroPhoto)) }}" alt="Portrait En cuisine" class="admin-preview" data-media-target-preview>
-                                <div class="admin-row__actions">
-                                    <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="about-intro-photo">Changer</button>
+                                <div class="admin-media-preview-box">
+                                    <img src="{{ media_url(about.introPhoto|default(aboutDefaultIntroPhoto)) }}" alt="Portrait En cuisine" data-media-target-preview>
+                                </div>
+                                <div class="admin-row__actions admin-row__actions--start">
+                                    <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="about-intro-photo">Changer la photo</button>
                                     <button type="button" class="btn-ghost admin-btn--sm" data-reset-media="about-intro-photo" data-default-path="{{ aboutDefaultIntroPhoto }}" data-default-url="{{ media_url(aboutDefaultIntroPhoto) }}">Défaut</button>
                                 </div>
                             </div>
                             <div class="admin-field">
                                 <label for="about_subtitle">Sous-titre de la page</label>
                                 <input type="text" id="about_subtitle" name="about_subtitle" value="{{ about.subtitle|default('') }}">
-                                <label for="about_intro_photo_alt">Description de la photo</label>
+                                <label for="about_intro_photo_alt" class="admin-label--spaced">Description de la photo</label>
                                 <input type="text" id="about_intro_photo_alt" name="about_intro_photo_alt" value="{{ about.introPhotoAlt|default('') }}">
                             </div>
                             <div class="admin-field admin-field--full">
                                 <label for="about_presentation">Paragraphes de présentation</label>
-                                <textarea id="about_presentation" name="about_presentation" rows="9">{{ aboutPresentationText }}</textarea>
+                                <textarea id="about_presentation" name="about_presentation" rows="8">{{ aboutPresentationText }}</textarea>
                                 <span class="admin-help">Laissez une ligne vide entre deux paragraphes.</span>
                             </div>
                         </div>
@@ -173,11 +181,13 @@
                                 <div class="admin-field" data-media-field>
                                     <label for="hat_title_{{ idx }}">Titre casquette {{ loop.index }}</label>
                                     <input type="text" id="hat_title_{{ idx }}" name="hat_title_{{ idx }}" value="{{ hat.title }}">
-                                    <label for="hat_text_{{ idx }}">Description</label>
-                                    <textarea id="hat_text_{{ idx }}" name="hat_text_{{ idx }}" rows="4">{{ hat.text }}</textarea>
+                                    <label for="hat_text_{{ idx }}" class="admin-label--spaced">Description</label>
+                                    <textarea id="hat_text_{{ idx }}" name="hat_text_{{ idx }}" rows="3">{{ hat.text }}</textarea>
                                     <input type="hidden" id="hat-img-{{ idx }}" name="hat_image_{{ idx }}" value="{{ hat.image }}" data-media-target-input>
-                                    <img src="{{ media_url(hat.image) }}" alt="{{ hat.title }}" class="admin-preview" data-media-target-preview>
-                                    <div class="admin-row__actions">
+                                    <div class="admin-media-preview-box">
+                                        <img src="{{ media_url(hat.image) }}" alt="{{ hat.title }}" data-media-target-preview>
+                                    </div>
+                                    <div class="admin-row__actions admin-row__actions--start">
                                         <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="hat-img-{{ idx }}">Changer la photo</button>
                                     </div>
                                 </div>
@@ -192,19 +202,19 @@
                         <div class="admin-form-grid">
                             <div class="admin-field">
                                 <label for="passions">Mes passions (une par ligne)</label>
-                                <textarea id="passions" name="passions" rows="6">{{ passionsText }}</textarea>
+                                <textarea id="passions" name="passions" rows="5">{{ passionsText }}</textarea>
                             </div>
                             <div class="admin-field">
                                 <label for="qualities">Mes qualités (une par ligne)</label>
-                                <textarea id="qualities" name="qualities" rows="6">{{ qualitiesText }}</textarea>
+                                <textarea id="qualities" name="qualities" rows="5">{{ qualitiesText }}</textarea>
                             </div>
                             <div class="admin-field">
                                 <label for="values">Mes valeurs (une par ligne)</label>
-                                <textarea id="values" name="values" rows="5">{{ valuesText }}</textarea>
+                                <textarea id="values" name="values" rows="4">{{ valuesText }}</textarea>
                             </div>
                             <div class="admin-field">
                                 <label for="technical_skills">Compétences et outils (un par ligne)</label>
-                                <textarea id="technical_skills" name="technical_skills" rows="5">{{ technicalSkillsText }}</textarea>
+                                <textarea id="technical_skills" name="technical_skills" rows="4">{{ technicalSkillsText }}</textarea>
                             </div>
                             <div class="admin-field admin-field--full">
                                 <label for="languages">Langues (une par ligne : « Langue : Niveau »)</label>
@@ -273,8 +283,10 @@
                             <div class="admin-field admin-field--full" data-media-field>
                                 <label>Photo de l’expérience marquante</label>
                                 <input type="hidden" id="hl-image" name="hl_image" value="{{ highlight.image|default(defaultHighlightImage) }}" data-media-target-input>
-                                <img src="{{ media_url(highlight.image|default(defaultHighlightImage)) }}" alt="Expérience marquante" class="admin-preview" data-media-target-preview>
-                                <div class="admin-row__actions">
+                                <div class="admin-media-preview-box admin-media-preview-box--wide">
+                                    <img src="{{ media_url(highlight.image|default(defaultHighlightImage)) }}" alt="Expérience marquante" data-media-target-preview>
+                                </div>
+                                <div class="admin-row__actions admin-row__actions--start">
                                     <button type="button" class="btn-secondary admin-btn--sm" data-open-media-picker="hl-image">Changer la photo</button>
                                     <button type="button" class="btn-ghost admin-btn--sm" data-reset-media="hl-image" data-default-path="{{ defaultHighlightImage }}" data-default-url="{{ media_url(defaultHighlightImage) }}">Défaut</button>
                                 </div>
@@ -298,33 +310,34 @@
                 <div class="studio-preview__bar">
                     <div class="studio-preview__title-group">
                         <span class="studio-preview__dot" aria-hidden="true"></span>
-                        <span class="studio-preview__label">Aperçu live</span>
-                        <span class="studio-preview__url" data-preview-url>{{ previewUrl }}</span>
+                        <span class="studio-preview__page-name" data-preview-page-name>{{ previewPageName }}</span>
                     </div>
                     <div class="studio-preview__tools">
-                        <button type="button" class="btn-secondary admin-btn--sm btn-select-mode is-active" aria-pressed="true" data-preview-select-mode title="Cliquez sur un texte ou une photo pour le modifier">Pointer</button>
-                        <button type="button" class="btn-ghost admin-btn--sm is-active" data-preview-device="desktop">Bureau</button>
-                        <button type="button" class="btn-ghost admin-btn--sm" data-preview-device="tablet">Tablette</button>
-                        <button type="button" class="btn-ghost admin-btn--sm" data-preview-device="mobile">390px</button>
+                        <button type="button" class="btn-select-mode is-active" aria-pressed="true" data-preview-select-mode title="Cliquer directement sur un élément pour le modifier">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
+                            <span>Sélection directe</span>
+                        </button>
                         <button type="button" class="btn-icon" data-preview-refresh title="Actualiser l’aperçu" aria-label="Actualiser l’aperçu">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
                         </button>
-                        <a href="{{ previewUrl }}" class="btn-icon" data-preview-open-tab target="_blank" rel="noopener noreferrer" title="Ouvrir dans un nouvel onglet" aria-label="Ouvrir dans un nouvel onglet">↗</a>
+                        <a href="{{ previewUrl }}" class="btn-icon" data-preview-open-tab target="_blank" rel="noopener noreferrer" title="Ouvrir dans un onglet" aria-label="Ouvrir dans un onglet">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                        </a>
                         <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer l’aperçu">×</button>
                     </div>
                 </div>
-                <div class="preview-tip" data-preview-tip>
-                    <span>Astuce : cliquez directement sur un texte ou une photo à droite pour le modifier à gauche.</span>
-                    <button type="button" class="preview-tip__close" data-preview-tip-close aria-label="Masquer l’astuce">×</button>
-                </div>
                 {% if tab == 'coordonnees' %}
                     <div class="studio-preview__tabs">
-                        <button type="button" class="studio-preview__tab is-active" data-preview-src="{{ path('app_journey') }}">Le parcours</button>
-                        <button type="button" class="studio-preview__tab" data-preview-src="{{ path('app_contact') }}">La réservation</button>
+                        <button type="button" class="studio-preview__tab is-active" data-preview-src="{{ path('app_journey') }}" data-preview-label="Le parcours">Le parcours</button>
+                        <button type="button" class="studio-preview__tab" data-preview-src="{{ path('app_contact') }}" data-preview-label="La réservation">La réservation</button>
                     </div>
                 {% endif %}
-                <div class="studio-preview__viewport" data-preview-viewport>
+                <div class="studio-preview__viewport" data-preview-viewport data-preview-adaptive>
                     <iframe src="{{ previewIframeUrl }}" title="Aperçu en direct" class="studio-preview__iframe" data-preview-iframe></iframe>
+                </div>
+                <div class="studio-preview__status is-idle" data-preview-status aria-live="polite">
+                    <span class="studio-preview__status-dot" aria-hidden="true"></span>
+                    <span class="studio-preview__status-text" data-preview-status-text>Sélection directe active · cliquez sur un élément pour le modifier</span>
                 </div>
             </div>
         </aside>

@@ -32,71 +32,86 @@
         {% set back_url = app.request.query.get('retour', '') %}
         <div class="admin-shell">
             <aside class="admin-sidebar" id="admin-sidebar" data-admin-sidebar>
-                <a href="{{ path('app_admin_dashboard') }}" class="admin-brand">
-                    <span class="admin-brand__badge" aria-hidden="true">CC</span>
-                    <span>
-                        <span class="admin-brand__title">{{ portfolio_name }}</span>
-                        <span class="admin-brand__sub">Studio admin</span>
-                    </span>
-                </a>
+                <div class="admin-brand-row">
+                    <a href="{{ path('app_admin_dashboard') }}" class="admin-brand">
+                        <span class="admin-brand__badge" aria-hidden="true">CC</span>
+                        <span class="admin-brand__text">
+                            <span class="admin-brand__title">{{ portfolio_name }}</span>
+                            <span class="admin-brand__sub">Studio admin</span>
+                        </span>
+                    </a>
+                    <button type="button" class="admin-sidebar__collapse" data-sidebar-collapse aria-controls="admin-sidebar" aria-expanded="true" title="Replier la barre latérale" aria-label="Replier la barre latérale">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m15 15-3-3 3-3"/></svg>
+                    </button>
+                </div>
 
                 <nav class="admin-nav" aria-label="Navigation administration">
-                    <a href="{{ path('app_admin_dashboard') }}" class="admin-nav__link{% if current_route == 'app_admin_dashboard' %} is-active{% endif %}">
-                        <span class="admin-nav__item">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-                            <span>Tableau de bord</span>
-                        </span>
-                    </a>
-                    <a href="{{ path('app_admin_projects') }}" class="admin-nav__link{% if current_route starts with 'app_admin_project' %} is-active{% endif %}">
-                        <span class="admin-nav__item">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-                            <span>Projets (À la carte)</span>
-                        </span>
-                    </a>
-                    <a href="{{ path('app_admin_journey') }}" class="admin-nav__link{% if current_route starts with 'app_admin_journey' %} is-active{% endif %}">
-                        <span class="admin-nav__item">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M12 7.5v9"/><path d="M12 12h6"/></svg>
-                            <span>Le parcours</span>
-                        </span>
-                    </a>
-                    <a href="{{ path('app_admin_contents') }}" class="admin-nav__link{% if current_route starts with 'app_admin_contents' %} is-active{% endif %}">
-                        <span class="admin-nav__item">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                            <span>Textes et pages</span>
-                        </span>
-                    </a>
-                    <a href="{{ path('app_admin_medias') }}" class="admin-nav__link{% if current_route starts with 'app_admin_media' %} is-active{% endif %}">
-                        <span class="admin-nav__item">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-                            <span>Médiathèque</span>
-                        </span>
-                    </a>
-                    <a href="{{ path('app_admin_appearance') }}" class="admin-nav__link{% if current_route starts with 'app_admin_appearance' %} is-active{% endif %}">
-                        <span class="admin-nav__item">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.7 0-.4-.1-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.7 1.7-1.7h2c3 0 5.5-2.5 5.5-5.5C22 6 17.5 2 12 2Z"/></svg>
-                            <span>Apparence et SEO</span>
-                        </span>
-                    </a>
-                    <a href="{{ path('app_admin_messages') }}" class="admin-nav__link{% if current_route starts with 'app_admin_message' %} is-active{% endif %}">
-                        <span class="admin-nav__item">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
-                            <span>Messages</span>
-                        </span>
-                        {% if unreadCount|default(0) > 0 %}
-                            <span class="admin-nav__count">{{ unreadCount }}</span>
-                        {% endif %}
-                    </a>
-                    <a href="{{ path('app_admin_cv') }}" class="admin-nav__link{% if current_route starts with 'app_admin_cv' %} is-active{% endif %}">
-                        <span class="admin-nav__item">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
-                            <span>Mon CV (PDF)</span>
-                        </span>
-                    </a>
+                    <div class="admin-nav__group">
+                        <a href="{{ path('app_admin_dashboard') }}" class="admin-nav__link{% if current_route == 'app_admin_dashboard' %} is-active{% endif %}">
+                            <span class="admin-nav__item">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                                <span>Tableau de bord</span>
+                            </span>
+                        </a>
+                    </div>
+
+                    <div class="admin-nav__group">
+                        <span class="admin-nav__group-label">Contenu</span>
+                        <a href="{{ path('app_admin_projects') }}" class="admin-nav__link{% if current_route starts with 'app_admin_project' %} is-active{% endif %}">
+                            <span class="admin-nav__item">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                                <span>Projets</span>
+                            </span>
+                        </a>
+                        <a href="{{ path('app_admin_journey') }}" class="admin-nav__link{% if current_route starts with 'app_admin_journey' %} is-active{% endif %}">
+                            <span class="admin-nav__item">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M12 7.5v9"/><path d="M12 12h6"/></svg>
+                                <span>Le parcours</span>
+                            </span>
+                        </a>
+                        <a href="{{ path('app_admin_contents') }}" class="admin-nav__link{% if current_route starts with 'app_admin_contents' %} is-active{% endif %}">
+                            <span class="admin-nav__item">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                <span>Textes et pages</span>
+                            </span>
+                        </a>
+                        <a href="{{ path('app_admin_medias') }}" class="admin-nav__link{% if current_route starts with 'app_admin_media' %} is-active{% endif %}">
+                            <span class="admin-nav__item">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                                <span>Médiathèque</span>
+                            </span>
+                        </a>
+                    </div>
+
+                    <div class="admin-nav__group">
+                        <span class="admin-nav__group-label">Présentation &amp; Contact</span>
+                        <a href="{{ path('app_admin_appearance') }}" class="admin-nav__link{% if current_route starts with 'app_admin_appearance' %} is-active{% endif %}">
+                            <span class="admin-nav__item">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.7 0-.4-.1-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.7 1.7-1.7h2c3 0 5.5-2.5 5.5-5.5C22 6 17.5 2 12 2Z"/></svg>
+                                <span>Apparence et SEO</span>
+                            </span>
+                        </a>
+                        <a href="{{ path('app_admin_messages') }}" class="admin-nav__link{% if current_route starts with 'app_admin_message' %} is-active{% endif %}">
+                            <span class="admin-nav__item">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+                                <span>Messages</span>
+                            </span>
+                            {% if unreadCount|default(0) > 0 %}
+                                <span class="admin-nav__count" aria-label="{{ unreadCount }} message(s) non lu(s)">{{ unreadCount }}</span>
+                            {% endif %}
+                        </a>
+                        <a href="{{ path('app_admin_cv') }}" class="admin-nav__link{% if current_route starts with 'app_admin_cv' %} is-active{% endif %}">
+                            <span class="admin-nav__item">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+                                <span>Mon CV (PDF)</span>
+                            </span>
+                        </a>
+                    </div>
                 </nav>
 
                 <div class="admin-sidebar__footer">
                     {% if app.user %}
-                        <span class="admin-sidebar__user">{{ app.user.userIdentifier }}</span>
+                        <span class="admin-sidebar__user" title="{{ app.user.userIdentifier }}">{{ app.user.userIdentifier }}</span>
                     {% endif %}
                     <form method="post" action="{{ path('app_admin_logout') }}">
                         <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
@@ -112,18 +127,22 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
                             <span>Menu</span>
                         </button>
+                        <button type="button" class="btn-icon admin-sidebar-expand-btn" data-sidebar-expand aria-controls="admin-sidebar" aria-expanded="false" title="Déplier la barre latérale" aria-label="Déplier la barre latérale">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m13 9 3 3-3 3"/></svg>
+                        </button>
                         <h1 class="admin-topbar__title">{% block page_title %}Tableau de bord{% endblock %}</h1>
                     </div>
                     <div class="quick-search quick-search--topbar" data-quick-search>
-                        <input type="search" class="quick-search__input" placeholder="Que voulez-vous modifier ? (photo, mail, CV…)" aria-label="Rechercher un réglage ou un contenu" autocomplete="off" data-quick-search-input>
+                        <input type="search" class="quick-search__input" placeholder="Rechercher un texte, une photo, un projet…" aria-label="Rechercher un réglage ou un contenu" autocomplete="off" data-quick-search-input>
+                        <kbd class="quick-search__kbd" aria-hidden="true">Ctrl K</kbd>
                         <div class="quick-search__results" data-quick-search-results hidden></div>
                     </div>
                     <div class="admin-topbar__actions">
                         {% block topbar_actions %}{% endblock %}
                         {% if back_url starts with '/' and not (back_url starts with '//') %}
-                            <a href="{{ back_url }}" class="btn-ghost admin-btn--sm">← Revenir à la page</a>
+                            <a href="{{ back_url }}" class="btn-ghost admin-btn--sm">← Revenir</a>
                         {% endif %}
-                        <a href="{{ path('app_home') }}" class="admin-btn admin-btn--gold-outline admin-btn--sm" target="_blank" rel="noopener noreferrer">
+                        <a href="{{ path('app_home') }}" class="admin-btn admin-btn--site admin-btn--sm" target="_blank" rel="noopener noreferrer">
                             <span>Voir le site ↗</span>
                         </a>
                     </div>

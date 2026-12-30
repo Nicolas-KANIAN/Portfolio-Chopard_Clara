@@ -55,15 +55,15 @@
                     <div class="dropzone" data-dropzone>
                         <input type="file" id="cvFile" name="cvFile" accept="application/pdf" class="sr-only-input" data-cv-file-input required>
                         <span class="dropzone__icon" aria-hidden="true">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
                         </span>
                         <p class="dropzone__title">Glissez votre nouveau CV PDF ici</p>
-                        <p class="dropzone__hint">Format PDF uniquement · max 5 Mo · Aperçu immédiat à droite avant publication</p>
+                        <p class="dropzone__hint">Format PDF uniquement · max 5 Mo · aperçu immédiat à droite avant publication</p>
                         <label for="cvFile" class="btn-secondary admin-btn--sm">Parcourir mes fichiers</label>
                         <div class="dropzone__files" data-dropzone-files hidden></div>
                     </div>
 
-                    <p class="admin-help" style="margin-top: 0.75rem;">Une fois publié, le nouveau PDF remplace immédiatement celui proposé au téléchargement sur La réservation.</p>
+                    <p class="admin-help admin-help--spaced">Une fois publié, le nouveau PDF remplace immédiatement celui proposé au téléchargement sur La réservation.</p>
 
                     <div class="admin-form-actions">
                         <button type="submit" class="btn-primary">Envoyer et publier le CV</button>
@@ -79,19 +79,20 @@
                 <div class="studio-preview__bar">
                     <div class="studio-preview__title-group">
                         <span class="studio-preview__dot" data-preview-dot aria-hidden="true"></span>
-                        <span class="studio-preview__label">Visionneuse PDF</span>
-                        <span class="studio-preview__url" data-preview-url>CV-Clara-Chopard.pdf</span>
+                        <span class="studio-preview__page-name" data-preview-page-name>CV-Clara-Chopard.pdf</span>
                     </div>
                     <div class="studio-preview__tools">
                         {% if cvExists %}
-                            <a href="{{ path('app_admin_cv_preview') }}" class="btn-secondary admin-btn--sm" data-preview-open-tab target="_blank" rel="noopener noreferrer">Ouvrir le PDF ↗</a>
+                            <a href="{{ path('app_admin_cv_preview') }}" class="btn-icon" data-preview-open-tab target="_blank" rel="noopener noreferrer" title="Ouvrir le PDF dans un onglet" aria-label="Ouvrir le PDF dans un onglet">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                            </a>
                         {% endif %}
                         <button type="button" class="btn-icon studio-preview__close" data-preview-drawer-close aria-label="Fermer l’aperçu">×</button>
                     </div>
                 </div>
 
                 <div class="studio-preview__banner" data-cv-preview-banner hidden>
-                    <span>Aperçu du nouveau fichier — cliquez sur « Envoyer et publier le CV » pour remplacer le PDF en ligne.</span>
+                    <span>Aperçu du nouveau fichier : cliquez sur « Envoyer et publier le CV » pour remplacer le PDF en ligne.</span>
                     <button type="button" class="btn-secondary admin-btn--sm" data-cv-reset-preview>Annuler</button>
                 </div>
 
