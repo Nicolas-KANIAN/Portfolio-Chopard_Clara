@@ -145,9 +145,13 @@
                         <div class="quick-search__results" id="quick-search-listbox" role="listbox" aria-label="Résultats de recherche rapide" data-quick-search-results hidden></div>
                     </div>
                     <div class="admin-topbar__actions">
+                        <button type="button" class="btn-icon admin-mobile-search-btn" data-mobile-search-toggle aria-expanded="false" aria-controls="quick-search-listbox" aria-label="Rechercher dans l’administration" title="Rechercher">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        </button>
                         {% block topbar_actions %}{% endblock %}
-                        {% if not (returnUrl|default(null)) and (back_url == '/admin' or ((back_url starts with '/admin/' or back_url starts with '/admin?') and not (back_url starts with '//') and '\\' not in back_url)) %}
-                            <a href="{{ back_url }}" class="btn-ghost admin-btn--sm" data-dirty-exit-link>← Revenir</a>
+                        {% set safe_back_url = safe_return_url(back_url) %}
+                        {% if not (returnUrl|default(null)) and safe_back_url %}
+                            <a href="{{ safe_back_url }}" class="btn-ghost admin-btn--sm" data-dirty-exit-link>← Revenir</a>
                         {% endif %}
                     </div>
                 </header>

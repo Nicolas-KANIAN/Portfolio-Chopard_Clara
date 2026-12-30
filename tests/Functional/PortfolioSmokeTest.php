@@ -1223,7 +1223,6 @@ final class PortfolioSmokeTest extends WebTestCase
             '.site-header.is-nav-open',
             'prefers-reduced-motion: reduce',
             'body.motion-static',
-            'body.motion-none',
             'body.motion-subtle',
             'body.is-nav-open',
         ] as $needle) {

@@ -52,11 +52,9 @@
                                     <a href="{{ path('app_admin_project_edit', {id: project.id}) }}" class="btn-primary admin-btn--sm">Modifier</a>
 
                                     <div class="admin-action-group" role="group" aria-label="Actions secondaires pour {{ project.title }}">
-                                        {% if project.published %}
-                                            <button type="button" class="btn-icon" data-preview-load="{{ path('app_project_show', {slug: project.slug}) }}" data-preview-title="{{ project.title }}" title="Aperçu à droite" aria-label="Aperçu de {{ project.title }}">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M14 4v16"/></svg>
-                                            </button>
-                                        {% endif %}
+                                        <button type="button" class="btn-icon" data-preview-load="{{ path('app_project_show', {slug: project.slug}) }}" data-preview-title="{{ project.title }}" title="{{ project.published ? 'Aperçu à droite' : 'Aperçu du brouillon à droite' }}" aria-label="Aperçu de {{ project.title }}">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M14 4v16"/></svg>
+                                        </button>
 
                                         <form method="post" action="{{ path('app_admin_project_move', {id: project.id, direction: 'up'}) }}" class="admin-inline-form" data-loading-submit>
                                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_move_' ~ project.id) }}">

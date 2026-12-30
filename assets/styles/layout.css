@@ -760,21 +760,13 @@ ul, ol {
     body.motion-static .site-nav__colophon,
     body.motion-static .site-header::before,
     body.motion-static .site-brand-mark,
-    body.motion-static .nav-toggle__bar,
-    body.motion-none .site-nav,
-    body.motion-none .site-nav__link,
-    body.motion-none .site-nav__colophon,
-    body.motion-none .site-header::before,
-    body.motion-none .site-brand-mark,
-    body.motion-none .nav-toggle__bar {
+    body.motion-static .nav-toggle__bar {
         transition: none;
         transition-delay: 0ms;
     }
 
     body.motion-static .site-nav,
-    body.motion-static .site-nav__link,
-    body.motion-none .site-nav,
-    body.motion-none .site-nav__link {
+    body.motion-static .site-nav__link {
         clip-path: none;
         transform: none;
     }
@@ -922,6 +914,7 @@ ul, ol {
 .edit-mode-bar__btn--primary {
     background-color: var(--color-wine);
     border-color: var(--color-wine);
+    color: var(--color-on-primary, var(--color-white));
 }
 
 .edit-mode-bar__btn--primary:hover {

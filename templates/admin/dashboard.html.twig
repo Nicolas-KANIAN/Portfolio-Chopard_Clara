@@ -256,7 +256,7 @@
                         </span>
                     </div>
                     <div class="dashboard-glance-grid">
-                        <div class="dashboard-glance-tile">
+                        <a href="{{ path('app_admin_cv') }}" class="dashboard-glance-tile dashboard-glance-tile--link">
                             <span class="dashboard-glance-tile__icon" aria-hidden="true">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
                             </span>
@@ -268,25 +268,25 @@
                                 <strong class="dashboard-glance-tile__value">Absent</strong>
                                 <span class="dashboard-glance-tile__sub">À importer</span>
                             {% endif %}
-                        </div>
+                        </a>
 
-                        <div class="dashboard-glance-tile">
+                        <a href="{{ path('app_admin_medias') }}" class="dashboard-glance-tile dashboard-glance-tile--link">
                             <span class="dashboard-glance-tile__icon" aria-hidden="true">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
                             </span>
                             <span class="dashboard-glance-tile__label">Médiathèque</span>
                             <strong class="dashboard-glance-tile__value">{{ mediaUsed }} / {{ mediaTotal }}</strong>
                             <span class="dashboard-glance-tile__sub">images utilisées</span>
-                        </div>
+                        </a>
 
-                        <div class="dashboard-glance-tile">
+                        <a href="{{ path('app_admin_appearance') }}" class="dashboard-glance-tile dashboard-glance-tile--link">
                             <span class="dashboard-glance-tile__icon" aria-hidden="true">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.7 1.7-1.7h2c3 0 5.5-2.5 5.5-5.5C22 6 17.5 2 12 2Z"/></svg>
                             </span>
                             <span class="dashboard-glance-tile__label">Style actif</span>
                             <strong class="dashboard-glance-tile__value">{{ styleLabel }}</strong>
                             <span class="dashboard-glance-tile__sub">{{ themeLabel }}</span>
-                        </div>
+                        </a>
                     </div>
                 </section>
             </div>

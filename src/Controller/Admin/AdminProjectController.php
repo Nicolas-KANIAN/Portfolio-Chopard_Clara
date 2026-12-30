@@ -67,7 +67,7 @@ final class AdminProjectController extends AbstractController
             return $this->handleSave($request, $project, true);
         }
 
-        return $this->renderForm($project, true, Response::HTTP_OK, false, SiteContentEditorService::sanitizeAdminReturnUrl($request->query->getString('retour', '')));
+        return $this->renderForm($project, true, Response::HTTP_OK, false, SiteContentEditorService::sanitizeReturnUrl($request->query->getString('retour', '')));
     }
 
     #[Route('/{id}/modifier', name: 'app_admin_project_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
@@ -77,7 +77,7 @@ final class AdminProjectController extends AbstractController
             return $this->handleSave($request, $project, false);
         }
 
-        return $this->renderForm($project, false, Response::HTTP_OK, false, SiteContentEditorService::sanitizeAdminReturnUrl($request->query->getString('retour', '')));
+        return $this->renderForm($project, false, Response::HTTP_OK, false, SiteContentEditorService::sanitizeReturnUrl($request->query->getString('retour', '')));
     }
 
     #[Route('/{id}/publier', name: 'app_admin_project_toggle', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -157,7 +157,7 @@ final class AdminProjectController extends AbstractController
             $this->addFlash('success', 'L’image a été retirée de la galerie.');
         }
 
-        $returnUrl = SiteContentEditorService::sanitizeAdminReturnUrl(
+        $returnUrl = SiteContentEditorService::sanitizeReturnUrl(
             $request->request->getString('retour', '') ?: $request->query->getString('retour', '')
         );
 
@@ -328,7 +328,7 @@ final class AdminProjectController extends AbstractController
             }
         }
 
-        $returnUrl = SiteContentEditorService::sanitizeAdminReturnUrl(
+        $returnUrl = SiteContentEditorService::sanitizeReturnUrl(
             $request->request->getString('retour', '') ?: $request->query->getString('retour', '')
         );
 
@@ -351,9 +351,11 @@ final class AdminProjectController extends AbstractController
         }
 
         // Gestion de l'image de couverture (fichier uploadé)
+        $newlyUploadedCoverPath = null;
         if ($coverFile instanceof UploadedFile) {
             try {
                 $uploadedPath = $this->mediaUploader->uploadImage($coverFile, 'projects', $slug);
+                $newlyUploadedCoverPath = $uploadedPath;
                 $project->setCover($uploadedPath);
             } catch (\Throwable $e) {
                 $project->setMedia($media);
@@ -363,10 +365,12 @@ final class AdminProjectController extends AbstractController
             }
         }
 
+        $newlyUploadedGalleryPath = null;
         $galleryFile = $request->files->get('galleryFile');
         if ($galleryFile instanceof UploadedFile) {
             try {
                 $newGalPath = $this->mediaUploader->uploadImage($galleryFile, 'projects', $slug . '-galerie');
+                $newlyUploadedGalleryPath = $newGalPath;
                 $caption = trim((string) $request->request->get('galleryCaption', '')) ?: $title;
                 $gallery = $media['gallery'] ?? [];
                 $gallery[] = [
@@ -376,6 +380,9 @@ final class AdminProjectController extends AbstractController
                 ];
                 $media['gallery'] = $gallery;
             } catch (\Throwable $e) {
+                if ($newlyUploadedCoverPath !== null) {
+                    @unlink($this->getParameter('kernel.project_dir') . '/public/' . $newlyUploadedCoverPath);
+                }
                 $project->setMedia($media);
                 $this->addFlash('error', $e->getMessage());
 
@@ -385,10 +392,20 @@ final class AdminProjectController extends AbstractController
 
         $project->setMedia($media);
 
-        if ($isNew) {
-            $this->entityManager->persist($project);
+        try {
+            if ($isNew) {
+                $this->entityManager->persist($project);
+            }
+            $this->entityManager->flush();
+        } catch (\Throwable $e) {
+            if ($newlyUploadedCoverPath !== null) {
+                @unlink($this->getParameter('kernel.project_dir') . '/public/' . $newlyUploadedCoverPath);
+            }
+            if ($newlyUploadedGalleryPath !== null) {
+                @unlink($this->getParameter('kernel.project_dir') . '/public/' . $newlyUploadedGalleryPath);
+            }
+            throw $e;
         }
-        $this->entityManager->flush();
 
         $this->addFlash('success', $isNew ? 'Le nouveau projet a bien été créé.' : 'Les modifications du projet ont été enregistrées.');
 

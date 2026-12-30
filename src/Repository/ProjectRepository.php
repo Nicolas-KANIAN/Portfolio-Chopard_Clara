@@ -37,17 +37,6 @@ final class ProjectRepository extends ServiceEntityRepository
         return $qb->getQuery()->getResult();
     }
 
-    public function findOnePublishedBySlug(string $slug): ?Project
-    {
-        return $this->createQueryBuilder('p')
-            ->where('p.slug = :slug')
-            ->andWhere('p.published = :pub')
-            ->setParameter('slug', $slug)
-            ->setParameter('pub', true)
-            ->getQuery()
-            ->getOneOrNullResult();
-    }
-
     /**
      * @return list<Project>
      */

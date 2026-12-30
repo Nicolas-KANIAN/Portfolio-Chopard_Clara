@@ -45,8 +45,10 @@ final class AdminSessionTimeoutSubscriber implements EventSubscriberInterface
 
         $request = $event->getRequest();
         $path = $request->getPathInfo();
+        $isAdmin = $path === '/admin' || str_starts_with($path, '/admin/');
+        $isAdminPreview = !$isAdmin && $request->query->get('admin_preview') === '1';
 
-        if ($path !== '/admin' && !str_starts_with($path, '/admin/')) {
+        if (!$isAdmin && !$isAdminPreview) {
             return;
         }
 

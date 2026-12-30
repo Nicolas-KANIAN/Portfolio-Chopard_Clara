@@ -81,7 +81,7 @@ final class AdminContentController extends AbstractController
             }
 
             $params = ['onglet' => $tab];
-            $retour = SiteContentEditorService::sanitizeAdminReturnUrl($request->query->getString('retour', ''));
+            $retour = SiteContentEditorService::sanitizeReturnUrl($request->query->getString('retour', ''));
             if ($retour !== null) {
                 $params['retour'] = $retour;
             }
@@ -103,7 +103,6 @@ final class AdminContentController extends AbstractController
 
         $about = $this->contentProvider->getAboutData();
         $contact = $this->contentProvider->getContactInfo();
-        $highlight = $this->contentProvider->get(SiteContentProvider::KEY_JOURNEY_HIGHLIGHT);
 
         $langsText = [];
         foreach ($about['languages'] ?? [] as $lang) {
@@ -134,8 +133,6 @@ final class AdminContentController extends AbstractController
             'technicalSkillsText' => implode("\n", $about['technicalSkills'] ?? []),
             'languagesText' => implode("\n", $langsText),
             'contact' => $contact,
-            'highlight' => $highlight,
-            'defaultHighlightImage' => SiteContentProvider::DEFAULT_HIGHLIGHT_IMAGE,
             'blocksJson' => $pageBlocksKey !== null
                 ? (json_encode($this->contentProvider->getPageBlocks($pageBlocksKey), \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES) ?: '[]')
                 : '[]',

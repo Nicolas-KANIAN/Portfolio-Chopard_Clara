@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use App\Service\ContactObfuscator;
+use App\Service\SiteContentEditorService;
 use App\Service\SiteContentProvider;
 use App\Service\ThemePaletteService;
 use Twig\Extension\AbstractExtension;
@@ -28,6 +29,7 @@ final class SecurityExtension extends AbstractExtension
             new TwigFunction('site_alternance_status', [$this->contentProvider, 'getAlternanceStatus']),
             new TwigFunction('site_appearance', [$this->contentProvider, 'getAppearance']),
             new TwigFunction('site_seo_defaults', [$this, 'getSeoDefaults']),
+            new TwigFunction('safe_return_url', [SiteContentEditorService::class, 'sanitizeReturnUrl']),
             new TwigFunction('theme_palette_version', [$this, 'getThemePaletteVersion']),
         ];
     }

@@ -198,6 +198,27 @@ export function initQuickSearch() {
         });
     });
 
+    // Déclencheur compact sur mobile (<= 900px)
+    const mobileToggle = document.querySelector('[data-mobile-search-toggle]');
+    const topbarSearchWrap = document.querySelector('.quick-search--topbar');
+    if (mobileToggle && topbarSearchWrap) {
+        mobileToggle.addEventListener('click', () => {
+            const isOpen = topbarSearchWrap.classList.toggle('is-mobile-open');
+            mobileToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            if (isOpen) {
+                const input = topbarSearchWrap.querySelector('[data-quick-search-input]');
+                window.setTimeout(() => input?.focus(), 20);
+            }
+        });
+        document.addEventListener('click', (event) => {
+            if (window.innerWidth > 900 || !topbarSearchWrap.classList.contains('is-mobile-open')) return;
+            if (!topbarSearchWrap.contains(event.target) && !mobileToggle.contains(event.target)) {
+                topbarSearchWrap.classList.remove('is-mobile-open');
+                mobileToggle.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+
     // Raccourci clavier global Ctrl+K / Cmd+K pour ouvrir la recherche rapide
     window.addEventListener('keydown', (event) => {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {

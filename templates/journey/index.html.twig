@@ -19,6 +19,9 @@
         {% include 'partials/_glightbox_css.html.twig' %}
     {% endif %}
 {% endblock %}
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/journey.css') }}">
+{% endblock %}
 {% block vendor_javascripts %}
     {% if journeyBlocks|default([])|length > 0 %}
         {% include 'partials/_glightbox_js.html.twig' %}
@@ -262,7 +265,7 @@
                 </div>
             </section>
 
-            {% set isAdminPreview = app.request and app.request.query.getBoolean('admin_preview') %}
+            {% set isAdminPreview = is_granted('ROLE_ADMIN') and app.request and app.request.query.getBoolean('admin_preview') %}
             {% if journeyBlocks|default([])|length > 0 or isAdminPreview %}
                 <div class="live-blocks-slot" data-live-blocks-container>
                     {% include 'partials/_content_blocks.html.twig' with {blocks: journeyBlocks|default([])} only %}

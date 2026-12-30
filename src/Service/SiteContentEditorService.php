@@ -49,6 +49,25 @@ final class SiteContentEditorService
         return null;
     }
 
+    public static function sanitizeReturnUrl(?string $raw): ?string
+    {
+        $admin = self::sanitizeAdminReturnUrl($raw);
+        if ($admin !== null) {
+            return $admin;
+        }
+
+        $clean = trim((string) $raw);
+        if ($clean === '' || str_contains($clean, '\\') || str_contains($clean, "\r") || str_contains($clean, "\n") || str_starts_with($clean, '//')) {
+            return null;
+        }
+
+        if (preg_match('#^/(|en-cuisine|a-la-carte(/[a-z0-9-]+)?|le-parcours|la-reservation|mentions-legales)(\?[^\#\r\n\\\\]*)?$#', $clean) === 1) {
+            return $clean;
+        }
+
+        return null;
+    }
+
     /**
      * @param array<string, mixed> $data
      *

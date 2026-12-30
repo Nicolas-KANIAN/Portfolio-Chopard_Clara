@@ -39,11 +39,23 @@ final class AdminJourneyController extends AbstractController
     #[Route('', name: 'app_admin_journey', methods: ['GET'])]
     public function index(): Response
     {
+        $grouped = [
+            JourneyEntry::SECTION_STAGES => [],
+            JourneyEntry::SECTION_EXPERIENCES => [],
+            JourneyEntry::SECTION_BENEVOLAT => [],
+            JourneyEntry::SECTION_FORMATIONS => [],
+        ];
+        foreach ($this->journeyRepository->findAllOrdered() as $entry) {
+            if (isset($grouped[$entry->getSection()])) {
+                $grouped[$entry->getSection()][] = $entry;
+            }
+        }
+
         return $this->render('admin/journey/index.html.twig', [
-            'stages' => $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_STAGES),
-            'experiences' => $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_EXPERIENCES),
-            'benevolat' => $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_BENEVOLAT),
-            'formations' => $this->journeyRepository->findAllBySection(JourneyEntry::SECTION_FORMATIONS),
+            'stages' => $grouped[JourneyEntry::SECTION_STAGES],
+            'experiences' => $grouped[JourneyEntry::SECTION_EXPERIENCES],
+            'benevolat' => $grouped[JourneyEntry::SECTION_BENEVOLAT],
+            'formations' => $grouped[JourneyEntry::SECTION_FORMATIONS],
             'highlight' => $this->contentProvider->get(SiteContentProvider::KEY_JOURNEY_HIGHLIGHT),
             'defaultHighlightImage' => SiteContentProvider::DEFAULT_HIGHLIGHT_IMAGE,
         ]);
@@ -86,7 +98,7 @@ final class AdminJourneyController extends AbstractController
             return $this->handleSave($request, $entry, true);
         }
 
-        return $this->renderForm($entry, true, Response::HTTP_OK, SiteContentEditorService::sanitizeAdminReturnUrl($request->query->getString('retour', '')));
+        return $this->renderForm($entry, true, Response::HTTP_OK, SiteContentEditorService::sanitizeReturnUrl($request->query->getString('retour', '')));
     }
 
     #[Route('/{id}/modifier', name: 'app_admin_journey_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
@@ -96,7 +108,7 @@ final class AdminJourneyController extends AbstractController
             return $this->handleSave($request, $entry, false);
         }
 
-        return $this->renderForm($entry, false, Response::HTTP_OK, SiteContentEditorService::sanitizeAdminReturnUrl($request->query->getString('retour', '')));
+        return $this->renderForm($entry, false, Response::HTTP_OK, SiteContentEditorService::sanitizeReturnUrl($request->query->getString('retour', '')));
     }
 
     #[Route('/{id}/publier', name: 'app_admin_journey_toggle', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -210,7 +222,7 @@ final class AdminJourneyController extends AbstractController
             ->setIsUpcoming($request->request->getBoolean('isUpcoming'))
             ->setIsPublished($request->request->getBoolean('isPublished'));
 
-        $returnUrl = SiteContentEditorService::sanitizeAdminReturnUrl(
+        $returnUrl = SiteContentEditorService::sanitizeReturnUrl(
             $request->request->getString('retour', '') ?: $request->query->getString('retour', '')
         );
 
