@@ -46,3 +46,29 @@ php bin/console app:admin:create clara@chopard-clara.fr --env=prod
 - Le CV `public/documents/CV-Clara-Chopard.pdf` est également exclu du `rsync --delete` principal puis synchronisé avec `--ignore-existing --relative` : il est bien déposé lors du tout premier déploiement, mais ne sera jamais écrasé par les déploiements suivants si Clara l’a mis à jour depuis `/admin/cv`.
 - Le fichier de protection `public/uploads/.htaccess` et les vidéos optimisées `public/uploads/projets/pub-caudalie.mp4` et `public/uploads/projets/babysitting-bande-annonce.mp4` sont bien déployés.
 - L’envoi d’e-mails depuis le formulaire de contact est **synchrone** (aucun transport Messenger asynchrone) : le champ `From` utilise `MAILER_FROM` (sur le domaine `@chopard-clara.fr`), `To` utilise `CONTACT_RECIPIENT_EMAIL` et l’adresse du visiteur est placée dans `Reply-To`.
+
+## 6. Sécurité `/admin`, `TRUSTED_PROXIES` et règles WAF recommandées
+
+### `TRUSTED_PROXIES` (indispensable derrière reverse-proxy)
+- Sur Infomaniak / reverse-proxy HTTPS, vérifie que `.env.local` définit bien `TRUSTED_PROXIES=127.0.0.1,REMOTE_ADDR` (ou les IP exactes des proxies frontaux si différentes).
+- Tous les mécanismes anti-brute-force et de rate limiting reposent sur `Request::getClientIp()` afin d’identifier la véritable adresse IP visiteur et **de ne jamais bannir le reverse-proxy**.
+
+### Défense en profondeur sur `/admin/connexion`
+- **Rate limiting Symfony (`AdminLoginRateLimiter`)** :
+  - `5 tentatives / 15 min` par couple `(IP, identifiant)` (clé hashée SHA-256),
+  - `20 tentatives / 15 min` globales par `IP` (absorbe le spray multi-comptes).
+- **Ban IP temporaire progressif (`AdminBruteForceGuard`)** :
+  - `5 échecs` → cooldown **15 min**, `10 échecs` → **1 h**, `20 échecs` → **24 h** (`429 Too Many Requests` + en-tête `Retry-After`).
+  - Remise à zéro automatique à la première connexion légitime réussie ou après 24 h sans activité.
+  - Honeypot hors écran `_website` : tout bot qui remplit ce champ est immédiatement rejeté en `429` sans solliciter le hasher de mot de passe.
+- **En-têtes HTTP `/admin/*`** : `X-Robots-Tag: noindex, nofollow, noarchive` et `Cache-Control: no-store, private`.
+- **Déblocage d’urgence en SSH (anti-lockout)** :
+  ```bash
+  php bin/console app:security:ip-status <IP> --env=prod
+  php bin/console app:security:ip-unban <IP> --env=prod
+  ```
+
+### Règles WAF recommandées (Cloudflare / Infomaniak)
+- **Sur `POST /admin/connexion`** : limiter le débit en bordure réseau (ex. 10 requêtes / min / IP), activer un challenge géré si pic d’erreurs `429`, et bloquer les User-Agents de scan connus.
+- **Sur `POST /la-reservation`** : limiter le débit (ex. 5 requêtes / 10 min / IP) en complément de la déduplication atomique serveur (`flock` + cache PSR-6 anti-double-clic) et du délai minimal signé HMAC.
+

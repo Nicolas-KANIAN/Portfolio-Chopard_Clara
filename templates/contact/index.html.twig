@@ -238,7 +238,7 @@
                         </div>
 
                         <div class="form-actions">
-                            <button class="btn btn--wine" type="submit">Envoyer la réservation</button>
+                            <button class="btn btn--wine" type="submit" data-contact-submit data-loading-label="Envoi en cours…">Envoyer la réservation</button>
                         </div>
                         {% if freshToken is defined and freshToken %}
                             {{ form_widget(form.issuedAt, {value: freshToken.ts}) }}

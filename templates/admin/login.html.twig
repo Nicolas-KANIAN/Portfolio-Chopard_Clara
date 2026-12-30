@@ -25,7 +25,13 @@
 
                 {% set loginFlashErrors = app.flashes('error') %}
                 {% set loginReason = app.request ? app.request.query.get('raison', '') : '' %}
-                {% if error %}
+                {% set blockedSeconds = blockedRetryAfter|default(0) %}
+                {% if blockedSeconds > 0 %}
+                    {% set blockedMinutes = (blockedSeconds / 60)|round(0, 'ceil') %}
+                    <div class="admin-flash admin-flash--error" role="alert">
+                        Trop de tentatives échouées. Accès temporairement bloqué, merci de réessayer dans environ {{ blockedMinutes }} minute{% if blockedMinutes > 1 %}s{% endif %}.
+                    </div>
+                {% elseif error %}
                     <div class="admin-flash admin-flash--error" role="alert">
                         {% if error.messageKey == 'Too many failed login attempts, please try again in %minutes% minute.' or error.messageKey == 'Too many failed login attempts, please try again in %minutes% minutes.' %}
                             Trop de tentatives récentes. Merci de patienter quelques minutes avant de réessayer.
@@ -59,6 +65,11 @@
                             <input type="password" id="inputPassword" name="_password" autocomplete="current-password" required>
                             <button type="button" class="btn-ghost admin-login-pw-toggle" data-toggle-password="inputPassword" aria-pressed="false" aria-label="Afficher ou masquer le mot de passe">Afficher</button>
                         </div>
+                    </div>
+
+                    <div class="admin-hp-field" aria-hidden="true">
+                        <label for="inputWebsite">Site web</label>
+                        <input type="text" id="inputWebsite" name="_website" tabindex="-1" autocomplete="off">
                     </div>
 
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
