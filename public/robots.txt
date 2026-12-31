@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /cron/
 Disallow: /_error/
 Disallow: /var/
 
