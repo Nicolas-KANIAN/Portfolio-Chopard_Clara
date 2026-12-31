@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Repository\ContactMessageRepository;
+use App\Service\ContactMessagePurger;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -19,7 +19,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final class ContactPurgeCommand extends Command
 {
     public function __construct(
-        private readonly ContactMessageRepository $messageRepository,
+        private readonly ContactMessagePurger $purger,
     ) {
         parent::__construct();
     }
@@ -27,7 +27,7 @@ final class ContactPurgeCommand extends Command
     protected function configure(): void
     {
         $this
-            ->addOption('months', 'm', InputOption::VALUE_REQUIRED, 'Durée de conservation maximale en mois.', '12')
+            ->addOption('months', 'm', InputOption::VALUE_REQUIRED, 'Durée de conservation maximale en mois.', (string) ContactMessagePurger::DEFAULT_MONTHS)
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Simule la purge sans supprimer aucun message.');
     }
 
@@ -35,16 +35,21 @@ final class ContactPurgeCommand extends Command
     {
         $io = new SymfonyStyle($input, $output);
         $rawMonths = (string) $input->getOption('months');
-        if (!ctype_digit($rawMonths) || (int) $rawMonths < 1) {
-            $io->error('L’option --months doit être un entier supérieur ou égal à 1.');
+        if (!ctype_digit($rawMonths) || (int) $rawMonths < ContactMessagePurger::MIN_MONTHS || (int) $rawMonths > ContactMessagePurger::MAX_MONTHS) {
+            $io->error(sprintf(
+                'L’option --months doit être un entier compris entre %d et %d.',
+                ContactMessagePurger::MIN_MONTHS,
+                ContactMessagePurger::MAX_MONTHS
+            ));
 
             return Command::INVALID;
         }
 
         $months = (int) $rawMonths;
         $dryRun = (bool) $input->getOption('dry-run');
-        $cutoff = new \DateTimeImmutable(sprintf('-%d months', $months));
-        $count = $this->messageRepository->countOlderThan($cutoff);
+        $result = $this->purger->purge($months, $dryRun);
+        $cutoff = $result['cutoff'];
+        $count = $result['count'];
 
         if ($count === 0) {
             $io->success(sprintf('Aucun message antérieur au %s à purger (%d mois).', $cutoff->format('d/m/Y'), $months));
@@ -63,10 +68,9 @@ final class ContactPurgeCommand extends Command
             return Command::SUCCESS;
         }
 
-        $deleted = $this->messageRepository->deleteOlderThan($cutoff);
         $io->success(sprintf(
             '%d message(s) de contact antérieur(s) au %s supprimé(s) (conservation %d mois).',
-            $deleted,
+            $count,
             $cutoff->format('d/m/Y'),
             $months
         ));

@@ -71,6 +71,7 @@ TRUSTED_HOSTS='^((www\.)?portfolio\.chopard-clara\.fr)$'
 MAILER_DSN=smtps://ADRESSE%40chopard-clara.fr:MOT_DE_PASSE_URL_ENCODE@mail.infomaniak.com:465
 MAILER_FROM=no-reply@chopard-clara.fr
 CONTACT_RECIPIENT_EMAIL=chopardclara@gmail.com
+CRON_SECRET=UNE_CLE_ALEATOIRE_DE_64_CARACTERES_HEX
 DATABASE_URL="mysql://USER:PASS@HOST:3306/DBNAME?serverVersion=10.11.19-MariaDB&charset=utf8mb4"
 ```
 
@@ -87,8 +88,30 @@ cd "$INFOMANIAK_PATH/current" && php bin/console app:admin:create clara@chopard-
 - L’envoi d’e-mails depuis le formulaire de contact est **synchrone** (aucun transport Messenger asynchrone) : le champ `From` utilise `MAILER_FROM` (sur le domaine `@chopard-clara.fr`), `To` utilise `CONTACT_RECIPIENT_EMAIL` et l’adresse du visiteur est placée dans `Reply-To`.
 
 ## 7. Purge RGPD planifiée (tâche cron Infomaniak)
-Pour supprimer automatiquement les messages de contact plus anciens que 12 mois, programme une tâche cron mensuelle dans le Manager Infomaniak :
+Pour supprimer automatiquement les messages de contact plus anciens que 12 mois, deux méthodes utilisent exactement la même logique (`ContactMessagePurger`).
 
+### Option recommandée sur hébergement web mutualisé Infomaniak (URL HTTPS + Basic Auth)
+1. **Générer un secret fort (64 caractères hexadécimaux) :**
+   ```bash
+   openssl rand -hex 32
+   ```
+2. **Ajouter le secret dans `shared/.env.local` sur le serveur Infomaniak :**
+   ```dotenv
+   CRON_SECRET=<valeur_generee_ci_dessus>
+   ```
+   Tant que `CRON_SECRET` est absent ou contient moins de 32 caractères, l’endpoint reste désactivé (mode fail-closed : réponse `503 Service Unavailable`).
+3. **Configurer la tâche mensuelle dans le Manager Infomaniak (Planificateur de tâches) :**
+   - **Fréquence :** mensuelle (ex. le 1er de chaque mois à `03:30`).
+   - **URL à appeler :** `https://portfolio.chopard-clara.fr/cron/contact-purge`
+   - **Authentification HTTP Basic Auth :**
+     - Utilisateur : `cron`
+     - Mot de passe : `<valeur_de_CRON_SECRET>`
+   - **Important :** ne passe jamais le secret dans l’URL (`?token=...` est strictement refusé en `403` pour éviter toute fuite dans les journaux `ik-logs`).
+4. **Tester sans supprimer (simulation) :**
+   Appelle d’abord `https://portfolio.chopard-clara.fr/cron/contact-purge?dry_run=1` avec les mêmes identifiants Basic Auth. Tu dois obtenir un JSON `200 OK` du type `{"status":"ok","dry_run":true,"months":12,"cutoff":"YYYY-MM-DD","count":0}`.
+   Un appel alternatif avec l’en-tête HTTP `X-Cron-Token: <CRON_SECRET>` est également accepté (ex. depuis `curl`).
+
+### Option alternative en CLI / SSH
 ```bash
 php /home/clients/.../sites/portfolio.chopard-clara.fr/current/bin/console app:contact:purge --months=12 --env=prod
 ```

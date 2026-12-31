@@ -10,6 +10,7 @@ parameters:
     app.hosting_url: '%env(APP_HOSTING_URL)%'
     app.granola_url: '%env(APP_GRANOLA_URL)%'
     app.granola_live: '%env(bool:APP_GRANOLA_LIVE)%'
+    app.cron_secret: '%env(default::CRON_SECRET)%'
     app.default_trusted_hosts: '^((www\.)?portfolio\.chopard-clara\.fr|localhost|127\.0\.0\.1)$'
 
 services:

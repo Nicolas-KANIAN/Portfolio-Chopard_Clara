@@ -11,8 +11,10 @@ Options -Indexes
 </IfModule>
 
 # Empêche mod_deflate de compresser les flux audio/vidéo (préserve HTTP 206 Range)
+# et transmet l'en-tête Authorization à PHP-FPM (HTTP Basic Auth pour le CRON Infomaniak)
 <IfModule mod_setenvif.c>
     SetEnvIfNoCase Request_URI \.(?:mp4|m4v|mp3|ogg|webm)$ no-gzip dont-vary
+    SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 </IfModule>
 
 # Compression HTTP (HTML, CSS, JS, SVG, XML, JSON) — les vidéos/audio restent exclus via no-gzip
